@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Post and comments – Gym Rewards</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#C8F04B}a:hover{color:#E2FF8A}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0E0F12; color: #F2F3F5; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="display: flex; align-items: center; justify-content: space-between; padding: 20px 10px 8px">
+    <a href="Community.dc.html" aria-label="Back to community" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #F2F3F5"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <span style="font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 600">Post</span>
+    <button aria-label="More options: report or hide" style="width: 44px; height: 44px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A3A9B5" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"></path></svg></button>
+  </div>
+
+  <div style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 4px 20px 16px">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <div style="width: 40px; height: 40px; border-radius: 20px; background: #2A3016; color: #C8F04B; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600">JA</div>
+      <div style="display: flex; flex-direction: column; gap: 2px; flex: 1">
+        <span style="font-size: 14px"><strong>Jess A.</strong> hit an 8-week streak</span>
+        <span style="font-size: 12px; color: #A3A9B5">2h ago</span>
+      </div>
+      <span style="font-size: 11px; font-weight: 600; color: #C8F04B; background: #2A3016; border-radius: 8px; padding: 4px 8px">8 WKS</span>
+    </div>
+    <p style="margin: 0; font-size: 15px; line-height: 1.45">Two months without missing a week. Never thought I'd be the consistent one. Thanks for the push, everyone!</p>
+    <img src="assets/member-photo.jpg" alt="Jess on the leg press" style="display: block; flex-shrink: 0; width: 100%; height: 220px; object-fit: cover; object-position: 50% 40%; border-radius: 18px">
+
+    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #2A2E37; padding-bottom: 12px">
+      <span style="font-size: 13px; color: #A3A9B5">15 high-fives · {{count}} comments</span>
+      <button style="min-height: 44px; padding: 0 14px; border-radius: 12px; border: 0; background: #C8F04B; color: #0E0F12; font-family: Inter, sans-serif; font-size: 13px; font-weight: 600">High-fived</button>
+    </div>
+
+    <sc-for list="{{comments}}" as="c" hint-placeholder-count="4">
+      <div style="display: flex; gap: 10px; padding-left: {{c.pad}}">
+        <div style="width: 32px; height: 32px; border-radius: 16px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; background: {{c.avBg}}; color: {{c.avFg}}">{{c.initials}}</div>
+        <div style="flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0">
+          <div style="background: #181A20; border: 1px solid #2A2E37; border-radius: 4px 16px 16px 16px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px">
+            <div style="display: flex; align-items: center; gap: 6px">
+              <span style="font-size: 13px; font-weight: 600">{{c.name}}</span>
+              <sc-if value="{{c.staff}}" hint-placeholder-val="{{ false }}">
+                <span style="font-size: 10px; font-weight: 700; letter-spacing: 0.04em; color: #0E0F12; background: #8DB4FF; border-radius: 6px; padding: 2px 6px">COACH</span>
+              </sc-if>
+              <span style="font-size: 12px; color: #A3A9B5">{{c.time}}</span>
+            </div>
+            <span style="font-size: 14px; line-height: 1.4">{{c.text}}</span>
+          </div>
+          <div style="display: flex; gap: 4px">
+            <button onClick="{{c.like}}" aria-pressed="{{c.pressed}}" style="min-height: 36px; padding: 0 10px; border: 0; border-radius: 10px; background: transparent; font-family: Inter, sans-serif; font-size: 12px; font-weight: 600; color: {{c.likeColor}}">High-five {{c.likes}}</button>
+            <button onClick="{{c.reply}}" style="min-height: 36px; padding: 0 10px; border: 0; border-radius: 10px; background: transparent; font-family: Inter, sans-serif; font-size: 12px; font-weight: 600; color: #A3A9B5">Reply</button>
+          </div>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="display: flex; align-items: center; gap: 8px; background: #15171C; border-top: 1px solid #2A2E37; padding: 10px 12px 24px">
+    <label for="comment-box" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Add a comment</label>
+    <input id="comment-box" value="{{draft}}" onChange="{{onDraft}}" placeholder="Add a comment…" style="flex: 1; min-height: 44px; box-sizing: border-box; border-radius: 22px; border: 1px solid #2A2E37; background: #181A20; color: #F2F3F5; padding: 0 16px; font-family: Inter, sans-serif; font-size: 14px">
+    <button onClick="{{send}}" aria-label="Send comment" style="width: 44px; height: 44px; border-radius: 22px; border: 0; background: #C8F04B; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0E0F12" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      draft: '',
+      liked: {},
+      list: [
+        { id: 'c1', initials: 'DN', name: 'Dan', staff: true, time: '1h', text: 'Proud of you, Jess. See you Thursday for that free PT session!', likes: 9, reply: false, av: 'blue' },
+        { id: 'c2', initials: 'JA', name: 'Jess A.', staff: false, time: '58m', text: 'Booked it already. Legs day please be gentle.', likes: 4, reply: true, av: 'lime' },
+        { id: 'c3', initials: 'RT', name: 'Rico T.', staff: false, time: '40m', text: 'Legend. 12 weeks next, I am right behind you.', likes: 3, reply: false, av: 'orange' },
+        { id: 'c4', initials: 'DK', name: 'Dana K.', staff: false, time: '12m', text: 'This is the motivation I needed this week.', likes: 1, reply: false, av: 'grey' }
+      ]
+    };
+  }
+  renderVals() {
+    const colors = {
+      blue: ['#1E2638', '#8DB4FF'], lime: ['#2A3016', '#C8F04B'],
+      orange: ['#33241A', '#FF9F5A'], grey: ['#22252D', '#F2F3F5']
+    };
+    const comments = this.state.list.map((c) => {
+      const on = !!this.state.liked[c.id];
+      const col = colors[c.av] || colors.grey;
+      return {
+        initials: c.initials, name: c.name, staff: c.staff, time: c.time, text: c.text,
+        pad: c.reply ? '42px' : '0px',
+        avBg: col[0], avFg: col[1],
+        likes: c.likes + (on ? 1 : 0),
+        pressed: on ? 'true' : 'false',
+        likeColor: on ? '#C8F04B' : '#A3A9B5',
+        like: () => this.setState({ liked: Object.assign({}, this.state.liked, { [c.id]: !on }) }),
+        reply: () => this.setState({ draft: '@' + c.name.split(' ')[0] + ' ' })
+      };
+    });
+    return {
+      comments,
+      count: this.state.list.length,
+      draft: this.state.draft,
+      onDraft: (e) => this.setState({ draft: e.target.value }),
+      send: () => {
+        const text = this.state.draft.trim();
+        if (!text) return;
+        const id = 'n' + this.state.list.length;
+        this.setState({
+          draft: '',
+          list: this.state.list.concat([{ id, initials: 'MR', name: 'You', staff: false, time: 'now', text, likes: 0, reply: text.charAt(0) === '@', av: 'grey' }])
+        });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

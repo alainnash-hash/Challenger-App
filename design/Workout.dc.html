@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Coach workout – Gym Rewards</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#C8F04B}a:hover{color:#E2FF8A}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0E0F12; color: #F2F3F5; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="display: flex; align-items: center; justify-content: space-between; padding: 20px 10px 4px">
+    <a href="Missions.dc.html" aria-label="Back to missions" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #F2F3F5"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <span style="font-size: 13px; color: #A3A9B5">Due Sunday</span>
+    <span style="width: 44px; text-align: center; font-size: 14px; font-weight: 600; color: #C8F04B">+150</span>
+  </div>
+
+  <div style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 4px 20px 16px">
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <h1 style="margin: 0; font-family: 'Space Grotesk', Inter, sans-serif; font-size: 26px; font-weight: 600">Lower body strength A</h1>
+      <span style="font-size: 13px; color: #A3A9B5">5 exercises · about 45 min · assigned to you</span>
+    </div>
+
+    <div style="display: flex; gap: 10px; background: #181A20; border: 1px solid #2A2E37; border-radius: 16px; padding: 12px 14px">
+      <div style="width: 32px; height: 32px; border-radius: 16px; background: #1E2638; color: #8DB4FF; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; flex-shrink: 0">DN</div>
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 12px; color: #A3A9B5"><strong style="color: #F2F3F5">Coach Dan</strong> · note</span>
+        <span style="font-size: 13px; line-height: 1.4">Slow down on the way down for the deadlifts, 3 seconds each rep. Message me if the knee feels off and I'll swap the lunges.</span>
+      </div>
+    </div>
+
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 600">Exercises</h2>
+      <span style="font-size: 13px; font-weight: 600; color: #C8F04B">{{doneCount}} / 5 done</span>
+    </div>
+    <div style="height: 6px; border-radius: 3px; background: #2A2E37"><div style="height: 6px; border-radius: 3px; background: #C8F04B; width: {{pct}}"></div></div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <sc-for list="{{exercises}}" as="ex" hint-placeholder-count="5">
+        <button onClick="{{ex.toggle}}" aria-pressed="{{ex.pressed}}" style="display: flex; align-items: center; gap: 12px; min-height: 64px; text-align: left; background: #181A20; border: 1px solid {{ex.border}}; border-radius: 16px; padding: 10px 14px; color: #F2F3F5; font-family: Inter, sans-serif">
+          <span style="font-family: 'Space Grotesk', sans-serif; font-size: 13px; font-weight: 700; color: #A3A9B5; width: 18px">{{ex.num}}</span>
+          <span style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 15px; font-weight: 600">{{ex.name}}</span>
+            <span style="font-size: 12px; color: #A3A9B5">{{ex.detail}}</span>
+          </span>
+          <span style="width: 28px; height: 28px; border-radius: 14px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: {{ex.checkBg}}; border: 2px solid {{ex.checkBorder}}">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0E0F12" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>
+          </span>
+        </button>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="background: #15171C; border-top: 1px solid #2A2E37; padding: 12px 16px 24px">
+    <button onClick="{{finish}}" style="width: 100%; min-height: 52px; border-radius: 16px; border: 0; font-family: Inter, sans-serif; font-size: 15px; font-weight: 600; background: {{finishBg}}; color: {{finishFg}}">{{finishLabel}}</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { done: { 0: true }, logged: false };
+  }
+  renderVals() {
+    const list = [
+      { name: 'Goblet squat', detail: '3 sets × 10 reps · 16 kg' },
+      { name: 'Romanian deadlift', detail: '3 sets × 8 reps · 30 kg · 3s lowering' },
+      { name: 'Walking lunges', detail: '3 sets × 12 each leg' },
+      { name: 'Glute bridge', detail: '3 sets × 15 reps' },
+      { name: 'Plank', detail: '3 × 40 seconds' }
+    ];
+    const done = this.state.done;
+    const exercises = list.map((e, i) => {
+      const on = !!done[i];
+      return {
+        num: String(i + 1), name: e.name, detail: e.detail,
+        pressed: on ? 'true' : 'false',
+        border: on ? '#3A4120' : '#2A2E37',
+        checkBg: on ? '#C8F04B' : 'transparent',
+        checkBorder: on ? '#C8F04B' : '#4A505C',
+        toggle: () => { if (this.state.logged) return; this.setState({ done: Object.assign({}, done, { [i]: !on }) }); }
+      };
+    });
+    const doneCount = list.filter((e, i) => !!done[i]).length;
+    const all = doneCount === list.length;
+    const logged = this.state.logged;
+    return {
+      exercises,
+      doneCount,
+      pct: Math.round(doneCount / list.length * 100) + '%',
+      finishLabel: logged ? 'Workout logged · +150 points earned' : (all ? 'Complete workout · +150 pts' : 'Tick off all 5 exercises to finish'),
+      finishBg: logged ? '#2A3016' : (all ? '#C8F04B' : '#22252D'),
+      finishFg: logged ? '#C8F04B' : (all ? '#0E0F12' : '#A3A9B5'),
+      finish: () => { if (all) this.setState({ logged: true }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

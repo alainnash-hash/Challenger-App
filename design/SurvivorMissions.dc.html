@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Survivor missions and team – Gym Rewards</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#C8F04B}a:hover{color:#E2FF8A}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0E0F12; color: #F2F3F5; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="display: flex; align-items: center; justify-content: space-between; padding: 20px 10px 4px">
+    <a href="SummerSurvivor.dc.html" aria-label="Back to Summer Survivor" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #F2F3F5"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <span style="font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 600">Missions &amp; team</span>
+    <span style="width: 44px"></span>
+  </div>
+
+  <div style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 6px 20px 20px">
+    <div style="background: #181A20; border: 1px solid #2A2E37; border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #A3A9B5">YOUR MISSION SCORECARD</span>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+        <div style="background: #22252D; border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 2px">
+          <span style="font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700; color: #C8F04B">{{points}}</span>
+          <span style="font-size: 11px; color: #A3A9B5">mission pts</span>
+        </div>
+        <div style="background: #22252D; border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 2px">
+          <span style="font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700">{{doneMissions}}/7</span>
+          <span style="font-size: 11px; color: #A3A9B5">missions done</span>
+        </div>
+        <div style="background: #22252D; border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 2px">
+          <span style="font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700">{{stories}}</span>
+          <span style="font-size: 11px; color: #A3A9B5">stories shared</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="background: #1E2638; border: 1px solid #36507A; border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; justify-content: space-between; align-items: center">
+        <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #8DB4FF">ALWAYS ON · +10 EACH</span>
+        <span style="font-size: 12px; color: #A3A9B5">Staff check your tag</span>
+      </div>
+      <span style="font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 600">Share your session</span>
+      <span style="font-size: 13px; color: #C9D3E6; line-height: 1.4">Post a story from your workout and tag the gym. Every story counts.</span>
+      <button onClick="{{addStory}}" style="min-height: 44px; border-radius: 12px; border: 0; background: #8DB4FF; color: #0E0F12; font-family: Inter, sans-serif; font-size: 14px; font-weight: 600">I posted a story</button>
+    </div>
+
+    <span style="font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 600">Weekly missions</span>
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: center; gap: 12px; background: #181A20; border: 1px solid #2A2E37; border-radius: 16px; padding: 10px 14px">
+        <span style="font-size: 12px; font-weight: 700; color: #A3A9B5; width: 34px">WK 1</span>
+        <span style="flex: 1; font-size: 14px">Add your go-to song to the summer playlist</span>
+        <span style="width: 26px; height: 26px; border-radius: 13px; background: #C8F04B; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0E0F12" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Done"><path d="m5 12 5 5 9-10"></path></svg></span>
+      </div>
+
+      <div style="background: #181A20; border: 1px solid {{recipeBorder}}; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; align-items: center; gap: 12px">
+          <span style="font-size: 12px; font-weight: 700; color: #A3A9B5; width: 34px">WK 2</span>
+          <span style="flex: 1; font-size: 14px">Share a summer recipe for the gym recipe book</span>
+          <sc-if value="{{recipeDone}}" hint-placeholder-val="{{ false }}">
+            <span style="width: 26px; height: 26px; border-radius: 13px; background: #C8F04B; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0E0F12" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Done"><path d="m5 12 5 5 9-10"></path></svg></span>
+          </sc-if>
+        </div>
+        <sc-if value="{{recipeOpen}}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <label for="recipe-name" style="font-size: 12px; color: #A3A9B5">Recipe name</label>
+            <input id="recipe-name" value="{{recipeName}}" onChange="{{onRecipe}}" placeholder="e.g. Mango chicken salad" style="min-height: 44px; box-sizing: border-box; border-radius: 12px; border: 1px solid #2A2E37; background: #0E0F12; color: #F2F3F5; padding: 0 12px; font-family: Inter, sans-serif; font-size: 14px">
+            <button onClick="{{submitRecipe}}" style="min-height: 44px; border-radius: 12px; border: 0; background: #C8F04B; color: #0E0F12; font-family: Inter, sans-serif; font-size: 14px; font-weight: 600">Add to the recipe book · +40</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{recipeDone}}" hint-placeholder-val="{{ false }}">
+          <span style="font-size: 12px; color: #C8F04B">“{{recipeTitle}}” added. The full book goes out to everyone at the end of the program.</span>
+        </sc-if>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 12px; background: #181A20; border: 1px solid #C8F04B; border-radius: 16px; padding: 10px 14px">
+        <span style="font-size: 12px; font-weight: 700; color: #C8F04B; width: 34px">WK 3</span>
+        <span style="flex: 1; font-size: 14px">The gobble squat</span>
+        <a href="SummerSurvivor.dc.html" style="font-size: 13px; font-weight: 600; padding: 12px 0; text-decoration: none">Open</a>
+      </div>
+
+      <sc-for list="{{locked}}" as="l" hint-placeholder-count="4">
+        <div style="display: flex; align-items: center; gap: 12px; border: 1px dashed #4A505C; border-radius: 16px; padding: 10px 14px">
+          <span style="font-size: 12px; font-weight: 700; color: #A3A9B5; width: 34px">{{l.wk}}</span>
+          <span style="flex: 1; font-size: 13px; color: #A3A9B5">Unlocks {{l.date}}</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A3A9B5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="background: #181A20; border: 1px solid #2A2E37; border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline">
+        <span style="font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 600">Team Heatwave</span>
+        <span style="font-size: 13px; font-weight: 600; color: #C8F04B">2nd of 12</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <div style="display: flex; justify-content: space-between; font-size: 12px; color: #A3A9B5"><span>Team sessions</span><span>31 / 48</span></div>
+        <div style="height: 8px; border-radius: 4px; background: #2A2E37"><div style="width: 65%; height: 8px; border-radius: 4px; background: #C8F04B"></div></div>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+        <sc-for list="{{team}}" as="m" hint-placeholder-count="4">
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 4px">
+            <div style="width: 40px; height: 40px; border-radius: 20px; background: #22252D; border: 2px solid {{m.ring}}; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600">{{m.initials}}</div>
+            <span style="font-size: 12px">{{m.name}}</span>
+            <span style="font-size: 11px; color: #A3A9B5">{{m.count}} / 12</span>
+          </div>
+        </sc-for>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px; border-top: 1px solid #2A2E37; padding-top: 10px">
+        <div style="display: flex; justify-content: space-between; font-size: 13px"><span><strong style="color: #C8F04B">1</strong>  Team Riptide</span><span>34</span></div>
+        <div style="display: flex; justify-content: space-between; font-size: 13px; color: #C8F04B; font-weight: 600"><span>2  Team Heatwave (you)</span><span>31</span></div>
+        <div style="display: flex; justify-content: space-between; font-size: 13px"><span><strong style="color: #C8F04B">3</strong>  Team Salt</span><span>29</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { stories: 4, recipeName: '', recipeTitle: '', recipeDone: false };
+  }
+  renderVals() {
+    const st = this.state;
+    const locked = [['WK 4', '28 Dec'], ['WK 5', '4 Jan'], ['WK 6', '11 Jan'], ['WK 7', '18 Jan']].map((x) => ({ wk: x[0], date: x[1] }));
+    const team = [['You', 'MR', 5, true], ['Rico', 'RT', 10, false], ['Ana', 'AB', 9, false], ['Ken', 'KL', 7, false]]
+      .map((t) => ({ name: t[0], initials: t[1], count: String(t[2]), ring: t[3] ? '#C8F04B' : '#2A2E37' }));
+    const points = 100 + st.stories * 10 + (st.recipeDone ? 40 : 0);
+    return {
+      points: String(points),
+      doneMissions: String(1 + (st.recipeDone ? 1 : 0)),
+      stories: String(st.stories),
+      addStory: () => this.setState({ stories: st.stories + 1 }),
+      locked, team,
+      recipeOpen: !st.recipeDone, recipeDone: st.recipeDone,
+      recipeBorder: st.recipeDone ? '#3A4120' : '#C8F04B',
+      recipeName: st.recipeName, recipeTitle: st.recipeTitle,
+      onRecipe: (e) => this.setState({ recipeName: e.target.value }),
+      submitRecipe: () => {
+        const t = st.recipeName.trim();
+        if (!t) return;
+        this.setState({ recipeDone: true, recipeTitle: t });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

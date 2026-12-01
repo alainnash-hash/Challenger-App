@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Join Summer Survivor – Gym Rewards</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#C8F04B}a:hover{color:#E2FF8A}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0E0F12; color: #F2F3F5; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <div style="display: flex; align-items: center; justify-content: space-between; padding: 20px 10px 4px">
+    <a href="Main.dc.html" aria-label="Back to home" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #F2F3F5"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <span style="font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 600">Choose your tee</span>
+    <span style="width: 44px"></span>
+  </div>
+
+  <sc-if value="{{notDone}}" hint-placeholder-val="{{ true }}">
+    <div style="height: 776px; display: flex; flex-direction: column">
+    <div style="flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 6px 20px 16px">
+      <div style="position: relative; flex-shrink: 0; overflow: hidden; background: #F4EADB; color: #1F1A14; border-radius: 22px; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px">
+        <svg width="120" height="80" viewBox="0 0 150 96" aria-hidden="true" style="position: absolute; right: -8px; top: 6px">
+          <circle cx="96" cy="70" r="42" fill="none" stroke="#E8734A" stroke-width="1.5"></circle>
+          <circle cx="96" cy="70" r="30" fill="#F7C9A8"></circle>
+          <rect x="0" y="70" width="150" height="26" fill="#F4EADB"></rect>
+          <path d="M14 70h136" stroke="#1F1A14" stroke-width="1" opacity="0.35"></path>
+          <path d="M40 80c8-4 16-4 24 0s16 4 24 0 16-4 24 0 16 4 24 0" fill="none" stroke="#3E8E9A" stroke-width="1.5" stroke-linecap="round"></path>
+        </svg>
+        <span style="position: relative; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; color: #B4502B">TEE CHOICES LOCK 6 DEC</span>
+        <span style="position: relative; font-family: 'Space Grotesk', sans-serif; font-size: 24px; font-weight: 600">Summer Survivor</span>
+        <span style="position: relative; font-size: 13px; color: #6B5E50; line-height: 1.4; max-width: 240px">You're already in: every check-in counts. Pick your tee now so it's ready when you hit 12.</span>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <span style="font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 600">1. Pick your tee</span>
+        <div style="display: flex; align-items: center; gap: 16px; background: #181A20; border: 1px solid #2A2E37; border-radius: 18px; padding: 14px">
+          <svg width="96" height="86" viewBox="0 0 52 46" role="img" aria-label="Tee preview in {{colourName}}">
+            <path d="M16 2l-14 8 6 10 5-3v27h26V17l5 3 6-10-14-8c-2 4-6 6-10 6s-8-2-10-6z" fill="{{teeFill}}" stroke="{{teeStroke}}" stroke-width="1.5"></path>
+            <text x="26" y="30" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-size="5" font-weight="700" fill="{{teePrint}}">SURVIVOR</text>
+          </svg>
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 10px">
+            <span style="font-size: 14px; font-weight: 600">{{colourName}}</span>
+            <div style="display: flex; gap: 10px">
+              <button onClick="{{pickBlack}}" aria-label="Black and lime" aria-pressed="{{blackPressed}}" style="width: 44px; height: 44px; border-radius: 22px; background: #0E0F12; border: 3px solid {{blackRing}}"></button>
+              <button onClick="{{pickBone}}" aria-label="Bone and black" aria-pressed="{{bonePressed}}" style="width: 44px; height: 44px; border-radius: 22px; background: #E9EAE4; border: 3px solid {{boneRing}}"></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; justify-content: space-between; align-items: center">
+          <span style="font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 600">2. Cut and size</span>
+          <button style="min-height: 44px; border: 0; background: transparent; color: #C8F04B; font-family: Inter, sans-serif; font-size: 13px; font-weight: 600">Size guide</button>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; background: #181A20; border: 1px solid #2A2E37; border-radius: 14px; padding: 4px">
+          <button onClick="{{pickWomens}}" style="min-height: 44px; border: 0; border-radius: 10px; font-family: Inter, sans-serif; font-size: 14px; font-weight: 600; background: {{wBg}}; color: {{wFg}}">Women's</button>
+          <button onClick="{{pickMens}}" style="min-height: 44px; border: 0; border-radius: 10px; font-family: Inter, sans-serif; font-size: 14px; font-weight: 600; background: {{mBg}}; color: {{mFg}}">Men's</button>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px">
+          <sc-for list="{{sizes}}" as="sz" hint-placeholder-count="6">
+            <button onClick="{{sz.pick}}" aria-pressed="{{sz.pressed}}" style="min-height: 44px; border-radius: 12px; font-family: Inter, sans-serif; font-size: 13px; font-weight: 600; background: {{sz.bg}}; color: {{sz.fg}}; border: 1px solid {{sz.border}}">{{sz.label}}</button>
+          </sc-for>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <span style="font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 600">3. How you'll play</span>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <button onClick="{{pickSolo}}" aria-pressed="{{soloPressed}}" style="display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 56px; padding: 10px 14px; border-radius: 14px; background: #181A20; border: 1px solid {{soloBorder}}; color: #F2F3F5; font-family: Inter, sans-serif; text-align: left">
+            <span style="font-size: 14px; font-weight: 600">Solo</span>
+            <span style="font-size: 12px; color: #A3A9B5">Your own sessions and missions</span>
+          </button>
+          <button onClick="{{pickTeam}}" aria-pressed="{{teamPressed}}" style="display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 56px; padding: 10px 14px; border-radius: 14px; background: #181A20; border: 1px solid {{teamBorder}}; color: #F2F3F5; font-family: Inter, sans-serif; text-align: left">
+            <span style="font-size: 14px; font-weight: 600">Put me in a team of 4</span>
+            <span style="font-size: 12px; color: #A3A9B5">Staff group teams by how often you train</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div style="background: #15171C; border-top: 1px solid #2A2E37; padding: 12px 16px 24px; display: flex; flex-direction: column; gap: 6px">
+      <span style="font-size: 12px; color: #A3A9B5; text-align: center">{{summary}}</span>
+      <button onClick="{{register}}" style="width: 100%; min-height: 52px; border-radius: 16px; border: 0; font-family: Inter, sans-serif; font-size: 15px; font-weight: 700; background: {{regBg}}; color: {{regFg}}">{{regLabel}}</button>
+    </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{done}}" hint-placeholder-val="{{ false }}">
+    <div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px 28px; text-align: center">
+      <div style="width: 96px; height: 96px; border-radius: 48px; background: #C8F04B; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 8px #2A3016, 0 0 30px rgba(200,240,75,0.4)"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#0E0F12" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg></div>
+      <span style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700">Tee saved</span>
+      <span style="font-size: 14px; color: #A3A9B5; line-height: 1.5">{{summary}}. Keep checking in as usual: at 12 sessions it's yours. You can change your size until 6 Dec.</span>
+      <a href="SummerSurvivor.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 52px; width: 100%; border-radius: 16px; background: #C8F04B; color: #0E0F12; text-decoration: none; font-size: 15px; font-weight: 700">See the program</a>
+      <a href="Main.dc.html" style="font-size: 14px; font-weight: 600; padding: 12px">Back to home</a>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { colour: 'black', cut: 'womens', size: null, mode: 'solo', done: false };
+  }
+  renderVals() {
+    const st = this.state;
+    const black = st.colour === 'black';
+    const sizes = ['XS', 'S', 'M', 'L', 'XL', '2XL'].map((label) => {
+      const on = st.size === label;
+      return {
+        label, pressed: on ? 'true' : 'false',
+        bg: on ? '#C8F04B' : '#181A20', fg: on ? '#0E0F12' : '#F2F3F5', border: on ? '#C8F04B' : '#2A2E37',
+        pick: () => this.setState({ size: label })
+      };
+    });
+    const colourName = black ? 'Black / lime' : 'Bone / black';
+    const cutName = st.cut === 'womens' ? "Women's" : "Men's";
+    const ready = !!st.size;
+    const summary = ready ? colourName + ' tee · ' + cutName + ' ' + st.size + ' · ' + (st.mode === 'team' ? 'team of 4' : 'solo') : 'Pick a size to finish';
+    return {
+      done: st.done, notDone: !st.done,
+      colourName, summary, sizes,
+      teeFill: black ? '#0E0F12' : '#E9EAE4', teeStroke: black ? '#C8F04B' : '#4A505C', teePrint: black ? '#C8F04B' : '#0E0F12',
+      blackRing: black ? '#C8F04B' : '#2A2E37', boneRing: black ? '#2A2E37' : '#C8F04B',
+      blackPressed: black ? 'true' : 'false', bonePressed: black ? 'false' : 'true',
+      pickBlack: () => this.setState({ colour: 'black' }), pickBone: () => this.setState({ colour: 'bone' }),
+      wBg: st.cut === 'womens' ? '#C8F04B' : 'transparent', wFg: st.cut === 'womens' ? '#0E0F12' : '#A3A9B5',
+      mBg: st.cut === 'mens' ? '#C8F04B' : 'transparent', mFg: st.cut === 'mens' ? '#0E0F12' : '#A3A9B5',
+      pickWomens: () => this.setState({ cut: 'womens' }), pickMens: () => this.setState({ cut: 'mens' }),
+      soloBorder: st.mode === 'solo' ? '#C8F04B' : '#2A2E37', teamBorder: st.mode === 'team' ? '#C8F04B' : '#2A2E37',
+      soloPressed: st.mode === 'solo' ? 'true' : 'false', teamPressed: st.mode === 'team' ? 'true' : 'false',
+      pickSolo: () => this.setState({ mode: 'solo' }), pickTeam: () => this.setState({ mode: 'team' }),
+      regLabel: ready ? 'Save my tee' : 'Choose a size to save',
+      regBg: ready ? '#C8F04B' : '#22252D', regFg: ready ? '#0E0F12' : '#A3A9B5',
+      register: () => { if (ready) this.setState({ done: true }); }
+    };
+  }
+}
+</script>
+</body>
+</html>
