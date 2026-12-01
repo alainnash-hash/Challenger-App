@@ -11,7 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
-    "db:types": "supabase gen types typescript --linked --schema public > src/lib/database.types.ts",
+    "db:types": "supabase gen types typescript --remote --schema public > src/lib/database.types.ts",
     "icons": "node scripts/make-icons.mjs"
   },
   "dependencies": {
