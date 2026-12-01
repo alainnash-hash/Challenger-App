@@ -1,6 +1,13 @@
 import type { ReactNode } from "react";
+import { BottomNav } from "@/components/bottom-nav";
 
-// Session 1, Step 10 adds the app shell and bottom navigation.
 export default function AppLayout({ children }: { children: ReactNode }) {
-  return <main>{children}</main>;
+  return (
+    <div className="app-shell">
+      <main id="main-content" className="app-content" tabIndex={-1}>
+        {children}
+      </main>
+      <BottomNav />
+    </div>
+  );
 }
