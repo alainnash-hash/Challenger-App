@@ -1,0 +1,82 @@
+import { createClient } from "@supabase/supabase-js";
+import { pathToFileURL } from "node:url";
+import { getPublicEnv } from "../src/lib/env.ts";
+
+const tables = [
+  "settings",
+  "members",
+  "checkins",
+  "points_ledger",
+  "weekly_streaks",
+  "membership_rules",
+  "admin_audit",
+];
+
+/**
+ * @param {string} url
+ * @param {string} publishableKey
+ * @param {(message: string) => void} [log]
+ */
+export async function checkAnonymousAccess(url, publishableKey, log = console.log) {
+  const client = createClient(url, publishableKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  });
+  let passed = true;
+
+  for (const table of tables) {
+    try {
+      // Bound the response if access is accidentally open. Never print row values.
+      const { data, count, error, status } = await client
+        .from(table)
+        .select("*", { count: "exact" })
+        .limit(1)
+        .abortSignal(AbortSignal.timeout(15000));
+
+      // PostgREST uses 401 for anonymous privilege denials and 403 after login.
+      if ((status === 401 || status === 403) && error?.code === "42501") {
+        log(`${table}: PASS permission denied (HTTP ${status}, 42501)`);
+      } else if (
+        status === 200 &&
+        !error &&
+        Array.isArray(data) &&
+        data.length === 0 &&
+        (count === 0 || count === null)
+      ) {
+        log(`${table}: PASS 0 readable rows`);
+      } else {
+        passed = false;
+        const rows = typeof count === "number"
+          ? count
+          : Array.isArray(data) ? data.length : "unknown";
+        log(`${table}: FAIL HTTP ${status}, readable row count ${rows}`);
+      }
+    } catch {
+      passed = false;
+      // Network errors may contain URLs or credentials, so do not print the error.
+      log(`${table}: FAIL request could not complete`);
+    }
+  }
+
+  return passed;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    const env = getPublicEnv();
+    const passed = await checkAnonymousAccess(
+      env.NEXT_PUBLIC_SUPABASE_URL,
+      env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    );
+    console.log(passed
+      ? "PASS: all seven tables deny anonymous data access."
+      : "FAIL: anonymous access was not proven safe.");
+    process.exitCode = passed ? 0 : 1;
+  } catch {
+    console.error("Anonymous-access check could not start. Check the two public Supabase environment variables.");
+    process.exitCode = 1;
+  }
+}
