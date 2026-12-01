@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
+import { SwRegister } from "@/components/sw-register";
 import "./globals.css";
 
 const inter = Inter({
@@ -20,6 +21,10 @@ export const metadata: Metadata = {
     title: "AHP Rewards",
     statusBarStyle: "black-translucent",
   },
+  icons: {
+    icon: "/icons/icon-192.png",
+    apple: "/icons/apple-touch-icon.png",
+  },
 };
 
 export const viewport: Viewport = {
@@ -36,6 +41,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         <a className="skip-link" href="#main-content">Skip to content</a>
         {children}
+        <SwRegister />
       </body>
     </html>
   );

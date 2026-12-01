@@ -124,7 +124,7 @@
   width: 100%;
   max-width: 48rem;
   margin-inline: auto;
-  padding: 28px 20px calc(var(--bottom-nav-height) + 32px + env(safe-area-inset-bottom));
+  padding: calc(28px + env(safe-area-inset-top)) 20px calc(var(--bottom-nav-height) + 32px + env(safe-area-inset-bottom));
 }
 
 .page-heading {
@@ -208,7 +208,7 @@ a:focus-visible {
   width: 100%;
   max-width: 30rem;
   margin-inline: auto;
-  padding: 40px 20px;
+  padding: calc(40px + env(safe-area-inset-top)) 20px;
 }
 
 .join-logo {
