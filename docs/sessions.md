@@ -59,10 +59,15 @@
   Steps 9–12. Actual values remain in ignored `.env.local`.
 - Nash explicitly authorized creating a starter-only `main` from `895799b` as the
   PR base. Initial push failed: GitHub authenticated as `AssetHP`, which lacks
-  repository write access. Owner authentication/main creation remains pending.
-- Vercel preview URL, project region/env setup and physical iPhone Add to Home
-  Screen/standalone behavior still require verification. Do not merge until Nash
-  has reviewed the preview on a phone.
+  repository write access. Owner authentication and starter-only main creation
+  were subsequently confirmed; feature work was pushed on its own branch.
+- [PR #1](https://github.com/alainnash-hash/Challenger-App/pull/1) is open and
+  unmerged. GitHub CI passed; Vercel reported a successful preview build.
+- The [Vercel preview](https://assetchallengerapp-git-codex-session-1-foundation-nash-cff3.vercel.app)
+  redirects the test browser to Vercel sign-in. The deployed shell and health
+  response cannot be verified without owner access. Project region/env setup and
+  physical iPhone Add to Home Screen/standalone behavior still need Nash's check.
+  Do not merge until Nash has reviewed the preview on a phone.
 - Nonblocking Vite/native-module warnings remain. The brief's typegen redirection
   can truncate generated types after a failed command; stop on errors.
 - Changelog suggestion: add the rewards foundation, gym-local date helpers,
@@ -90,10 +95,10 @@
 - `authenticated` also lacks SELECT on settings/members. Enable the intended
   authenticated reads through reviewed migrations before Session 2 login; the
   current anonymous-denial proof does not establish signed-in usability.
-- GitHub creation/push remains blocked by the stored account's permissions.
-  The owner was given a starter-only main push command; no feature code has been
-  pushed to main and no implementation PR has been created yet.
-- Source scan: all 92 tracked files are free of local URL/reference/key values;
+- GitHub access was resolved after the owner signed in and created the authorized
+  starter-only main. Pushed `codex/session-1-foundation` and opened PR #1 titled
+  `Session 1: foundation`. No feature code was pushed to main or merged.
+- Source scan: all 93 tracked files are free of local URL/reference/key values;
   `outputs/` and `.env.local` remain untracked. No new checkpoint report was
   written to `outputs/` after Step 12.
 - Final required order after the approved grant: `npm run lint` passed;
@@ -103,6 +108,14 @@
 - Anonymous check rerun after the grant: all seven tables denied access with
   `401/42501`. A repeat migration dry run found no pending changes. No new member
   rows or business settings values were created by the grant.
+- Final build scan found neither the secret key's name nor its value in any of
+  the 13 client JavaScript files. `git diff --check` passed; `outputs/` has no
+  tracked files or commit history. The working tree was clean before this final
+  documentation update.
+- GitHub CI passed on the pushed implementation commit `0b2a123`; the automatic
+  Vercel build succeeded. The actual preview test at 375px stopped at Vercel's
+  sign-in redirect, so it supplies no deployed UI/health evidence. Local browser
+  results above remain distinct from the outstanding preview/iPhone checks.
 
 ### Exact installed versions
 
