@@ -137,8 +137,17 @@
   Source and client-bundle secret scans passed; `git diff --check` passed.
   The update continues on the Session 1 feature branch for PR #1 review.
   No migration or environment name was added;
-  no database grant or Vercel setting was changed. The preview's cause is unresolved
-  until its runtime diagnostic entry can be inspected.
+  no database grant or Vercel setting was changed by Codex.
+- Owner-provided runtime diagnostics then identified configuration validation of
+  all three required Supabase variables. The initial environment screenshot showed
+  Production-only scope, explaining their absence from Preview deployments.
+  A later screenshot confirms all three names now have Production and Preview
+  scope. Values remained hidden, so their correctness has not been independently
+  verified. A fresh feature-branch checkpoint push will create a Preview after
+  this confirmed scope change; its health response still needs verification.
+- A runtime screenshot also showed function execution in `iad1` on Node 26.
+  The required targets are `syd1` and Node 24. The owner was given the relevant
+  project settings; their application to a new deployment remains unverified.
 
 ### Exact installed versions
 
