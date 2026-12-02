@@ -104,6 +104,15 @@ prints row values.
 client. It returns `{ ok: true, db: true, timezone }`, or a generic `503` response
 without credentials or database error details. The timezone comes from settings.
 
+If health fails after a successful preview build, open the project's Vercel Logs,
+filter to `/api/health`, refresh that endpoint once and find `AHP health check failed`.
+The server log contains only the failure stage, recognized configuration variable
+names and allowlisted database status/code metadata. It excludes error messages,
+URLs, keys and row data; the public response stays generic. A configuration-stage
+entry identifies validation/client setup; query-stage status/code metadata separates
+database permission/authentication errors from settings/schema or request failures.
+Do not change database grants based solely on the generic public response.
+
 ## PWA and phone checks
 
 The worker precaches anonymous shell HTML, icons and immutable CSS/JS/fonts. It

@@ -117,6 +117,29 @@
   sign-in redirect, so it supplies no deployed UI/health evidence. Local browser
   results above remain distinct from the outstanding preview/iPhone checks.
 
+### Preview health investigation
+
+- Nash reported `{ ok: false, db: false }` after configuring Vercel and redeploying.
+  The first supplied build log rebuilt starter-only main `895799b`, explaining
+  its Next.js detection error. A subsequent supplied log confirmed the correct
+  feature commit `ba84cca` built/deployed successfully; health still failed.
+- Rechecked the same read-only settings query locally: HTTP 200, data present,
+  no permission/authentication/network error. This establishes local connectivity,
+  not the preview's configuration or access. Vercel access is not connected here.
+- The route previously suppressed all failure details without server diagnostics.
+  Added safe server log metadata to distinguish configuration, query and missing
+  settings failures, while preserving the generic public response. Only recognized
+  variable names and allowlisted status/code values can be logged; raw SDK errors,
+  exception messages, credentials, URLs and row values are excluded.
+- Added five diagnostic cases and strengthened the seven existing health cases,
+  including log redaction and silent success. Unit suite: 90 passed in nine files.
+  Lint, typecheck, production build and all three Chromium journeys passed.
+  Source and client-bundle secret scans passed; `git diff --check` passed.
+  The update continues on the Session 1 feature branch for PR #1 review.
+  No migration or environment name was added;
+  no database grant or Vercel setting was changed. The preview's cause is unresolved
+  until its runtime diagnostic entry can be inspected.
+
 ### Exact installed versions
 
 Node `24.21.0`, npm `11.19.0`. These package versions were verified locally; no
