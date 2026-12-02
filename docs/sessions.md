@@ -58,6 +58,21 @@
 - Changelog suggestion: add email magic-link sign-in, verified private account
   access, session refresh and device sign-out, with delivery disabled until setup.
 
+### 2026-12-03 — review handoff
+
+- The tooling approval credit failure blocked publication after local commit
+  `8345d0f`. Approval subsequently recovered; pushed the feature branch and opened
+  [PR #2](https://github.com/alainnash-hash/Challenger-App/pull/2). CI (including
+  the local-fixture browser suite) and its automatic Vercel Preview build passed.
+- [Preview](https://assetchallengerapp-git-codex-session-2-sign-in-nash-cff3.vercel.app).
+  On a phone, open Home, choose Account and review the sign-in page. With email
+  disabled it must show the unavailable state; direct account access redirects to
+  join. Real link delivery requires the owner setup in README and remains untested.
+- No migrations or dependencies were added. New optional environment names:
+  `AUTH_EMAIL_ENABLED`, `AUTH_SITE_URL`; actual values were not added to the repo
+  or external settings. PR remains unmerged. SMTP, physical iPhone/PWA validation,
+  linked-member authorization and ahp-sync integration remain owner/future work.
+
 ### Files in this stage
 
 | File | Purpose |
