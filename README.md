@@ -62,8 +62,10 @@ entries. No test imports members or sends messages.
 
 ## Supabase migrations and types
 
-The initial migration is `supabase/migrations/20261201075406_init.sql`. Changes to
-the schema belong in CLI migrations, not the dashboard.
+The initial migration is `supabase/migrations/20261201075406_init.sql`.
+`20261202000939_grant_settings_health_read.sql` adds the owner-approved SELECT grant
+on settings `id` and `timezone` for the server role. Changes to the schema belong
+in CLI migrations, not the dashboard.
 
 The owner signs into the CLI and supplies the actual project reference:
 

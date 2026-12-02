@@ -33,7 +33,7 @@
   navigation/offline/health journeys, secret-free CI and repository documentation.
   All 85 unit tests, lint, typecheck and production build passed. A typecheck without
   generated `.next` types passed, and the CI YAML parsed with its expected checks.
-  Final sequential checks and shipping results are recorded below when completed.
+  Final sequential checks and shipping results are recorded below.
 
 ### Decisions and compatibility adjustments
 
@@ -67,3 +67,77 @@
   can truncate generated types after a failed command; stop on errors.
 - Changelog suggestion: add the rewards foundation, gym-local date helpers,
   accessible dark shell, offline PWA and read-only database health checks.
+
+### Step 13 verification checkpoint
+
+- Ran the required commands in order: lint passed, typecheck passed, 85 unit tests
+  passed in nine files, production build passed. Chromium navigation and offline
+  journeys passed; the health journey failed with HTTP 503 (two of three passed).
+- Safe diagnostics confirmed the loaded required values match `.env.local`, the
+  database is reachable, and the service query fails with PostgreSQL `42501`.
+  Read-only catalog checks found no SELECT privilege for `service_role` on
+  `settings`. The unchanged initial migration relies on default grants that are
+  absent in this project. This is a live finding, not a unit-test failure.
+- Proposed for Nash's approval: a follow-up migration containing only
+  `GRANT SELECT (id, timezone) ON public.settings TO service_role;`. Do not alter
+  the original migration or grant anonymous/member-data access to fix health.
+- Nash approved the narrow grant. Created and dry-ran
+  `20261202000939_grant_settings_health_read.sql`, then applied it. Independent
+  read-only checks confirmed service SELECT on id/timezone only, no service access
+  to points/member data, anonymous SELECT still denied, and row counts unchanged
+  (settings 1, members 0). The real SDK query now returns 200. Original migration
+  remains unchanged. Final ordered checks were rerun against this grant.
+- `authenticated` also lacks SELECT on settings/members. Enable the intended
+  authenticated reads through reviewed migrations before Session 2 login; the
+  current anonymous-denial proof does not establish signed-in usability.
+- GitHub creation/push remains blocked by the stored account's permissions.
+  The owner was given a starter-only main push command; no feature code has been
+  pushed to main and no implementation PR has been created yet.
+- Source scan: all 92 tracked files are free of local URL/reference/key values;
+  `outputs/` and `.env.local` remain untracked. No new checkpoint report was
+  written to `outputs/` after Step 12.
+- Final required order after the approved grant: `npm run lint` passed;
+  `npm run typecheck` passed; `npm test` passed (85 tests, nine files);
+  `npm run build` passed; `npm run e2e` passed (three Chromium journeys).
+  The real health journey returned `{ ok: true, db: true, timezone: "Australia/Sydney" }`.
+- Anonymous check rerun after the grant: all seven tables denied access with
+  `401/42501`. A repeat migration dry run found no pending changes. No new member
+  rows or business settings values were created by the grant.
+
+### Exact installed versions
+
+Node `24.21.0`, npm `11.19.0`. These package versions were verified locally; no
+packages were added or upgraded during Steps 9–13.
+
+| Package | Version |
+| --- | --- |
+| @base-ui/react | 1.9.0 |
+| @playwright/test | 1.65.1 |
+| @supabase/ssr | 0.12.7 |
+| @supabase/supabase-js | 2.120.0 |
+| @tailwindcss/turbopack | 4.3.3 |
+| @testing-library/jest-dom | 8.0.0 |
+| @testing-library/react | 16.3.3 |
+| @types/node | 24.19.4 |
+| @types/react-dom | 19.3.0 |
+| @types/react | 19.3.3 |
+| @vitejs/plugin-react | 6.3.0 |
+| class-variance-authority | 0.7.1 |
+| cn | 0.5.2 |
+| eslint-config-next | 16.4.6 |
+| eslint | 9.39.5 |
+| jsdom | 31.0.1 |
+| lucide-react | 1.85.0 |
+| next | 16.4.6 |
+| react-dom | 19.3.0 |
+| react | 19.3.0 |
+| server-only | 0.0.1 |
+| shadcn | 4.23.1 |
+| sharp | 0.35.6 |
+| supabase | 3.4.0 |
+| tailwindcss | 4.3.3 |
+| tw-animate-css | 1.4.0 |
+| typescript | 5.9.3 |
+| vite-tsconfig-paths | 6.1.1 |
+| vitest | 5.1.2 |
+| zod | 4.6.7 |
