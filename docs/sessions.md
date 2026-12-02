@@ -64,9 +64,10 @@
 - [PR #1](https://github.com/alainnash-hash/Challenger-App/pull/1) is open and
   unmerged. GitHub CI passed; Vercel reported a successful preview build.
 - The [Vercel preview](https://assetchallengerapp-git-codex-session-1-foundation-nash-cff3.vercel.app)
-  redirects the test browser to Vercel sign-in. The deployed shell and health
-  response cannot be verified without owner access. Project region/env setup and
-  physical iPhone Add to Home Screen/standalone behavior still need Nash's check.
+  redirects the test browser to Vercel sign-in. Nash supplied a screenshot of the
+  deployed shell and later verified the fresh Preview's successful health response.
+  Direct automated preview access, function region/Node version and physical iPhone
+  Add to Home Screen/standalone behavior still need verification.
   Do not merge until Nash has reviewed the preview on a phone.
 - Nonblocking Vite/native-module warnings remain. The brief's typegen redirection
   can truncate generated types after a failed command; stop on errors.
@@ -142,12 +143,19 @@
   all three required Supabase variables. The initial environment screenshot showed
   Production-only scope, explaining their absence from Preview deployments.
   A later screenshot confirms all three names now have Production and Preview
-  scope. Values remained hidden, so their correctness has not been independently
-  verified. A fresh feature-branch checkpoint push will create a Preview after
-  this confirmed scope change; its health response still needs verification.
+  scope. Values remained hidden. Checkpoint `cf1632b` created a fresh Preview after
+  this confirmed scope change; GitHub CI and its Vercel build passed.
+- Nash then supplied the fresh Preview's health response:
+  `{ "ok": true, "db": true, "timezone": "Australia/Sydney" }`.
+  Record this as owner-verified deployed health evidence, distinct from the local
+  browser tests and Codex's automated request, which still redirects to sign-in.
+  Production-only variable scope plus an older Preview explained the configuration
+  failure; the new Preview can read the settings row. No additional grants were
+  needed for this resolution.
 - A runtime screenshot also showed function execution in `iad1` on Node 26.
   The required targets are `syd1` and Node 24. The owner was given the relevant
   project settings; their application to a new deployment remains unverified.
+  The returned settings timezone does not establish the function's execution region.
 
 ### Exact installed versions
 
