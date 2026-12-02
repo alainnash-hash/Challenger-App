@@ -1,1 +1,47 @@
-// The navigation journey is implemented in Session 1, Step 12.
+import { expect, test } from "@playwright/test";
+
+test("home and all four navigation destinations", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Home", exact: true })).toBeVisible();
+
+  for (const [title, path, session] of [
+    ["Home", "/", 3],
+    ["Missions", "/missions", 4],
+    ["Rewards", "/rewards", 5],
+    ["Community", "/community", 6],
+  ] as const) {
+    const link = page.getByRole("link", { name: title, exact: true });
+    await link.click();
+    await expect(page).toHaveURL(path);
+    await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+    await expect(page.getByText(`Coming in Session ${session}`, { exact: true })).toBeVisible();
+    await expect(link).toHaveAttribute("aria-current", "page");
+    await expect(page.locator('nav [aria-current="page"]')).toHaveCount(1);
+  }
+});
+
+test("production service worker provides a styled offline shell", async ({ page, context }) => {
+  await page.goto("/");
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  await page.getByRole("link", { name: "Missions", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Missions", exact: true })).toBeVisible();
+
+  const paths = await page.evaluate(async () => {
+    const cache = await caches.open("ahp-rewards-shell-v1");
+    return (await cache.keys()).map((request) => new URL(request.url).pathname);
+  });
+  expect(paths).not.toContain("/missions");
+  expect(paths.some((path) => path.startsWith("/api/"))).toBe(false);
+  expect(paths.some((path) => path.endsWith(".woff2"))).toBe(true);
+
+  await context.setOffline(true);
+  await page.goto("/rewards");
+  await expect(page.getByRole("heading", { name: "You are offline", exact: true })).toBeVisible();
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(14, 15, 18)");
+});
+
+test("health route can read the configured settings row", async ({ request }) => {
+  const response = await request.get("/api/health");
+  expect(response.status()).toBe(200);
+  expect(await response.json()).toEqual({ ok: true, db: true, timezone: "Australia/Sydney" });
+});
