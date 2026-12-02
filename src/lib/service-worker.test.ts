@@ -60,6 +60,9 @@ describe("offline shell privacy", () => {
     await runtime.lifecycle("install");
     const urls = runtime.fetch.mock.calls.map(([request]) => request.url);
     expect(urls).toContain(`${origin}/offline`);
+    expect(urls).not.toContain(`${origin}/`);
+    expect(urls).not.toContain(`${origin}/join`);
+    expect(urls).not.toContain(`${origin}/account`);
     expect(urls).toContain(`${origin}/_next/static/chunks/app.css`);
     expect(urls).toContain(`${origin}/_next/static/app.js`);
     expect(urls).toContain(`${origin}/_next/static/media/font.woff2`);
@@ -79,6 +82,10 @@ describe("offline shell privacy", () => {
     ["/api/admin/example", "cors", "POST"],
     ["https://supabase.example.test/rest/v1/members", "cors", "GET"],
     ["/missions", "navigate", "POST"],
+    ["/join", "navigate", "GET"],
+    ["/account", "navigate", "GET"],
+    ["/auth/callback?code=fixture-private-code", "navigate", "GET"],
+    ["/auth/sign-out", "navigate", "POST"],
   ])("does not intercept %s (%s, %s)", (path, mode, method) => {
     const runtime = worker();
     expect(runtime.request(path, mode, method)).not.toHaveBeenCalled();
@@ -141,10 +148,10 @@ describe("offline shell privacy", () => {
 
   it("removes only old caches belonging to this app", async () => {
     const runtime = worker();
-    runtime.caches.keys.mockResolvedValue(["ahp-rewards-shell-v0", "ahp-rewards-shell-v1", "other-app-cache"]);
+    runtime.caches.keys.mockResolvedValue(["ahp-rewards-shell-v0", "ahp-rewards-shell-v1", "ahp-rewards-shell-v2", "other-app-cache"]);
 
     await runtime.lifecycle("activate");
-    expect(runtime.caches.delete).toHaveBeenCalledExactlyOnceWith("ahp-rewards-shell-v0");
+    expect(runtime.caches.delete.mock.calls).toEqual([["ahp-rewards-shell-v0"], ["ahp-rewards-shell-v1"]]);
     expect(runtime.claim).toHaveBeenCalledTimes(1);
   });
 });

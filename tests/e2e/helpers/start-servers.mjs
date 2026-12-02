@@ -1,0 +1,113 @@
+import { createServer } from "node:http";
+import { createHash, createHmac } from "node:crypto";
+import { spawn, spawnSync } from "node:child_process";
+import { createRequire } from "node:module";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+// Loopback-only Auth fixture. No endpoint here sends email or contacts Supabase.
+const require = createRequire(import.meta.url);
+const next = require.resolve("next/dist/bin/next");
+let fixtureBuild = false;
+for (const file of readdirSync(".next/server", { recursive: true }).filter((name) => name.endsWith(".js"))) {
+  const source = readFileSync(join(".next/server", file), "utf8");
+  if (/https:\/\/[a-z0-9-]+\.supabase\.co/i.test(source)) {
+    throw new Error("Browser tests refuse a build containing a hosted Supabase URL.");
+  }
+  if (source.includes("http://127.0.0.1:3101")) fixtureBuild = true;
+}
+if (!fixtureBuild || process.env.NEXT_PUBLIC_SUPABASE_URL !== "http://127.0.0.1:3101") {
+  throw new Error("Browser tests require the loopback Auth fixture at build and runtime.");
+}
+const user = {
+  id: "00000000-0000-4000-8000-000000000001", aud: "authenticated", role: "authenticated",
+  email: "member@example.test", email_confirmed_at: "2026-01-01T00:00:00Z",
+  created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z",
+  app_metadata: { provider: "email", providers: ["email"] }, user_metadata: {}, identities: [], is_anonymous: false,
+};
+const encode = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
+const issued = Math.floor(Date.now() / 1000);
+const payload = `${encode({ alg: "HS256", typ: "JWT" })}.${encode({ sub: user.id, aud: "authenticated", role: "authenticated", email: user.email, iat: issued, exp: issued + 3600 })}`;
+const token = `${payload}.${createHmac("sha256", "fixture-signing-key-not-a-real-secret").update(payload).digest("base64url")}`;
+let challenge;
+let consumed = true;
+let revoked = false;
+let refreshes = 0;
+const children = [];
+let stopping = false;
+
+function json(response, status, data) {
+  response.writeHead(status, { "Content-Type": "application/json" });
+  response.end(JSON.stringify(data));
+}
+const auth = createServer(async (request, response) => {
+  const url = new URL(request.url, "http://127.0.0.1:3101");
+  if (request.method === "GET" && url.pathname === "/fixture/stats") return json(response, 200, { refreshes });
+  if (request.method === "GET" && url.pathname === "/rest/v1/settings") {
+    if (request.headers.apikey !== "fixture-secret-not-real") return json(response, 403, { code: "42501" });
+    return json(response, 200, { timezone: "Australia/Sydney" });
+  }
+  if (request.method === "POST" && url.pathname === "/auth/v1/otp") {
+    let text = "";
+    for await (const chunk of request) text += chunk;
+    const body = JSON.parse(text);
+    if (body.email !== user.email || body.code_challenge_method !== "s256" || !body.code_challenge) {
+      return json(response, 400, { error: "fixture_invalid_request" });
+    }
+    challenge = body.code_challenge;
+    consumed = false;
+    return json(response, 200, {});
+  }
+  if (request.method === "POST" && url.pathname === "/auth/v1/token" && url.searchParams.get("grant_type") === "pkce") {
+    let text = "";
+    for await (const chunk of request) text += chunk;
+    const body = JSON.parse(text);
+    const matches = typeof body.code_verifier === "string" && createHash("sha256").update(body.code_verifier).digest("base64url") === challenge;
+    if (consumed || body.auth_code !== "fixture-pkce-code" || !matches) {
+      return json(response, 400, { error: "invalid_grant", error_description: "Fixture code is invalid or expired." });
+    }
+    consumed = true;
+    revoked = false;
+    return json(response, 200, { access_token: token, refresh_token: "fixture-refresh-token", expires_in: 3600, token_type: "bearer", user });
+  }
+  if (request.method === "POST" && url.pathname === "/auth/v1/token" && url.searchParams.get("grant_type") === "refresh_token") {
+    let text = "";
+    for await (const chunk of request) text += chunk;
+    if (revoked || JSON.parse(text).refresh_token !== "fixture-refresh-token") return json(response, 400, { message: "Fixture refresh rejected." });
+    refreshes++;
+    return json(response, 200, { access_token: token, refresh_token: "fixture-refresh-token", expires_in: 3600, token_type: "bearer", user });
+  }
+  if (request.method === "GET" && url.pathname === "/auth/v1/user") {
+    return !revoked && request.headers.authorization === `Bearer ${token}`
+      ? json(response, 200, user) : json(response, 401, { message: "Fixture session unavailable." });
+  }
+  if (request.method === "POST" && url.pathname === "/auth/v1/logout" && url.searchParams.get("scope") === "local") {
+    revoked = true;
+    response.writeHead(204); return response.end();
+  }
+  return json(response, 404, { message: "Fixture endpoint not implemented." });
+});
+
+function stop() {
+  if (stopping) return;
+  stopping = true;
+  for (const child of children) {
+    if (!child.pid) continue;
+    if (process.platform === "win32") spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore", windowsHide: true });
+    else child.kill("SIGTERM");
+  }
+  auth.close();
+}
+process.once("SIGTERM", () => { stop(); process.exit(0); });
+process.once("SIGINT", () => { stop(); process.exit(0); });
+process.once("exit", stop);
+
+function start(port, extraEnv) {
+  const child = spawn(process.execPath, [next, "start", "--hostname", "127.0.0.1", "--port", String(port)], {
+    stdio: "inherit", windowsHide: true, env: { ...process.env, ...extraEnv },
+  });
+  children.push(child);
+  child.once("exit", (code) => { if (code) process.exit(code); });
+}
+await new Promise((resolve) => auth.listen(3101, "127.0.0.1", resolve));
+start(3100, {});

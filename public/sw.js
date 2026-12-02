@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "ahp-rewards-shell-";
-const CACHE_NAME = `${CACHE_PREFIX}v1`;
+const CACHE_NAME = `${CACHE_PREFIX}v2`;
 const SHELL_ASSETS = [
   "/ahp-logo.png",
   "/icons/icon-192.png",
@@ -7,7 +7,7 @@ const SHELL_ASSETS = [
   "/icons/maskable-512.png",
   "/icons/apple-touch-icon.png",
 ];
-const SHELL_URLS = ["/", "/offline", ...SHELL_ASSETS];
+const SHELL_URLS = ["/offline", ...SHELL_ASSETS];
 
 function anonymousRequest(url) {
   return new Request(url, { credentials: "omit", cache: "reload" });
@@ -66,6 +66,8 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin ||
+      url.pathname === "/join" || url.pathname === "/account" ||
+      url.pathname === "/auth" || url.pathname.startsWith("/auth/") ||
       url.pathname === "/api" || url.pathname.startsWith("/api/")) return;
 
   if (request.mode === "navigate") {

@@ -3,10 +3,12 @@
 Member rewards and retention for Asset Health & Performance. Session 1 provides the
 foundation: a dark mobile shell, placeholder destinations, Supabase clients and
 schema, gym-local date helpers, an offline-shell PWA and verification tooling.
-Member login and rewards features belong to later sessions.
+The next small stage adds email magic-link sign-in, session refresh, a private
+account page and sign-out. Email delivery defaults to disabled. Gym member linking
+and rewards features remain later work.
 
 Project rules are in [AGENTS.md](AGENTS.md). The current build brief is
-[prompts/session-1-foundation.md](prompts/session-1-foundation.md), approved mockups
+[prompts/session-2-sign-in.md](prompts/session-2-sign-in.md), approved mockups
 are in `design/`, and checkpoint notes are in [docs/sessions.md](docs/sessions.md).
 
 ## Prerequisites
@@ -32,10 +34,13 @@ Git; `.env.example` contains names and comments only.
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable key, or legacy anon key |
 | `SUPABASE_SECRET_KEY` | Server-only secret key, or legacy service role key |
+| `AUTH_EMAIL_ENABLED` | Optional; empty/false disables email requests |
+| `AUTH_SITE_URL` | Exact app origin; required before email/sign-out is enabled |
 
 `AHP_SYNC_BASE_URL`, `AHP_SYNC_API_KEY`, `AHP_SYNC_WEBHOOK_SECRET`,
 `REWARDS_ADMIN_KEY` and `CRON_SECRET` are reserved for later sessions and can remain
-empty. No ahp-sync endpoint or member login is implemented in Session 1.
+empty. No ahp-sync endpoint or member linking is implemented. Email configuration
+is validated separately from database health and never needs the service key.
 
 Start the app with `npm run dev`. The terminal prints the local address. The
 service worker registers only in production mode, so use `npm run build` followed
@@ -52,13 +57,57 @@ by `npm run start` to test offline support on localhost.
 | `npm run typecheck` | Strict TypeScript checking |
 | `npm test` | Vitest unit tests |
 | `npm run test:watch` | Watch unit tests |
-| `npm run e2e` | Build/start and test Chromium at 375×812 |
+| `npm run e2e` | Build with synthetic config; test Chromium at 375×812 against local fake Auth |
 | `npm run icons` | Regenerate four icons from the supplied gym logo |
 | `npm run db:types` | Generate public schema types from the linked Supabase project |
 
-Unit tests use synthetic configuration and mocked API calls. The E2E health test
-makes a read-only settings request and requires the three real local Supabase
-entries. No test imports members or sends messages.
+Unit tests use synthetic configuration and mocked API calls. All browser tests
+now use a loopback-only fake Supabase provider, including its settings fixture.
+The actual SDK exercises PKCE cookies, callback, verification, refresh and sign-out;
+this does not verify Resend SMTP or hosted Auth settings. The test harness rejects
+builds containing hosted Supabase URLs and supplies synthetic configuration before
+building because Next inlines public variables into server bundles too.
+
+After `npm run e2e`, run `npm run build` again before serving the app against your
+real configuration: the test build contains the local fixture URL. Tests never
+require real credentials or import gym members. A live read-only health check and
+the separate anonymous RLS checker remain owner verification steps.
+
+## Email sign-in setup (owner action)
+
+Keep `AUTH_EMAIL_ENABLED` empty/false until Resend SMTP is ready. The form shows
+an unavailable state and the server rejects email requests before creating a
+Supabase client. There is no fake sign-in or production test bypass.
+
+Before enabling delivery in a chosen environment:
+
+1. Configure Resend SMTP in Supabase Auth using the approved gym subdomain sender.
+   No SMTP settings or email templates are changed by this branch.
+2. Set Supabase Auth's Site URL and exact redirect allowlist entries for the real
+   production/preview origins and `/auth/callback`. Keep magic-link email templates
+   using the default confirmation URL for this PKCE flow.
+3. Set `AUTH_SITE_URL` to that environment's exact origin (HTTPS, no path/query),
+   then explicitly set `AUTH_EMAIL_ENABLED` to true and create a new deployment.
+   A branch Preview must use its own configured origin; POSTs from other origins
+   are rejected. HTTP is accepted only for localhost/loopback development.
+4. With the owner's authorized test address, request a link and open it in the
+   same browser that requested it. Test expiry/reuse, refresh and sign-out before
+   considering production email ready. Cross-browser/iPhone PWA cookie behavior
+   needs a real device check; synthetic browser tests do not establish it.
+
+The email endpoint validates a bounded JSON body, checks Origin and forwards to
+Supabase Auth's persistent project/email rate limits. It maps rate-limit and
+availability failures to safe messages and avoids revealing account existence.
+The callback uses fixed relative destinations so proxy-normalized hosts cannot
+change the cookie origin. Auth responses are private/no-store. Callback responses
+suppress referrers; other auth pages keep same-origin POST Origin headers intact.
+
+`/account` verifies the user through `getUser()` on the server; cookie contents or
+`getSession()` alone never grant access. Auth sign-in is not gym membership: the
+page only shows account status, and no member row is created or read. Home and
+the three feature destinations remain public, data-free placeholders. Add the
+linked-member gate and reviewed database grants before introducing member data.
+Sign-out uses a same-origin POST and ends this device's session.
 
 ## Supabase migrations and types
 
@@ -115,9 +164,11 @@ Do not change database grants based solely on the generic public response.
 
 ## PWA and phone checks
 
-The worker precaches anonymous shell HTML, icons and immutable CSS/JS/fonts. It
+The worker precaches the offline page, icons and immutable CSS/JS/fonts. It
 does not cache API/Supabase requests or successful runtime page navigations.
-Offline navigation shows the offline page. Increment the worker cache version
+Auth/join/account requests are excluded entirely. Offline navigation on the
+placeholder destinations shows the offline page. Cache v2 deletes the older shell
+caches; home HTML is no longer precached. Increment the worker cache version
 when changing the offline shell's caching contract.
 
 For device review, open the HTTPS Vercel preview on a phone, check all four bottom

@@ -1,5 +1,103 @@
 # Session history
 
+## 2026-12-02 — Session 2 email sign-in foundation
+
+- Nash confirmed Session 1 production health and asked to continue incrementally
+  from the supplied ZIP. Only the Session 1 prompt is present in either archive;
+  this stage is scoped in `prompts/session-2-sign-in.md`, not presented as the
+  missing original Sessions 2–7 document. Branch: `codex/session-2-sign-in`, based
+  on owner-merged main `fccef60` (PR #1).
+- Added the branded `/join` email form, PKCE callback, private `/account`, session
+  refresh proxy and same-origin POST sign-out for this device. The account page
+  independently verifies the user with `getUser()` and displays no member data.
+  Auth sign-in does not establish gym membership. Feature placeholders remain
+  public and data-free; member linking needs a confirmed ahp-sync API contract and
+  reviewed authenticated grants before any real member data is introduced.
+- CI now runs the seven local-fixture Chromium journeys as well as the unit,
+  lint, typecheck and normal placeholder-config build checks. It needs no real
+  project credentials or SMTP access.
+- Email delivery defaults off behind `AUTH_EMAIL_ENABLED`. `AUTH_SITE_URL` is a
+  required, validated exact origin when enabling delivery. Input is Zod-validated,
+  JSON bodies are bounded and POST Origin is checked. Supabase Auth supplies
+  persistent provider-side project/email rate limits; safe messages handle limits,
+  outages and account-existence ambiguity. No new package or migration was added.
+- Auth traffic and pages are excluded from service-worker caching. Cache v2
+  precaches only the offline page/branding/static dependencies and deletes v1.
+  Auth responses are private/no-store. Callback responses suppress referrers;
+  account/join use same-origin policy to retain Origin on legitimate form POSTs.
+  Fixed relative redirects preserve cookie origin behind proxy-normalized hosts.
+- Unit checks cover input/configuration validation, disabled sending, CSRF,
+  callback expiry/reuse, provider failures, access denial/revocation, cookie and
+  cache headers, form state and secret-safe errors. Browser tests use a loopback
+  fake Auth service with the actual SDK, including PKCE challenge verification,
+  expired stored-session refresh, sign-out, access denial and offline exclusions.
+  The health browser journey now uses a local settings fixture; it no longer
+  establishes hosted database connectivity. Live health remains a separate check.
+- The initial browser harness overrode public values only at runtime. Next had
+  already inlined the local project URL into its server build, so that run could
+  contact hosted Auth for the synthetic `.test` address. Stopped that harness and
+  independently queried only its address count in a read-only transaction: zero
+  Auth users. No real recipient address was used. The corrected harness injects
+  synthetic values before building and refuses to start a build containing a
+  hosted Supabase URL. Do not equate the earlier run with isolated mock evidence.
+- Browser testing caught and fixed proxy host redirects and a referrer-policy/
+  Origin interaction, with regression assertions. A zero expiry timestamp in the
+  test fixture was treated as unset by the installed SDK; the refresh test now
+  uses a realistic past timestamp and asserts an actual refresh request occurred.
+- Final app verification: 180 unit tests in 17 files; seven Chromium journeys.
+  Twelve UI scenarios passed at 375/390/1440px, OS light/dark and normal/reduced
+  motion: no horizontal overflow, 44px targets and keyboard focus. Sign-in/account
+  screenshots were inspected. The default disabled form and server gate also
+  passed a separate local browser check. Real Resend delivery and physical iPhone
+  Safari/PWA behavior remain unverified. The latest build/check results are
+  recorded in the PR handoff; no hosted Auth settings were changed.
+- Owner setup is in README: configure Resend SMTP and exact Supabase Auth redirect
+  URLs before enabling email; PKCE links must open in the requesting browser.
+  Keep email disabled until this is verified with an explicitly authorized test
+  address. No fake login or production auth bypass exists.
+- Changelog suggestion: add email magic-link sign-in, verified private account
+  access, session refresh and device sign-out, with delivery disabled until setup.
+
+### Files in this stage
+
+| File | Purpose |
+| --- | --- |
+| `.env.example` | Names/comments for email enablement and canonical site origin. |
+| `.github/workflows/ci.yml` | Run credential-free Chromium Auth/cache journeys in CI. |
+| `README.md` | Setup, provider limits, cache boundaries and test evidence limits. |
+| `docs/sessions.md` | Scope, decisions, verification and remaining owner work. |
+| `prompts/session-2-sign-in.md` | Small brief derived from the available project rules. |
+| `src/app/join/page.tsx` | Branded sign-in and safe link/sign-out status messages. |
+| `src/components/sign-in-form.tsx` | Accessible email input, request and retry states. |
+| `src/components/sign-in-form.test.tsx` | Disabled, pending, success and failure behavior. |
+| `src/app/account/page.tsx` | Verified private account and sign-out form. |
+| `src/app/account/page.test.tsx` | Denial, outages and membership boundary assertions. |
+| `src/app/api/auth/email/route.ts` | Gated, validated, same-origin email requests. |
+| `src/app/auth/callback/route.ts` | PKCE exchange and fixed redirects. |
+| `src/app/auth/sign-out/route.ts` | CSRF-protected device sign-out. |
+| `src/lib/auth/env.ts` | Fail-closed email configuration. |
+| `src/lib/auth/env.test.ts` | Explicit enablement/origin validation. |
+| `src/lib/auth/http.ts` | Private headers and bounded request parsing. |
+| `src/lib/auth/http.test.ts` | Cache/referrer/body-size boundary assertions. |
+| `src/lib/auth/session.ts` | Server-verified session states without member reads. |
+| `src/lib/auth/session.test.ts` | Missing, revoked and unverifiable sessions. |
+| `src/lib/auth/routes.test.ts` | Delivery gate, CSRF, callback and sign-out failure tests. |
+| `src/lib/domain/auth.ts` | Pure email, origin and callback input rules. |
+| `src/lib/domain/auth.test.ts` | Normalization and malformed/unsafe input cases. |
+| `src/lib/supabase/proxy.ts` | Session refresh cookies and private response headers. |
+| `src/lib/supabase/proxy.test.ts` | Refresh propagation and callback referrer protection. |
+| `src/proxy.ts` | Next 16 auth-path matching. |
+| `src/lib/supabase/server.ts` | Document implemented refresh/cache responsibilities. |
+| `src/app/(app)/layout.tsx` | Account entry point from the existing shell. |
+| `src/app/globals.css` | Mobile form/account styles using existing tokens. |
+| `public/sw.js` | Cache v2 and explicit auth/page exclusions. |
+| `src/lib/service-worker.test.ts` | Auth exclusions and obsolete-cache cleanup. |
+| `playwright.config.ts` | Synthetic config before build and local fixture startup. |
+| `tests/e2e/helpers/start-servers.mjs` | Guarded loopback fake Auth and owned process cleanup. |
+| `tests/e2e/auth.spec.ts` | Form, anonymous access and cache journeys. |
+| `tests/e2e/session.spec.ts` | Actual SDK PKCE, refresh, sign-out and reused-link journey. |
+| `tests/e2e/smoke.spec.ts` | Updated cache version and explicit local health fixture. |
+
 ## 2026-12-02 — Session 1 foundation
 
 - Branch: `codex/session-1-foundation`. Instructions: `prompts/session-1-foundation.md`.

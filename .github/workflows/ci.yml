@@ -26,3 +26,5 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: https://supabase.example.test
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder-publishable-key
           SUPABASE_SECRET_KEY: ci-placeholder-secret-key
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e

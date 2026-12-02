@@ -1,6 +1,14 @@
 import Image from "next/image";
+import Link from "next/link";
+import { SignInForm } from "@/components/sign-in-form";
+import { getAuthEnv } from "@/lib/auth/env";
 
-export default function JoinPage() {
+export const dynamic = "force-dynamic";
+
+export default async function JoinPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const params = await searchParams;
+  let enabled = false;
+  try { enabled = getAuthEnv().emailEnabled; } catch { /* Incomplete configuration keeps delivery disabled. */ }
   return (
     <main id="main-content" className="standalone-content" tabIndex={-1}>
       <Image
@@ -12,8 +20,13 @@ export default function JoinPage() {
         unoptimized
         priority
       />
-      <h1>AHP Rewards</h1>
-      <p className="placeholder-copy">Sign in coming in Session 2</p>
+      <p className="auth-eyebrow">AHP Rewards</p>
+      <h1>Sign in</h1>
+      <p className="auth-copy">Your gym. Your progress. Your rewards.</p>
+      {params.error === "invalid_link" && <p role="alert" className="auth-error">This sign-in link couldn’t be used. Request a new link in this browser.</p>}
+      {params.status === "signed_out" && <p role="status" className="auth-copy">You’re signed out on this device.</p>}
+      <SignInForm enabled={enabled} />
+      <Link className="auth-back" href="/">Back to Home</Link>
     </main>
   );
 }
