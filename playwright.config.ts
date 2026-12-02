@@ -9,9 +9,16 @@ export default defineConfig({
     use: { browserName: "chromium", viewport: { width: 375, height: 812 } },
   }],
   webServer: {
-    command: "npm run build && npm run start -- --hostname 127.0.0.1 --port 3100",
+    command: "npm run build && node tests/e2e/helpers/start-servers.mjs",
     url: "http://127.0.0.1:3100",
     reuseExistingServer: false,
     timeout: 180000,
+    // Set public configuration before the build: Next inlines it into server bundles too.
+    env: {
+      NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:3101",
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "fixture-publishable-key",
+      SUPABASE_SECRET_KEY: "fixture-secret-not-real",
+      AUTH_EMAIL_ENABLED: "true", AUTH_SITE_URL: "http://127.0.0.1:3100",
+    },
   },
 });

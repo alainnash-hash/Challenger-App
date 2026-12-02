@@ -27,7 +27,7 @@ test("production service worker provides a styled offline shell", async ({ page,
   await expect(page.getByRole("heading", { name: "Missions", exact: true })).toBeVisible();
 
   const paths = await page.evaluate(async () => {
-    const cache = await caches.open("ahp-rewards-shell-v1");
+    const cache = await caches.open("ahp-rewards-shell-v2");
     return (await cache.keys()).map((request) => new URL(request.url).pathname);
   });
   expect(paths).not.toContain("/missions");
@@ -40,7 +40,7 @@ test("production service worker provides a styled offline shell", async ({ page,
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(14, 15, 18)");
 });
 
-test("health route can read the configured settings row", async ({ request }) => {
+test("health route reads the local fixture settings row", async ({ request }) => {
   const response = await request.get("/api/health");
   expect(response.status()).toBe(200);
   expect(await response.json()).toEqual({ ok: true, db: true, timezone: "Australia/Sydney" });

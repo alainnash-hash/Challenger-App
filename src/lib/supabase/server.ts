@@ -23,8 +23,8 @@ export async function createClient() {
               cookieStore.set(name, value, options),
             );
           } catch {
-            // Server Components cannot write cookies. Session 2 adds the
-            // session refresh proxy before enabling login (middleware before Next 16).
+            // Server Components cannot write cookies. The auth proxy refreshes
+            // them before rendering; auth routes also return private/no-store.
           }
         },
       },
