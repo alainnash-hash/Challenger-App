@@ -1,0 +1,196 @@
+# Session history
+
+## 2026-12-02 — Session 1 foundation
+
+- Branch: `codex/session-1-foundation`. Instructions: `prompts/session-1-foundation.md`.
+- Steps 1–8: imported approved rules/designs, scaffolded Next.js, added the requested
+  dependencies, validated public/private environment separately, and added typed
+  Supabase clients. Applied `20261201075406_init.sql` exactly as supplied, after a
+  dry run. Independent read-only SQL confirmed RLS on all seven tables, anonymous
+  SELECT denied, one settings row, and zero rows in the other six tables.
+- Settings were verified as `Australia/Sydney`, core target 3, points 10/15/50/200,
+  and holiday cap 28 days. Authenticated member UPDATE rights cover only nickname,
+  leaderboard visibility and photo consent. No real member fixtures were created.
+- The initial 31 mocked tests belong to Step 4 (`env.test.ts`: 7,
+  `env.server.test.ts`: 6), Step 5 (`clients.test.ts`: 8) and Step 8
+  (`rls-check.test.ts`: 10). They verify configuration, credential/cookie boundaries
+  and the checker; they do not establish signed-in member isolation or UI behavior.
+- Step 9: pure `Intl` date conversion and Monday week calculation, with 26 tests
+  covering Sydney DST transitions, Sunday boundaries, leap/year changes and invalid
+  input. Full suite: 57 passed. Commit `de3557e`.
+- Step 10: Inter/Space Grotesk, approved dark tokens, gym logo, placeholder pages,
+  safe-area-aware four-item navigation, active state and keyboard focus. Full suite:
+  61 passed. Twelve Chromium scenarios passed at 375/390/1440px, both OS themes and
+  both motion preferences, with no horizontal overflow and targets at least 44px.
+  Phone/desktop screenshots were visually inspected. Commit `fc13464`.
+- Step 11: generated 192/512/maskable/Apple icons, manifest and production-only
+  service worker. Icon dimensions/backgrounds and identical rerun output verified.
+  A browser check caught missing relative CSS font dependencies; fixed and covered
+  by a regression assertion. Fresh Chromium then rendered the styled offline
+  fallback with fonts cached. Runtime pages, API requests and Supabase traffic are
+  excluded from caching. Full suite: 78 passed. Commit `875e885`.
+- Step 12: added the dynamic Node health route, unit failure tests, Chromium
+  navigation/offline/health journeys, secret-free CI and repository documentation.
+  All 85 unit tests, lint, typecheck and production build passed. A typecheck without
+  generated `.next` types passed, and the CI YAML parsed with its expected checks.
+  Final sequential checks and shipping results are recorded below.
+
+### Decisions and compatibility adjustments
+
+- Use Node 24 from `.nvmrc` in CI. Installed Vitest 5 requires Node 22.12, 24 or
+  newer supported releases; the prompt's Node 20 CI example is incompatible.
+- Use the installed shadcn default `base-nova` with neutral/CSS variables; the
+  older `default` style is deprecated. No dependency versions changed in Steps 9–12.
+- Public `env.ts` is separate from `env.server.ts`, which begins with `server-only`.
+- Supabase CLI 3.4.0 generates `config.jsonc` and uses `--remote` for linked hosted
+  migration/type commands. No real URL, project reference or key is committed.
+- Disable the scaffold's optional Cache Components/partial prefetch settings to
+  retain the brief's explicit `force-dynamic` health semantics. Root layout props
+  are explicit React types so a fresh checkout can typecheck before Next generates
+  route types.
+- `/outputs/` was already ignored before Step 9; no tracked files or commits touch
+  it. From Step 12 onward, checkpoint notes live here. Local scripts/screenshots
+  remain ignored diagnostics.
+
+### Open checks and owner actions
+
+- Member login, cross-member authenticated RLS tests and all rewards features are
+  later sessions. No new migration or environment variable names were added in
+  Steps 9–12. Actual values remain in ignored `.env.local`.
+- Nash explicitly authorized creating a starter-only `main` from `895799b` as the
+  PR base. Initial push failed: GitHub authenticated as `AssetHP`, which lacks
+  repository write access. Owner authentication and starter-only main creation
+  were subsequently confirmed; feature work was pushed on its own branch.
+- [PR #1](https://github.com/alainnash-hash/Challenger-App/pull/1) is open and
+  unmerged. GitHub CI passed; Vercel reported a successful preview build.
+- The [Vercel preview](https://assetchallengerapp-git-codex-session-1-foundation-nash-cff3.vercel.app)
+  redirects the test browser to Vercel sign-in. Nash supplied a screenshot of the
+  deployed shell and later verified the fresh Preview's successful health response.
+  Direct automated preview access, function region/Node version and physical iPhone
+  Add to Home Screen/standalone behavior still need verification.
+  Do not merge until Nash has reviewed the preview on a phone.
+- Nonblocking Vite/native-module warnings remain. The brief's typegen redirection
+  can truncate generated types after a failed command; stop on errors.
+- Changelog suggestion: add the rewards foundation, gym-local date helpers,
+  accessible dark shell, offline PWA and read-only database health checks.
+
+### Step 13 verification checkpoint
+
+- Ran the required commands in order: lint passed, typecheck passed, 85 unit tests
+  passed in nine files, production build passed. Chromium navigation and offline
+  journeys passed; the health journey failed with HTTP 503 (two of three passed).
+- Safe diagnostics confirmed the loaded required values match `.env.local`, the
+  database is reachable, and the service query fails with PostgreSQL `42501`.
+  Read-only catalog checks found no SELECT privilege for `service_role` on
+  `settings`. The unchanged initial migration relies on default grants that are
+  absent in this project. This is a live finding, not a unit-test failure.
+- Proposed for Nash's approval: a follow-up migration containing only
+  `GRANT SELECT (id, timezone) ON public.settings TO service_role;`. Do not alter
+  the original migration or grant anonymous/member-data access to fix health.
+- Nash approved the narrow grant. Created and dry-ran
+  `20261202000939_grant_settings_health_read.sql`, then applied it. Independent
+  read-only checks confirmed service SELECT on id/timezone only, no service access
+  to points/member data, anonymous SELECT still denied, and row counts unchanged
+  (settings 1, members 0). The real SDK query now returns 200. Original migration
+  remains unchanged. Final ordered checks were rerun against this grant.
+- `authenticated` also lacks SELECT on settings/members. Enable the intended
+  authenticated reads through reviewed migrations before Session 2 login; the
+  current anonymous-denial proof does not establish signed-in usability.
+- GitHub access was resolved after the owner signed in and created the authorized
+  starter-only main. Pushed `codex/session-1-foundation` and opened PR #1 titled
+  `Session 1: foundation`. No feature code was pushed to main or merged.
+- Source scan: all 93 tracked files are free of local URL/reference/key values;
+  `outputs/` and `.env.local` remain untracked. No new checkpoint report was
+  written to `outputs/` after Step 12.
+- Final required order after the approved grant: `npm run lint` passed;
+  `npm run typecheck` passed; `npm test` passed (85 tests, nine files);
+  `npm run build` passed; `npm run e2e` passed (three Chromium journeys).
+  The real health journey returned `{ ok: true, db: true, timezone: "Australia/Sydney" }`.
+- Anonymous check rerun after the grant: all seven tables denied access with
+  `401/42501`. A repeat migration dry run found no pending changes. No new member
+  rows or business settings values were created by the grant.
+- Final build scan found neither the secret key's name nor its value in any of
+  the 13 client JavaScript files. `git diff --check` passed; `outputs/` has no
+  tracked files or commit history. The working tree was clean before this final
+  documentation update.
+- GitHub CI passed on the pushed implementation commit `0b2a123`; the automatic
+  Vercel build succeeded. The actual preview test at 375px stopped at Vercel's
+  sign-in redirect, so it supplies no deployed UI/health evidence. Local browser
+  results above remain distinct from the outstanding preview/iPhone checks.
+
+### Preview health investigation
+
+- Nash reported `{ ok: false, db: false }` after configuring Vercel and redeploying.
+  The first supplied build log rebuilt starter-only main `895799b`, explaining
+  its Next.js detection error. A subsequent supplied log confirmed the correct
+  feature commit `ba84cca` built/deployed successfully; health still failed.
+- Rechecked the same read-only settings query locally: HTTP 200, data present,
+  no permission/authentication/network error. This establishes local connectivity,
+  not the preview's configuration or access. Vercel access is not connected here.
+- The route previously suppressed all failure details without server diagnostics.
+  Added safe server log metadata to distinguish configuration, query and missing
+  settings failures, while preserving the generic public response. Only recognized
+  variable names and allowlisted status/code values can be logged; raw SDK errors,
+  exception messages, credentials, URLs and row values are excluded.
+- Added five diagnostic cases and strengthened the seven existing health cases,
+  including log redaction and silent success. Unit suite: 90 passed in nine files.
+  Lint, typecheck, production build and all three Chromium journeys passed.
+  Source and client-bundle secret scans passed; `git diff --check` passed.
+  The update continues on the Session 1 feature branch for PR #1 review.
+  No migration or environment name was added;
+  no database grant or Vercel setting was changed by Codex.
+- Owner-provided runtime diagnostics then identified configuration validation of
+  all three required Supabase variables. The initial environment screenshot showed
+  Production-only scope, explaining their absence from Preview deployments.
+  A later screenshot confirms all three names now have Production and Preview
+  scope. Values remained hidden. Checkpoint `cf1632b` created a fresh Preview after
+  this confirmed scope change; GitHub CI and its Vercel build passed.
+- Nash then supplied the fresh Preview's health response:
+  `{ "ok": true, "db": true, "timezone": "Australia/Sydney" }`.
+  Record this as owner-verified deployed health evidence, distinct from the local
+  browser tests and Codex's automated request, which still redirects to sign-in.
+  Production-only variable scope plus an older Preview explained the configuration
+  failure; the new Preview can read the settings row. No additional grants were
+  needed for this resolution.
+- A runtime screenshot also showed function execution in `iad1` on Node 26.
+  The required targets are `syd1` and Node 24. The owner was given the relevant
+  project settings; their application to a new deployment remains unverified.
+  The returned settings timezone does not establish the function's execution region.
+
+### Exact installed versions
+
+Node `24.21.0`, npm `11.19.0`. These package versions were verified locally; no
+packages were added or upgraded during Steps 9–13.
+
+| Package | Version |
+| --- | --- |
+| @base-ui/react | 1.9.0 |
+| @playwright/test | 1.65.1 |
+| @supabase/ssr | 0.12.7 |
+| @supabase/supabase-js | 2.120.0 |
+| @tailwindcss/turbopack | 4.3.3 |
+| @testing-library/jest-dom | 8.0.0 |
+| @testing-library/react | 16.3.3 |
+| @types/node | 24.19.4 |
+| @types/react-dom | 19.3.0 |
+| @types/react | 19.3.3 |
+| @vitejs/plugin-react | 6.3.0 |
+| class-variance-authority | 0.7.1 |
+| cn | 0.5.2 |
+| eslint-config-next | 16.4.6 |
+| eslint | 9.39.5 |
+| jsdom | 31.0.1 |
+| lucide-react | 1.85.0 |
+| next | 16.4.6 |
+| react-dom | 19.3.0 |
+| react | 19.3.0 |
+| server-only | 0.0.1 |
+| shadcn | 4.23.1 |
+| sharp | 0.35.6 |
+| supabase | 3.4.0 |
+| tailwindcss | 4.3.3 |
+| tw-animate-css | 1.4.0 |
+| typescript | 5.9.3 |
+| vite-tsconfig-paths | 6.1.1 |
+| vitest | 5.1.2 |
+| zod | 4.6.7 |

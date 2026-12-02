@@ -1,0 +1,226 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-inter);
+  --font-heading: var(--font-space-grotesk);
+  --color-raised: var(--raised);
+  --color-blue: var(--blue);
+  --color-coral: var(--coral);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  color-scheme: dark;
+  --background: #0E0F12;
+  --foreground: #F2F3F5;
+  --card: #181A20;
+  --card-foreground: var(--foreground);
+  --raised: #22252D;
+  --popover: var(--raised);
+  --popover-foreground: var(--foreground);
+  --primary: #C8F04B;
+  --primary-foreground: var(--background);
+  --secondary: var(--raised);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--raised);
+  --muted-foreground: #A3A9B5;
+  --accent: var(--primary);
+  --accent-foreground: var(--background);
+  --blue: #8DB4FF;
+  --coral: #E8734A;
+  --destructive: var(--coral);
+  --border: #2A2E37;
+  --input: var(--border);
+  --ring: var(--primary);
+  --chart-1: var(--primary);
+  --chart-2: var(--blue);
+  --chart-3: var(--coral);
+  --chart-4: var(--muted-foreground);
+  --chart-5: var(--raised);
+  --season-sand: #F4EADB;
+  --season-coral: var(--coral);
+  --season-teal: #3E8E9A;
+  --holiday-sand: #F5EFE4;
+  --holiday-card: #FFFFFF;
+  --holiday-teal: #1F6F7A;
+  --bottom-nav-height: 5.25rem;
+  --radius: 0.625rem;
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--raised);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    margin: 0;
+    min-height: 100dvh;
+  }
+  html {
+    @apply font-sans;
+  }
+  h1 {
+    font-family: var(--font-space-grotesk), sans-serif;
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+}
+
+.app-shell {
+  min-height: 100dvh;
+}
+
+.app-content {
+  width: 100%;
+  max-width: 48rem;
+  margin-inline: auto;
+  padding: calc(28px + env(safe-area-inset-top)) 20px calc(var(--bottom-nav-height) + 32px + env(safe-area-inset-bottom));
+}
+
+.page-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.gym-logo {
+  height: 40px;
+  width: auto;
+}
+
+.placeholder-copy {
+  margin-top: 20px;
+  color: var(--muted-foreground);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.bottom-nav {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 10;
+  border-top: 1px solid var(--border);
+  background: #15171C;
+  padding: 8px 8px calc(18px + env(safe-area-inset-bottom));
+}
+
+.bottom-nav-items {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  max-width: 48rem;
+  margin-inline: auto;
+}
+
+.bottom-nav-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 44px;
+  min-height: 3.5rem;
+  padding: 8px 0;
+  color: var(--muted-foreground);
+  text-decoration: none;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.bottom-nav-link[aria-current="page"] {
+  color: var(--primary);
+  font-weight: 600;
+}
+
+a:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+.skip-link {
+  position: absolute;
+  top: 8px;
+  left: 20px;
+  z-index: 20;
+  min-height: 44px;
+  padding: 12px 16px;
+  background: var(--primary);
+  color: var(--background);
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+.standalone-content {
+  width: 100%;
+  max-width: 30rem;
+  margin-inline: auto;
+  padding: calc(40px + env(safe-area-inset-top)) 20px;
+}
+
+.join-logo {
+  width: 120px;
+  height: auto;
+  margin-bottom: 28px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
