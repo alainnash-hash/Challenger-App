@@ -32,6 +32,8 @@ const membershipSchema = z.object({
   memberClass,
   planKind: z.enum(["membership", "trial", "class_pack", "family", "staff"]),
   plan: z.string().max(160),
+  // Optional: lets a reception link (which has no email lookup) keep the name.
+  firstName: z.string().trim().max(80).nullable().optional(),
   recoveryAccess: z.boolean().nullable(),
   classAccess: z.boolean().nullable(),
   includedSessionsPerWeek: z.number().int().nonnegative().max(14).nullable(),
@@ -43,15 +45,21 @@ const attendanceSchema = z.object({ days: z.array(attendanceDaySchema).max(5000)
 
 export class AhpSyncUnavailable extends Error {}
 
+export type LinkContext = { rewardsAccountId: string } & ({ kind: "self"; email: string } | { kind: "staff"; staffName: string });
+
 export type AhpSyncClient = {
   lookup(email: string): Promise<MemberLookup>;
   // "ok", or why ahp-sync refused to link that member number.
-  link(memberNumber: string, linked: boolean): Promise<"ok" | "not_found" | "not_current">;
+  // who: for linked:true, the Rewards account and who is linking. A self-link
+  // sends the sign-in email, and ahp-sync re-checks it matches this number.
+  link(memberNumber: string, linked: boolean, who?: LinkContext): Promise<"ok" | "not_found" | "not_current" | "email_mismatch">;
   membership(memberNumber: string): Promise<Membership | null>;
   attendance(memberNumber: string, from: string): Promise<AttendanceDay[]>;
 };
 
 const TIMEOUT_MS = 8000;
+// Past visits can be a few thousand days: give that one call longer.
+const ATTENDANCE_TIMEOUT_MS = 25_000;
 
 // Null when ahp-sync isn't set up in this environment yet.
 export function createAhpSyncClient(
@@ -62,7 +70,7 @@ export function createAhpSyncClient(
   const base = env.AHP_SYNC_BASE_URL.replace(/\/+$/, "");
   const key = env.AHP_SYNC_API_KEY;
 
-  async function call(path: string, init: { method: "GET" | "POST"; body?: unknown }) {
+  async function call(path: string, init: { method: "GET" | "POST"; body?: unknown; timeoutMs?: number }) {
     let response: Response;
     try {
       response = await fetchImpl(`${base}${path}`, {
@@ -71,7 +79,7 @@ export function createAhpSyncClient(
         body: init.body ? JSON.stringify(init.body) : undefined,
         cache: "no-store",
         redirect: "error",
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: AbortSignal.timeout(init.timeoutMs ?? TIMEOUT_MS),
       });
     } catch {
       throw new AhpSyncUnavailable("ahp-sync could not be reached");
@@ -85,7 +93,6 @@ export function createAhpSyncClient(
     if (!result.success) throw new AhpSyncUnavailable("ahp-sync sent an unexpected response");
     return result.data;
   };
-  const errorOf = (body: unknown) => (typeof body === "object" && body && "error" in body ? (body as { error: unknown }).error : null);
 
   return {
     async lookup(email) {
@@ -93,11 +100,18 @@ export function createAhpSyncClient(
       if (status !== 200) throw new AhpSyncUnavailable(`member lookup failed (${status})`);
       return parsed(lookupSchema, body);
     },
-    async link(memberNumber, linked) {
-      const { status, body } = await call("/api/rewards/link", { method: "POST", body: { memberNumber, linked } });
+    async link(memberNumber, linked, who) {
+      const extra = !who ? {} : who.kind === "self"
+        ? { email: who.email, linkedBy: { kind: "self" }, rewardsAccountId: who.rewardsAccountId }
+        : { linkedBy: { kind: "staff", staffName: who.staffName }, rewardsAccountId: who.rewardsAccountId };
+      const { status, body } = await call("/api/rewards/link", { method: "POST", body: { memberNumber, linked, ...extra } });
       if (status === 200) return "ok";
-      if (status === 404 && errorOf(body) === "not_found") return "not_found";
-      if (status === 409 && errorOf(body) === "not_current") return "not_current";
+      // Only the agreed answers count; anything else (a misrouted URL, say) is
+      // an outage, never a final "not found" (review M5).
+      const code = (body as { error?: unknown } | null)?.error;
+      if (status === 404 && code === "not_found") return "not_found";
+      if (status === 409 && code === "not_current") return "not_current";
+      if (status === 409 && code === "email_mismatch") return "email_mismatch";
       throw new AhpSyncUnavailable(`link failed (${status})`);
     },
     async membership(memberNumber) {
@@ -108,7 +122,7 @@ export function createAhpSyncClient(
     },
     async attendance(memberNumber, from) {
       const query = `member=${encodeURIComponent(memberNumber)}&from=${encodeURIComponent(from)}`;
-      const { status, body } = await call(`/api/rewards/attendance?${query}`, { method: "GET" });
+      const { status, body } = await call(`/api/rewards/attendance?${query}`, { method: "GET", timeoutMs: ATTENDANCE_TIMEOUT_MS });
       if (status !== 200) throw new AhpSyncUnavailable(`attendance failed (${status})`);
       return parsed(attendanceSchema, body).days;
     },

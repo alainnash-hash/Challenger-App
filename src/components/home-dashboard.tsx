@@ -6,6 +6,8 @@ import { eligibleHomeMissions, homeDashboardSchema, missionProgressRatio } from 
 
 const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const numbers = new Intl.NumberFormat("en-AU");
+const pointsDate = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", timeZone: "UTC" });
+const weeksAgo = (weeks: number) => (weeks === 1 ? "Last week" : `${weeks} weeks ago`);
 const historyLabels = { completed: "core mission met", protected: "holiday protected", missed: "core mission not met" };
 
 // Connect data only after a server adapter verifies an active linked member.
@@ -31,7 +33,7 @@ export function HomeDashboard({ data, state = "empty" }: {
           <h2 id="home-intro-heading">Your progress, in one place</h2>
           {unavailable ? <p role="alert">We couldn’t load your progress. Please try again.</p>
             : state === "loading" ? <p role="status">Loading your progress…</p>
-            : <p>Your check-ins, streaks and points will appear here once your gym membership is linked.</p>}
+            : <p>Link your gym membership to see your check-ins, streak and points. Your past visits count towards your streak too.</p>}
           <Link href="/account" prefetch={false}>Open your account</Link>
         </section>
       )}
@@ -53,9 +55,10 @@ export function HomeDashboard({ data, state = "empty" }: {
             <dd aria-label={progress ? undefined : "Points unavailable"}>{progress ? numbers.format(progress.points) : "—"}</dd>
           </div>
         </dl>
+        {progress?.pointsFrom && <p className="home-muted home-points-note">Points count from {pointsDate.format(new Date(`${progress.pointsFrom}T00:00:00Z`))}. Your streak includes earlier visits.</p>}
         {progress && progress.history.length > 0 ? (
           <ol className="home-history" aria-label="Recent weekly streak history">
-            {progress.history.map((status, index) => <li key={index} data-status={status} aria-label={`Week ${index + 1}: ${historyLabels[status]}`} />)}
+            {progress.history.map((status, index) => <li key={index} data-status={status} aria-label={`${weeksAgo(progress.history.length - index)}: ${historyLabels[status]}`} />)}
           </ol>
         ) : progress && <p className="home-muted">Your weekly streak history will appear here.</p>}
         <div className="home-streak-note"><Target size={20} aria-hidden="true" /><p>Keep checking in to build your weekly streak.</p></div>
@@ -83,7 +86,7 @@ export function HomeDashboard({ data, state = "empty" }: {
 
       <section aria-labelledby="home-bonus-heading" className="home-bonus">
         <div className="home-section-heading"><h2 id="home-bonus-heading">Bonus missions</h2><Link href="/missions">See all</Link></div>
-        {missions.length === 0 ? <div className="home-card home-empty"><p className="home-muted">Missions included in your membership will appear here.</p></div> : (
+        {missions.length === 0 ? <div className="home-card home-empty"><p className="home-muted">{progress ? "New missions are on the way." : "Missions included in your membership will appear here."}</p></div> : (
           <ul className="home-missions">
             {missions.map((mission) => <li key={mission.kind}>
               <Link className="home-mission" href="/missions">

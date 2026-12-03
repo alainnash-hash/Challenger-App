@@ -35,6 +35,15 @@ export type AttendanceEvent = z.infer<typeof attendanceEventSchema>;
 export const attendanceDaySchema = z.object({ date: isoDate, kinds: kindsSchema }).strict();
 export type AttendanceDay = z.infer<typeof attendanceDaySchema>;
 
+// Privacy rule (Jimmy's ruling for Nash, 2026-12-03): any number other members
+// can see (leaderboards, community or milestone posts, anything shared) leaves
+// out days whose only kinds are physio and/or coaching, so nobody can tell that
+// someone goes to physio. A member's own private screens may count them.
+const publicKinds: ReadonlySet<AttendanceKind> = new Set(["gym", "recovery", "logged"]);
+export function countsPublicly(kinds: readonly AttendanceKind[]): boolean {
+  return kinds.some((kind) => publicKinds.has(kind));
+}
+
 export type PointRules = { pointsStartDate: string | null; checkin: number; recovery: number };
 
 // Points a day is worth. Nash's decision (2026-12-03): past visits count for

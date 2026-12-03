@@ -15,7 +15,7 @@ const isoTime = z.iso.datetime({ offset: true });
 
 // Display inputs for the Community screen. The future server adapter builds
 // these from posts members chose to share; it must leave out anything private
-// (physio visits never appear). Not an ahp-sync shape or an access check.
+// (physio and coaching never appear; shared counts use countsPublicly in ./attendance). Not an ahp-sync shape or an access check.
 export const communitySchema = z.object({
   goal: z.object({
     month: z.string().trim().min(1).max(20),

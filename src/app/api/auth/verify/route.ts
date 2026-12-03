@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getAuthEnv } from "@/lib/auth/env";
 import { privateAuthResponse, readAuthJson } from "@/lib/auth/http";
 import { isSameOriginPost, signInCodeSchema } from "@/lib/domain/auth";
+import { recordVerifiedEmail } from "@/lib/auth/verified-email";
 import { clientAddress, takeRateLimit } from "@/lib/security/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -45,6 +46,9 @@ export async function POST(request: Request) {
     if (error?.status === 429) return json({ error: "Too many tries. Request a new code in 15 minutes." }, 429);
     if (error && (!error.status || error.status >= 500)) return unavailable();
     if (error || !data.session) return json({ error: "That code didn’t work. Check it, or request a new one." }, 400);
+    // The code proved this inbox: remember it for linking. If this fails the
+    // member is still signed in; linking will ask them to sign in again.
+    if (data.user?.email) await recordVerifiedEmail(data.user.id, data.user.email).catch(() => undefined);
     return json({ ok: true });
   } catch {
     return unavailable();

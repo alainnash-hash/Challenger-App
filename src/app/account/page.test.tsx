@@ -30,7 +30,7 @@ describe("private account page", () => {
     expect(screen.queryByRole("button", { name: "Link my membership" })).toBeNull();
     expect(screen.getByText("member@example.test")).toBeTruthy();
     expect(screen.getByText("Not linked yet")).toBeTruthy();
-    expect(screen.getByText(/Linking is coming next/)).toBeTruthy();
+    expect(screen.getByText(/Linking isn’t available right now/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Sign out" }).closest("form")?.getAttribute("method")).toBe("post");
   });
   it("shows every badge as not earned, without the locked art", async () => {
@@ -43,14 +43,30 @@ describe("private account page", () => {
     expect(document.querySelector('img[src="/badges/locked.webp"]')).toBeNull();
     expect(screen.queryByText(/Signed in as/)).toBeNull();
   });
-  it("offers a same-site POST to link once ahp-sync is set up, and explains a reception case", async () => {
+  it("offers a same-site POST to link once linking is on", async () => {
     mocks.session.mockResolvedValue({ status: "signed_in", email: "member@example.test" });
-    mocks.membership.mockResolvedValue({ linked: false, linkIssue: "several", canLink: true });
+    mocks.membership.mockResolvedValue({ linked: false, linkIssue: null, canLink: true });
     render(await AccountPage({ searchParams: Promise.resolve({}) }));
     const form = screen.getByRole("button", { name: "Link my membership" }).closest("form");
     expect(form?.getAttribute("action")).toBe("/api/account/link");
     expect(form?.getAttribute("method")).toBe("post");
-    expect(screen.getByRole("alert").textContent).toContain("reception needs to link you");
+  });
+  it.each(["several", "inactive"])("hides the Link button when only reception can help (%s)", async (linkIssue) => {
+    mocks.session.mockResolvedValue({ status: "signed_in", email: "member@example.test" });
+    mocks.membership.mockResolvedValue({ linked: false, linkIssue, canLink: true });
+    render(await AccountPage({ searchParams: Promise.resolve({}) }));
+    expect(document.querySelector(".account-notice")?.textContent).toMatch(/reception/);
+    expect(screen.queryByRole("button", { name: "Link my membership" })).toBeNull();
+  });
+  it("disables the Link button after too many tries, and ignores odd outcome values", async () => {
+    mocks.session.mockResolvedValue({ status: "signed_in", email: "member@example.test" });
+    mocks.membership.mockResolvedValue({ linked: false, linkIssue: null, canLink: true });
+    render(await AccountPage({ searchParams: Promise.resolve({ link: "limited" }) }));
+    expect((screen.getByRole("button", { name: "Link my membership" }) as HTMLButtonElement).disabled).toBe(true);
+    cleanup();
+    render(await AccountPage({ searchParams: Promise.resolve({ link: "__proto__" }) }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect((screen.getByRole("button", { name: "Link my membership" }) as HTMLButtonElement).disabled).toBe(false);
   });
   it("shows the outcome of the last try over the stored one", async () => {
     mocks.session.mockResolvedValue({ status: "signed_in", email: "member@example.test" });
@@ -66,6 +82,7 @@ describe("private account page", () => {
     expect(screen.getByRole("status").textContent).toContain("Your membership is linked");
     expect(screen.getByText(/Member number ASSE0001/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Link my membership" })).toBeNull();
+    expect(screen.getByRole("link", { name: "See your streak" }).getAttribute("href")).toBe("/");
   });
   it("never reads membership for an unverifiable session", async () => {
     mocks.session.mockResolvedValue({ status: "unavailable" });

@@ -19,7 +19,7 @@ describe("Home dashboard presentation", () => {
     expect(screen.getByRole("heading", { name: "Home" })).toBeTruthy();
     expect(screen.getByLabelText("Points unavailable").textContent).toBe("—");
     expect(screen.getByLabelText("Weekly streak unavailable").textContent).toBe("—");
-    expect(screen.getByText(/once your gym membership is linked/)).toBeTruthy();
+    expect(screen.getByText(/Link your gym membership to see your check-ins/)).toBeTruthy();
     expect(screen.queryByText("1,240")).toBeNull();
     expect(screen.queryByText("Summer Survivor")).toBeNull();
     expect(screen.queryByText(/free PT/)).toBeNull();
@@ -35,7 +35,8 @@ describe("Home dashboard presentation", () => {
     expect(screen.getByRole("heading", { name: "Check in 5 times this week" })).toBeTruthy();
     expect(screen.getByLabelText("Monday: check-in recorded")).toBeTruthy();
     expect(screen.getByLabelText("Tuesday: no check-in recorded")).toBeTruthy();
-    expect(screen.getByLabelText("Week 2: holiday protected")).toBeTruthy();
+    expect(screen.getByLabelText("2 weeks ago: holiday protected")).toBeTruthy();
+    expect(screen.getByLabelText("Last week: core mission not met")).toBeTruthy();
     expect(screen.getByRole("link", { name: /Try the recovery room/ })).toBeTruthy();
     expect(screen.getByRole("link", { name: /Book a 1:1 coaching session/ })).toBeTruthy();
   });

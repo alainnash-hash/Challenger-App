@@ -25,10 +25,20 @@ beforeEach(() => {
   mocks.env.mockReturnValue({ AHP_SYNC_WEBHOOK_SECRET: secret });
   mocks.limit.mockResolvedValue("ok");
   mocks.single.mockResolvedValue({ data: { points_checkin: 10, points_recovery: 15, points_start_date: "2026-12-08" }, error: null });
-  mocks.rpc.mockResolvedValue({ data: { applied: 1, duplicate: 0, stale: 0, unknown: 0 }, error: null });
+  mocks.rpc.mockResolvedValue({ data: { applied: 2, duplicate: 0, stale: 0, unknown: 0, unknown_ids: [] }, error: null });
 });
 
 describe("ahp-sync check-in webhook", () => {
+  it("counts held events as accepted and hands back events for members it doesn't know", async () => {
+    mocks.rpc.mockResolvedValueOnce({ data: { applied: 1, duplicate: 1, stale: 1, unknown: 1, unknown_ids: ["att:9999:2026-12-10:aa"] }, error: null });
+    const response = await POST(signed(JSON.stringify({ events: [event] })));
+    expect(await response.json()).toEqual({ accepted: 3, retry: ["att:9999:2026-12-10:aa"] });
+  });
+  it("checks the signature before touching the rate limiter", async () => {
+    const unsigned = new Request("https://rewards.example.test/api/webhooks/ahp-sync", { method: "POST", body: JSON.stringify({ events: [event] }) });
+    expect((await POST(unsigned)).status).toBe(401);
+    expect(mocks.limit).not.toHaveBeenCalled();
+  });
   it("applies signed days with the points each is worth", async () => {
     const response = await POST(signed(JSON.stringify({ events: [event, { ...event, event_id: "x:1", date: "2026-12-01", kinds: ["gym"] }] })));
     expect(response.status).toBe(200);

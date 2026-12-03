@@ -19,7 +19,7 @@ describe("season card", () => {
     expect(screen.getByRole("heading", { name: "Fixture Season" })).toBeTruthy();
     expect(screen.getByText("Summer season · Week 3 of 7")).toBeTruthy();
     expect(screen.getByText("5 of 12 sessions")).toBeTruthy();
-    expect(screen.getByText("7 to your tee")).toBeTruthy();
+    expect(screen.getByText("7 sessions to your tee")).toBeTruthy();
     const bar = screen.getByRole("progressbar", { name: "Fixture Season sessions" });
     expect(bar.getAttribute("aria-valuenow")).toBe("5");
     expect(bar.getAttribute("aria-valuemax")).toBe("12");
