@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Droplet, Target, UserRound, UserRoundCheck } from "lucide-react";
+import { SeasonCard } from "./season-card";
 import { TiltCard } from "./tilt-card";
 import { eligibleHomeMissions, homeDashboardSchema, missionProgressRatio } from "@/lib/domain/home";
 
@@ -38,6 +39,8 @@ export function HomeDashboard({ data, state = "empty" }: {
         </section>
       )}
 
+      {progress?.season && <SeasonCard season={progress.season} />}
+
       <TiltCard className="home-card home-progress" aria-labelledby="home-progress-heading">
         <h2 id="home-progress-heading" className="sr-only">Your progress</h2>
         <dl className="home-stats">
@@ -61,7 +64,7 @@ export function HomeDashboard({ data, state = "empty" }: {
         <div className="home-streak-note"><Target size={20} aria-hidden="true" /><p>Keep checking in to build your weekly streak.</p></div>
       </TiltCard>
 
-      <section className="home-card home-core" aria-labelledby="home-core-heading">
+      <TiltCard max={4} className="home-card home-core" aria-labelledby="home-core-heading">
         <svg className="home-core-ring" width="84" height="84" viewBox="0 0 84 84" role="img"
           aria-label={core ? `${core.completed} of ${core.target} check-ins this week` : "Weekly check-in progress unavailable"}>
           <circle cx="42" cy="42" r="34" fill="none" stroke="var(--border)" strokeWidth="10" />
@@ -79,7 +82,7 @@ export function HomeDashboard({ data, state = "empty" }: {
             </li>)}
           </ul>
         </div>
-      </section>
+      </TiltCard>
 
       <section aria-labelledby="home-bonus-heading" className="home-bonus">
         <div className="home-section-heading"><h2 id="home-bonus-heading">Bonus missions</h2><Link href="/missions">See all</Link></div>

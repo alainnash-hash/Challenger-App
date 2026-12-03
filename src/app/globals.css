@@ -394,7 +394,7 @@ a:focus-visible {
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  background: radial-gradient(circle at var(--sheen-x, 50%) var(--sheen-y, 0%), rgba(200, 240, 75, 0.13), transparent 58%);
+  background: radial-gradient(circle at var(--sheen-x, 50%) var(--sheen-y, 0%), var(--sheen-color, rgba(200, 240, 75, 0.13)), transparent 58%);
   opacity: 0;
   transition: opacity 400ms var(--ease-out);
 }
@@ -402,6 +402,23 @@ a:focus-visible {
 /* The streak number sits slightly proud of the card, so it shifts as the card leans. */
 .tilt-card .home-stats, .tilt-card .home-stats > div { transform-style: preserve-3d; }
 .tilt-card .home-streak { transform: translateZ(22px); }
+
+/* Season card (design/Main.dc.html): sand, coral and teal on the dark app. */
+.season-card { overflow: hidden; display: grid; gap: 12px; padding: 20px 20px 18px; border-radius: 26px; background: var(--season-sand); color: #1F1A14; --sheen-color: rgba(255, 255, 255, 0.6); }
+.season-card > * { position: relative; }
+.season-card > .season-sun { position: absolute; right: -14px; top: 18px; }
+.season-label { color: #B4502B; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.home-dashboard .season-card h2 { max-width: 190px; font: 600 2rem/1.02 var(--font-space-grotesk), sans-serif; letter-spacing: -0.01em; }
+.season-copy { max-width: 200px; color: #6B5E50; font-size: 0.8125rem; line-height: 1.4; }
+.season-progress { display: grid; gap: 6px; margin-top: 2px; }
+.season-progress p { display: flex; justify-content: space-between; gap: 12px; font-size: 0.8125rem; }
+.season-progress span { color: #6B5E50; }
+.season-bar { height: 8px; border-radius: 4px; background: #E2D4BF; overflow: hidden; }
+.season-bar > div { height: 100%; border-radius: inherit; background: var(--season-coral); transform-origin: left; animation: bar-fill 900ms var(--ease-out) 320ms backwards; }
+
+/* Design-review page (never served in production). */
+.sample-banner { margin-bottom: 16px; padding: 10px 14px; border: 1px dashed var(--border); border-radius: 12px; color: var(--muted-foreground); font-size: 0.8125rem; line-height: 1.5; }
+.sample-divider { margin-block: 28px; border-color: var(--border); }
 
 /* Missions tabs: the lime pill slides to the chosen tab, and the new panel
    follows from the side it came from. */
