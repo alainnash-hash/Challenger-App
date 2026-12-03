@@ -7,7 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { signInCodeSchema, signInEmailSchema } from "@/lib/domain/auth";
 
-// Two steps: email address, then the 6-digit code that arrives by email. The
+// Two steps: email address, then the code that arrives by email (6 to 8 digits;
+// the hosted project sends 8). The
 // code is typed into this page, so sign-in finishes in the app the member is
 // using, not in whichever browser their email app opens.
 export function SignInForm({ enabled }: { enabled: boolean }) {
@@ -58,7 +59,7 @@ export function SignInForm({ enabled }: { enabled: boolean }) {
     event.preventDefault();
     if (pending) return;
     const input = signInCodeSchema.safeParse({ email: sentTo, code: code.replace(/\s/g, "") });
-    if (!input.success) { setError("Enter the 6-digit code from your email."); return; }
+    if (!input.success) { setError("Enter the code from your email."); return; }
     setPending(true);
     setError("");
     setNotice("");
@@ -80,12 +81,12 @@ export function SignInForm({ enabled }: { enabled: boolean }) {
     <form className="auth-card" onSubmit={submitCode} aria-busy={pending} aria-labelledby="enter-code-heading">
       <div role="status" aria-live="polite">
         <h2 id="enter-code-heading" className="auth-subheading">Enter your code</h2>
-        <p className="auth-copy">If this address is registered with the gym, a 6-digit code is on its way to it.</p>
+        <p className="auth-copy">If this address is registered with the gym, a sign-in code is on its way to it.</p>
         {notice && <p className="auth-copy">{notice}</p>}
       </div>
-      <Label htmlFor="sign-in-code">6-digit code</Label>
+      <Label htmlFor="sign-in-code">Sign-in code</Label>
       <Input id="sign-in-code" name="code" type="text" inputMode="numeric" autoComplete="one-time-code"
-        pattern="[0-9 ]*" maxLength={7} required value={code} onChange={(event) => setCode(event.target.value)}
+        pattern="[0-9 ]*" maxLength={10} required value={code} onChange={(event) => setCode(event.target.value)}
         aria-invalid={Boolean(error)} aria-describedby={error ? "sign-in-code-error" : undefined}
         className="auth-input auth-code-input" disabled={pending} autoFocus />
       {error && <p id="sign-in-code-error" role="alert" className="auth-error">{error}</p>}
@@ -105,7 +106,7 @@ export function SignInForm({ enabled }: { enabled: boolean }) {
         required maxLength={254} placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.target.value)}
         aria-invalid={Boolean(error)} aria-describedby={error ? "sign-in-help sign-in-error" : "sign-in-help"}
         className="auth-input" disabled={!enabled || pending} />
-      <p id="sign-in-help" className="auth-help">Use the email the gym has for you. We’ll send a 6-digit code, no password needed.</p>
+      <p id="sign-in-help" className="auth-help">Use the email the gym has for you. We’ll send a sign-in code, no password needed.</p>
       {!enabled && <p role="status" className="auth-copy">Sign-in isn’t available yet. Please try again later.</p>}
       {error && <p id="sign-in-error" role="alert" className="auth-error">{error}</p>}
       <Button type="submit" className="auth-button" disabled={!enabled || pending}>{pending ? "Sending…" : "Email me a code"}</Button>

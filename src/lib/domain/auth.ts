@@ -6,7 +6,8 @@ export const signInEmailSchema = z.object({
 
 export const signInCodeSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email().max(254)),
-  code: z.string().regex(/^\d{6}$/),
+  // 6 to 8 digits: the hosted project sends 8 (Supabase Auth otp_length).
+  code: z.string().regex(/^\d{6,8}$/),
 }).strict();
 
 export const callbackCodeSchema = z.string().min(1).max(2048);

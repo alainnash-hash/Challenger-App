@@ -44,7 +44,7 @@ describe("GHL sign-in code delivery", () => {
     expect(error).toBeInstanceOf(Error);
     expect(String(error)).not.toMatch(/member@example|123456|fixture-private/);
   });
-  it("refuses anything but a 6-digit code before contacting GHL", async () => {
+  it("refuses anything but a 6 to 8 digit code before contacting GHL", async () => {
     const send = vi.fn();
     await expect(sendSignInCode("member@example.test", "<b>1</b>", env, send)).rejects.toThrow();
     expect(send).not.toHaveBeenCalled();

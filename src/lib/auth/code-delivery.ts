@@ -32,7 +32,7 @@ const sentSchema = z.object({ messageId: z.string().min(1) }).passthrough();
 // addresses get nothing, and no contact is created. Throws on any failure; no
 // error ever contains the address or the code.
 export async function sendSignInCode(email: string, code: string, env = getCodeDeliveryEnv(), send = fetch): Promise<DeliveryResult> {
-  if (!/^\d{6}$/.test(code)) throw new Error("Expected a 6-digit code.");
+  if (!/^\d{6,8}$/.test(code)) throw new Error("Expected a 6 to 8 digit code.");
   const headers = { Authorization: `Bearer ${env.GHL_API_KEY}`, Version: GHL_VERSION, Accept: "application/json" };
 
   const lookup = new URL("/contacts/search/duplicate", GHL_API);
@@ -65,7 +65,7 @@ export async function sendSignInCode(email: string, code: string, env = getCodeD
   return "sent";
 }
 
-// The code is six digits (checked above), so nothing here needs escaping.
+// The code is 6 to 8 digits (checked above), so nothing here needs escaping.
 function signInEmailHtml(code: string) {
   return `<div style="font-family:Arial,Helvetica,sans-serif;color:#0E0F12;max-width:420px">
 <p style="font-size:16px;margin:0 0 16px">Your AHP Rewards sign-in code:</p>
