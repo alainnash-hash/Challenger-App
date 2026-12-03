@@ -2,11 +2,19 @@ import { createClient } from "@/lib/supabase/server";
 import { getAuthEnv } from "@/lib/auth/env";
 import { privateAuthResponse, readAuthJson } from "@/lib/auth/http";
 import { isSameOriginPost, signInEmailSchema } from "@/lib/domain/auth";
+import { clientAddress, takeRateLimit } from "@/lib/security/rate-limit";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
+// Per 15 minutes. One address can be a whole gym on shared Wi-Fi, so it is the
+// looser of the two; the per-email limit stops one inbox being flooded.
+const WINDOW_SECONDS = 900;
+const MAX_PER_ADDRESS = 20;
+const MAX_PER_EMAIL = 3;
+
 const unavailable = () => privateAuthResponse(Response.json({ error: "Email sign-in is unavailable. Please try again later." }, { status: 503 }));
+const slowDown = () => privateAuthResponse(Response.json({ error: "Please wait before requesting another sign-in link." }, { status: 429 }));
 
 export async function POST(request: Request) {
   try {
@@ -23,15 +31,22 @@ export async function POST(request: Request) {
     }
     if (!input.success) return privateAuthResponse(Response.json({ error: "Enter a valid email address." }, { status: 400 }));
 
+    // Both limits are counted before any email is requested. If the limiter
+    // cannot answer, refuse: an unmetered send is worse than a retry.
+    const limits = await Promise.all([
+      takeRateLimit("auth-email-address", clientAddress(request), MAX_PER_ADDRESS, WINDOW_SECONDS),
+      takeRateLimit("auth-email-recipient", input.data.email, MAX_PER_EMAIL, WINDOW_SECONDS),
+    ]);
+    if (limits.includes("unavailable")) return unavailable();
+    if (limits.includes("limited")) return slowDown();
+
     const client = await createClient();
-    // Supabase Auth enforces its persistent project/email limits across instances.
+    // Supabase Auth also enforces its own project and per-email limits.
     const { error } = await client.auth.signInWithOtp({
       email: input.data.email,
       options: { shouldCreateUser: true, emailRedirectTo: `${env.siteUrl}/auth/callback` },
     });
-    if (error?.status === 429) {
-      return privateAuthResponse(Response.json({ error: "Please wait before requesting another sign-in link." }, { status: 429 }));
-    }
+    if (error?.status === 429) return slowDown();
     if (error && (!error.status || error.status >= 500)) return unavailable();
     // Keep account existence and provider-specific validation failures private.
     return privateAuthResponse(Response.json({ ok: true }));

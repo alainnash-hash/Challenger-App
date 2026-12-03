@@ -177,7 +177,7 @@ Run the anonymous-access check separately:
 npm run check:rls
 ```
 
-It uses only public configuration and no signed-in session. All seven tables must
+It uses only public configuration and no signed-in session. Every table must
 return no readable rows or a PostgreSQL permission denial. A `401` with code
 `42501` is an [anonymous privilege denial](https://supabase.com/docs/guides/api/rest/postgrest-error-codes);
 invalid-key, missing-table and network errors fail the check. The script never

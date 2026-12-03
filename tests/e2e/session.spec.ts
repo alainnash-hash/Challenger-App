@@ -21,6 +21,10 @@ test("PKCE request, session refresh and sign-out through the real SDK", async ({
 
   const sessionCookie = (await context.cookies()).find((cookie) => cookie.name.endsWith("-auth-token"));
   expect(sessionCookie?.value.startsWith("base64-")).toBe(true);
+  // Page scripts can never read the session, and it is not sent on cross-site requests.
+  expect(sessionCookie?.httpOnly).toBe(true);
+  expect(sessionCookie?.sameSite).toBe("Lax");
+  expect(await page.evaluate(() => document.cookie)).not.toContain("auth-token");
   const stored = JSON.parse(Buffer.from(sessionCookie!.value.slice(7), "base64url").toString());
   stored.expires_at = Math.floor(Date.now() / 1000) - 60;
   await context.addCookies([{ ...sessionCookie!, value: "base64-" + Buffer.from(JSON.stringify(stored)).toString("base64url") }]);

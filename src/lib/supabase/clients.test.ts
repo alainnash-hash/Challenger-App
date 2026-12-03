@@ -14,7 +14,10 @@ vi.mock("@supabase/ssr", () => ({
   createServerClient: mocks.server,
 }));
 vi.mock("@supabase/supabase-js", () => ({ createClient: mocks.admin }));
-vi.mock("next/headers", () => ({ cookies: mocks.cookies }));
+vi.mock("next/headers", () => ({
+  cookies: mocks.cookies,
+  headers: async () => new Headers({ "x-forwarded-proto": "https" }),
+}));
 
 import { createAdminClient } from "./admin";
 import { createClient as createBrowserClient } from "./client";
@@ -97,6 +100,7 @@ describe("Supabase client boundaries", () => {
       fixturePublicKey,
       expect.any(Object),
     );
+    expect(mocks.server.mock.calls[0]?.[2].cookieOptions).toEqual({ httpOnly: true, secure: true, sameSite: "lax", path: "/" });
     const adapter = cookieAdapter();
     expect(await adapter.getAll()).toEqual(saved);
 
