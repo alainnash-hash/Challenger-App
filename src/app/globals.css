@@ -567,6 +567,10 @@ html[data-intro="seen"] .intro { display: none; }
 .rewards-pt span { color: #A9B6CE; font-size: 0.625rem; }
 .rewards-cta { display: grid; place-items: center; min-height: 44px; margin-top: auto; border-radius: 12px; background: var(--raised); color: var(--muted-foreground); font-size: 0.875rem; font-weight: 600; }
 .rewards-cta[data-affordable="true"] { background: #2A3016; color: var(--primary); }
+@keyframes placeholder-shimmer { from { background-position: 120% 0; } to { background-position: -20% 0; } }
+.rewards-placeholder h3 { color: var(--muted-foreground); }
+.rewards-placeholder-tile { display: grid; place-items: center; height: 96px; border-radius: 12px; border: 1.5px dashed #3A4050; color: #4A505C; background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.05) 50%, transparent 70%) var(--raised); background-size: 200% 100%; animation: placeholder-shimmer 2.4s ease-in-out infinite; }
+.rewards-placeholder .rewards-cta { color: #6B7280; }
 
 /* Community (design/Community.dc.html). Controls that are not built yet are
    shown switched off. */

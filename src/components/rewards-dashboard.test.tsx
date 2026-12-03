@@ -26,7 +26,8 @@ describe("Rewards presentation", () => {
     expect(screen.getByText(/once your gym membership is linked/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Open your account" }).getAttribute("href")).toBe("/account");
     expect(screen.queryByText(/hoodie|Guest pass|1,240/i)).toBeNull();
-    expect(screen.getByText("Rewards you can spend points on will appear here.")).toBeTruthy();
+    expect(screen.getByRole("list", { name: "Rewards you can spend points on will appear here." })).toBeTruthy();
+    expect(screen.queryByText(/\d+ pts/)).toBeNull();
   });
   it("shows the balance, streak track and next reward from supplied data", () => {
     render(<RewardsDashboard data={fixture} />);

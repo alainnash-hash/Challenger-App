@@ -1,6 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Check, Gift, Lock } from "lucide-react";
+
+// How many placeholder cards fill the shop before real rewards are added.
+const PLACEHOLDERS = 4;
 import { milestoneStates, rewardsDashboardSchema, shopItemState, streakTrackRatio, weeksToNext, type RewardsDashboardData } from "@/lib/domain/rewards";
 import { TiltCard } from "./tilt-card";
 
@@ -49,7 +52,20 @@ export function RewardsDashboard({ data, state = "empty" }: { data?: unknown; st
               );
             })}
           </ul>
-        ) : <div className="missions-card"><p className="missions-muted">Rewards you can spend points on will appear here.</p></div>}
+        ) : (
+          // Placeholders keep the shop's shape until staff add rewards. No names
+          // or prices are invented; they are one item for screen readers.
+          <ul className="rewards-grid" aria-label="Rewards you can spend points on will appear here.">
+            {Array.from({ length: PLACEHOLDERS }, (_, index) => (
+              <li key={index} className="rewards-item rewards-placeholder" aria-hidden="true">
+                <span className="rewards-placeholder-tile"><Gift size={28} /></span>
+                <h3>Reward coming soon</h3>
+                <p className="rewards-muted">Points shown when added</p>
+                <span className="rewards-cta">Soon</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </div>
   );

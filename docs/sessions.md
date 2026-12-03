@@ -1,5 +1,34 @@
 # Session history
 
+## 2026-12-03 — Rewards and Community screens (Claude)
+
+- Nash chose: the main app keeps the dark look with lagoon touches, and asked
+  for Rewards, Community, a Home and Missions refresh, and the Account page.
+  He asked to see previews before anything is committed. Branches:
+  `claude/rewards-layout` (Rewards) and `claude/community-layout` (stacked on
+  it: Community plus the shop placeholders), based on main `ecd3d64`.
+- Rewards (`design/Rewards.dc.html`): balance pill, guaranteed streak rewards
+  track (claimed, next, locked) with the next reward and weeks to go, and the
+  points shop (photo, guest-pass and PT tiles). Redeeming is not built, so an
+  item says "Enough points" or "N to go" instead of a Redeem button. With no
+  rewards yet, the shop shows four placeholder cards ("Reward coming soon",
+  no names or prices invented), as Nash asked.
+- Community (`design/Community.dc.html`): share box and weekly league shown
+  switched off until built, gym goal with progress, and a feed of milestone
+  shout-outs, posts and questions with high-five counts, the latest reply and
+  earlier replies folded away. Display inputs reject full names, off-site
+  photos and unknown kinds such as physio; relative times use the gym's time
+  zone. The request time is passed in so rendering stays pure.
+- `/sample` now also shows Rewards and Community filled with the mockups'
+  examples; sample photos live in `public/sample/`.
+- Verification: lint, typecheck, 341 unit tests in 33 files, 17 Chromium
+  journeys and the production build passed. Previews at 390x844 were shown to
+  Nash and approved before committing.
+- Badges: Nash wants earned badges (streaks, contributions and so on) shown
+  after a member's name on posts, and will make the artwork with ChatGPT from
+  prompts Claude wrote. Not built yet.
+
+
 ## 2026-12-03 — Sign-in page polish (Claude)
 
 - Nash's notes on the live sign-in page (desktop screenshot): the logo was
