@@ -16,10 +16,11 @@ test("email code sign-in, session refresh and sign-out through the real SDK", as
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   expect((await checked).headers()["cache-control"]).toContain("no-store");
   await expect(page).toHaveURL("/account");
-  await expect(page.getByRole("heading", { name: "You’re signed in" })).toBeVisible();
-  await expect(page.getByText(/Gym membership linking is coming next/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your account" })).toBeVisible();
+  await expect(page.getByText("member@example.test")).toBeVisible();
+  await expect(page.getByText("Not linked yet")).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("heading", { name: "You’re signed in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your account" })).toBeVisible();
 
   const sessionCookie = (await context.cookies()).find((cookie) => cookie.name.endsWith("-auth-token"));
   expect(sessionCookie?.value.startsWith("base64-")).toBe(true);
@@ -31,7 +32,7 @@ test("email code sign-in, session refresh and sign-out through the real SDK", as
   stored.expires_at = Math.floor(Date.now() / 1000) - 60;
   await context.addCookies([{ ...sessionCookie!, value: "base64-" + Buffer.from(JSON.stringify(stored)).toString("base64url") }]);
   const refreshed = await page.reload();
-  await expect(page.getByRole("heading", { name: "You’re signed in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your account" })).toBeVisible();
   expect(refreshed?.headers()["cache-control"]).toContain("no-store");
   const stats = await request.get("http://127.0.0.1:3101/fixture/stats");
   expect((await stats.json()).refreshes).toBeGreaterThan(0);

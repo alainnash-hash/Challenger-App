@@ -1,5 +1,25 @@
 # Session history
 
+## 2026-12-03 — Account page and top bar (Claude)
+
+- Branch `claude/account-page`, stacked on `claude/community-badges`.
+- Water is only for the intro, sign-in and Summer Survivor cards (Nash: "the
+  water background is only for the signup, sign in, intro, and the card where
+  it say summer survivor"). The lagoon band added to the Home heading in
+  `1047e68` is removed; the Missions Summer Survivor strip stays.
+- Top bar from Nash's reference: the logo on the left (links Home) and the
+  account button on the right, on the bottom bar's dark, sticky at the top.
+  Page titles and content sit below it. On the Account page the right-hand
+  button is a close (X) back to Home.
+- Account page in the dark app look: "Signed in as <own email>", gym
+  membership marked "Not linked yet" with "If the gym has a different email
+  for you, let reception know", all 11 badges shown grey as not earned, and
+  sign-out. `getAccountSession()` returns the verified member's own email;
+  `getVerifiedSession()` still returns only the status.
+- Verification: lint, typecheck, 347 unit tests, 17 Chromium journeys and the
+  production build passed. Previews approved by Nash ("thats good").
+
+
 ## 2026-12-03 — Badges on Community (Claude)
 
 - Nash's 12 badge artworks (512px, transparent) are saved in `design/badges/`;
