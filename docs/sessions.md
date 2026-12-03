@@ -1,5 +1,34 @@
 # Session history
 
+## 2026-12-03 — Tappable, angled water (Claude)
+
+- Nash asked, with Evan Wallace's WebGL water demo as reference, for the water to
+  be tappable and a bit angled, on the intro and on the Summer Survivor card.
+  Branch: `claude/tappable-water`, based on main `a8e1413` (PR #11 merged).
+- `PoolWater` now draws the pool floor in perspective (the far edge shows more
+  floor) and keeps the last six touches: each sends a ring across the surface
+  that bends the tiles, brightens at the crest and fades in about three seconds.
+  Dragging a pressed finger or mouse draws a trail of rings. The effect is
+  written here; none of the demo's code is used, and there is still no package.
+- Intro: the float lies back at the same angle as the water. Touching the water
+  no longer skips the intro; each touch keeps it about 2.6 seconds longer, up to
+  12 seconds in total, and a Skip button leaves at once.
+- Season card: the same angled, tappable water under the unchanged text.
+- Verification: lint, typecheck, unit tests, Chromium journeys and the
+  production build passed (counts in the PR). Inspected at 375px with taps on
+  the intro and the card, no console or policy errors. NOT checked on a real
+  phone: frame rate with several rings on screen is unverified.
+- Sign-in email: Nash said the contract with Alps IT, who host the domain's
+  DNS, is ending. That makes moving the DNS to an account he controls a job that
+  has to happen anyway; until then nothing new can be added to the domain. The
+  alternative for sign-in email is a separate domain he controls.
+
+### Needs Nash's decision
+
+- Where the domain's DNS moves to when Alps IT ends, and who holds the domain
+  registration. This affects the website and all email, not only this app.
+- Still open: applying the two draft migrations.
+
 ## 2026-12-03 — Pool intro with the inflatable logo (Claude)
 
 - Nash supplied the inflatable AssetHP float image (generated in ChatGPT,

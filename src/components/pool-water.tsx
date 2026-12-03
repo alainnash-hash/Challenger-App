@@ -2,9 +2,10 @@
 
 import { useEffect, useRef } from "react";
 
-// Sunlit pool water for the season card: a tiled floor seen through moving
-// ripples, with one side in shade so text stays readable. It leans with the
-// phone (motion sensors) and with the card's own tilt. Plain WebGL, no library.
+// Sunlit pool water for the season card and the intro: a tiled floor seen at a
+// slight angle through moving ripples, with one side in shade so text stays
+// readable. Touching it sends rings across the surface. It leans with the phone
+// (motion sensors) and with the card's own tilt. Plain WebGL, no library.
 // Without WebGL, or with reduced motion, the card's CSS background shows instead
 // or a single still frame is drawn.
 
@@ -17,6 +18,16 @@ uniform float uTime;
 uniform vec2 uTilt;
 uniform float uOpen;
 uniform float uScale;
+uniform vec3 uTaps[6];
+
+// Where a point on screen meets the pool floor. The pool is seen from a slight
+// angle, so the far (top) edge shows more floor; uScale keeps tiles the same
+// size on screen whatever the canvas height.
+vec2 plane(vec2 uv) {
+  vec2 s = uv - 0.5;
+  float depth = 1.0 / (1.0 - (0.62 + uTilt.y * 0.12) * s.y);
+  return vec2((s.x + uTilt.x * 0.05 * s.y) * uRes.x / uRes.y, s.y) * depth * uScale;
+}
 
 vec2 hash2(vec2 p) {
   p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
@@ -44,15 +55,29 @@ float veins(vec2 p, float t) {
 
 void main() {
   vec2 uv = gl_FragCoord.xy / uRes;
-  // uScale keeps tiles and ripples the same size on screen whatever the canvas height.
-  vec2 p = vec2(uv.x * uRes.x / uRes.y, uv.y) * uScale;
+  vec2 p = plane(uv);
   float t = uTime;
+
+  // Touches: a ring spreads from each one, fades, and bends the floor as it passes.
+  vec2 push = vec2(0.0);
+  float crest = 0.0;
+  for (int i = 0; i < 6; i++) {
+    float age = t - uTaps[i].z;
+    if (uTaps[i].z > 0.0 && age < 3.5) {
+      vec2 away = p - plane(uTaps[i].xy);
+      float dist = length(away);
+      float x = dist - age * 1.5;
+      float wave = sin(x * 26.0) * exp(-x * x * 14.0) * exp(-age * 1.1) / (1.0 + dist * 0.8);
+      push += away / (dist + 0.001) * wave;
+      crest += wave;
+    }
+  }
 
   // A slow swell that bends whatever is seen through the surface.
   vec2 swell = vec2(
     sin(p.y * 5.0 + t * 0.9) + sin((p.x + p.y) * 3.1 - t * 0.6),
     cos(p.x * 4.3 - t * 0.8) + sin((p.x - p.y) * 2.7 + t * 0.7));
-  vec2 bend = swell * 0.011 + uTilt * 0.06;
+  vec2 bend = swell * 0.011 + uTilt * 0.06 + push * 0.04;
 
   // Pool floor: small mosaic tiles in mixed turquoise with pale grout.
   vec2 tp = (p + bend) * 14.0;
@@ -79,6 +104,10 @@ void main() {
 
   vec3 col = tile * mix(vec3(0.16, 0.38, 0.70), vec3(1.0), sun);
   col += light * mix(0.06, mix(0.42, 0.30, uOpen), sun) * vec3(0.85, 0.97, 1.0);
+  // Ring crests catch the light, troughs dim; the far end of the pool is a little deeper in tone.
+  col += max(crest, 0.0) * mix(0.25, 0.8, sun) * vec3(0.9, 0.98, 1.0);
+  col *= 1.0 - 0.22 * max(-crest, 0.0);
+  col *= 1.0 - 0.14 * smoothstep(0.35, 1.0, uv.y);
   gl_FragColor = vec4(col, 1.0);
 }`;
 
@@ -116,6 +145,7 @@ export function PoolWater({ open = false }: { open?: boolean }) {
     const uTilt = gl.getUniformLocation(program, "uTilt");
     gl.uniform1f(gl.getUniformLocation(program, "uOpen"), open ? 1 : 0);
     const uScale = gl.getUniformLocation(program, "uScale");
+    const uTaps = gl.getUniformLocation(program, "uTaps");
     canvas.dataset.live = "";
 
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -126,6 +156,24 @@ export function PoolWater({ open = false }: { open?: boolean }) {
     let rest: [number, number] | null = null;
     let frame = 0;
     let visible = true;
+
+    // The last six touches: where (0 to 1 across the canvas, y up) and when.
+    const taps = new Float32Array(18);
+    let nextTap = 0;
+    let lastTap = 0;
+    const onTouch = (event: PointerEvent) => {
+      // Dragging a pressed finger or mouse draws a trail of rings.
+      if (event.type === "pointermove" && (event.buttons === 0 || performance.now() - lastTap < 90)) return;
+      const box = canvas.getBoundingClientRect();
+      lastTap = performance.now();
+      taps.set([(event.clientX - box.left) / box.width, 1 - (event.clientY - box.top) / box.height, lastTap / 1000], nextTap * 3);
+      nextTap = (nextTap + 1) % 6;
+      canvas.dataset.ripples = String(Number(canvas.dataset.ripples ?? 0) + 1);
+    };
+    if (!still) {
+      card.addEventListener("pointerdown", onTouch);
+      card.addEventListener("pointermove", onTouch);
+    }
 
     // Phone tilt, measured from how the phone was held when motion first arrived.
     const onMotion = (event: DeviceOrientationEvent) => {
@@ -142,7 +190,7 @@ export function PoolWater({ open = false }: { open?: boolean }) {
     };
     const motion = typeof DeviceOrientationEvent === "undefined" ? null : DeviceOrientationEvent as MotionEvents;
     if (motion && !still) {
-      // The intro is dismissed by a tap, so it never asks for motion access.
+      // The intro lasts seconds, so it never asks for motion access.
       if (typeof motion.requestPermission === "function") { if (!open) card.addEventListener("pointerup", askForMotion, { once: true }); }
       else window.addEventListener("deviceorientation", onMotion);
     }
@@ -166,6 +214,7 @@ export function PoolWater({ open = false }: { open?: boolean }) {
       gl.uniform1f(uScale, Math.max(canvas.clientHeight / 236, 1));
       gl.uniform1f(uTime, still ? 0 : now / 1000);
       gl.uniform2f(uTilt, tiltX, tiltY);
+      gl.uniform3fv(uTaps, taps);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       if (!still && visible) frame = requestAnimationFrame(draw);
     };
@@ -183,6 +232,8 @@ export function PoolWater({ open = false }: { open?: boolean }) {
       watcher.disconnect();
       window.removeEventListener("deviceorientation", onMotion);
       card.removeEventListener("pointerup", askForMotion);
+      card.removeEventListener("pointerdown", onTouch);
+      card.removeEventListener("pointermove", onTouch);
     };
   }, [open]);
 

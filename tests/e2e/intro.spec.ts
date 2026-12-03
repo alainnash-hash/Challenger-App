@@ -24,11 +24,15 @@ test.describe("first visit of the day", () => {
     await expect(page.locator(".intro")).toBeHidden();
   });
 
-  test("a tap skips it", async ({ page }) => {
+  test("touching the water makes ripples, and Skip leaves at once", async ({ page }) => {
     await page.goto("/");
     const intro = page.locator(".intro");
+    const water = intro.locator("canvas.pool-water");
+    await expect(water).toHaveAttribute("data-live", "");
+    await page.mouse.click(60, 200);
+    await expect(water).toHaveAttribute("data-ripples", "1");
     await expect(intro).toHaveAttribute("data-phase", "playing");
-    await intro.click();
+    await intro.getByRole("button", { name: "Skip" }).click();
     await expect(intro).toHaveCount(0, { timeout: 3000 });
   });
 

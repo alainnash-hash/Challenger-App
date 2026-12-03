@@ -426,9 +426,12 @@ a:focus-visible {
 html[data-intro="seen"] .intro { display: none; }
 .intro[data-phase="leaving"] { opacity: 0; pointer-events: none; }
 .intro > .pool-water { position: absolute; inset: 0; width: 100%; height: 100%; }
-.intro-float { position: relative; width: min(62vw, 300px); animation: intro-arrive 800ms var(--ease-spring) 120ms backwards; transition: scale 550ms var(--ease-out); }
+/* The float lies back at the same slight angle as the water. */
+.intro-float { position: relative; width: min(62vw, 300px); transform: perspective(900px) rotateX(20deg); animation: intro-arrive 800ms var(--ease-spring) 120ms backwards; transition: scale 550ms var(--ease-out); }
 .intro[data-phase="leaving"] .intro-float { scale: 1.12; }
 .intro-float::before { content: ""; position: absolute; inset: 8% -6%; border: 2px solid rgb(255 255 255 / 0.55); border-radius: 50%; animation: intro-ring 2.8s var(--ease-out) 700ms infinite backwards; }
+.intro-skip { position: absolute; bottom: calc(22px + env(safe-area-inset-bottom)); left: 50%; translate: -50% 0; min-width: 88px; min-height: 44px; padding: 0 18px; border: 1px solid rgb(255 255 255 / 0.4); border-radius: 22px; background: rgb(4 38 92 / 0.5); color: #FFFFFF; font-size: 0.875rem; font-weight: 600; animation: rise-in 520ms var(--ease-out) 900ms backwards; }
+.intro-skip:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 3px; }
 /* The shadow falls on the pool floor, so it sits well away from the float. */
 .intro-float img { position: relative; display: block; width: 100%; height: auto; filter: drop-shadow(18px 26px 4px rgb(2 28 74 / 0.5)); animation: intro-bob 3.2s ease-in-out infinite alternate; }
 
