@@ -1,5 +1,40 @@
 # Session history
 
+## 2026-12-03 — Pool water on the season card (Claude)
+
+- Nash asked for a water or pool effect on the Summer Survivor card that moves
+  with the tilt of the phone, with a photo of a sunlit tiled pool as reference,
+  and a pool intro with a floating inflatable version of the logo (he will
+  generate that image). Branch: `claude/pool-water`, stacked on
+  `claude/season-card-tilt`.
+- The season card keeps the mockup's layout and copy, but its flat sand
+  background and sun drawing are replaced by live water (`PoolWater`): mosaic
+  tiles seen through ripples, moving light, and shade over the text side and
+  the bottom strip so white type stays readable. This departs from
+  `design/Main.dc.html` at Nash's request.
+- It is plain WebGL written here: no package, no copied shader code. It leans
+  with the card's tilt and with the phone's motion sensors. iPhones only share
+  motion after a tap and a system permission prompt, which the first tap on
+  the card triggers; Android needs neither. It pauses when scrolled out of
+  view, draws one still frame with reduced motion, and falls back to a CSS
+  gradient without WebGL.
+- Researched alternatives, not used: `@paper-design/shaders-react` has a
+  ready-made `Water` component (a new package, pre-1.0); full 3D pool scenes
+  (three.js ports of Evan Wallace's WebGL water) are far heavier than a card
+  needs.
+- Verification: lint, typecheck, unit tests, Chromium journeys and the
+  production build passed (counts in the PR). Inspected flat and tilted at 375px
+  and 430px in headless Chromium. NOT checked on a real phone: frame rate,
+  battery use and the motion-sensor response can only be judged there.
+
+### Needs Nash's decision
+
+- Whether the water look is right for the season card (versus the sand mockup),
+  and whether tapping the card is an acceptable moment for the iPhone motion
+  prompt.
+- The intro: needs the inflatable logo image (transparent background, seen
+  from directly above) before it can be built.
+
 ## 2026-12-03 — Season card and more tilt (Claude)
 
 - Nash reviewed the motion on main: the tilt is "clean", and he wants it on the

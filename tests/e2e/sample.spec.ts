@@ -5,7 +5,8 @@ test("sample page shows the season card and it tilts under the pointer", async (
   await expect(page.getByRole("note")).toContainText("Sample data for design review");
   const card = page.locator(".season-card");
   await expect(card.getByRole("heading", { name: "Summer Survivor" })).toBeVisible();
-  await expect(card).toHaveCSS("background-color", "rgb(244, 234, 219)");
+  // The water is drawn live; the canvas marks itself once WebGL is running.
+  await expect(card.locator("canvas.pool-water")).toHaveAttribute("data-live", "");
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
 
   const box = (await card.boundingBox())!;
