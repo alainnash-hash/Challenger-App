@@ -25,7 +25,7 @@ test("private account rejects anonymous access and invalid links fail safely", a
   await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
   const response = await page.goto("/auth/callback?error=fixture-private-message&next=https://other.example.test");
   await expect(page).toHaveURL("/join?error=invalid_link");
-  await expect(page.getByRole("alert").filter({ hasText: "Request a new link" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "Request a new code" })).toBeVisible();
   await expect(page.locator("body")).not.toContainText("fixture-private-message");
   expect(response?.headers()["cache-control"]).toContain("no-store");
 });

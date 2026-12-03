@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Inter, Space_Grotesk } from "next/font/google";
+import { headers } from "next/headers";
 import { connection } from "next/server";
 import { SwRegister } from "@/components/sw-register";
 import "./globals.css";
@@ -37,6 +38,7 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   // Render per request so each page carries its own script nonce (see src/proxy.ts).
   await connection();
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html
       lang="en-AU"
@@ -46,6 +48,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     >
       <body>
         <a className="skip-link" href="#main-content">Skip to content</a>
+        {/* Marker for Paper shaders: their rules are in globals.css, so they must not inject a style tag. */}
+        <style data-paper-shader="" nonce={nonce} />
         {children}
         <SwRegister />
       </body>

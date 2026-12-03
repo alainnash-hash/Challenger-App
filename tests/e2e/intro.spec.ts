@@ -12,7 +12,7 @@ test.describe("first visit of the day", () => {
     await expect(intro).toBeVisible();
     // The shader draws into its own canvas; its styles come from our stylesheet,
     // so nothing is injected that the script policy would block.
-    await expect(intro.locator(".intro-water canvas")).toBeVisible();
+    await expect(intro.locator(".underwater-water canvas")).toBeVisible();
     expect(await page.locator("style[data-paper-shader]").count()).toBe(1);
     // It leaves by itself and the app underneath is usable.
     await expect(intro).toHaveCount(0, { timeout: 8000 });
