@@ -46,6 +46,20 @@ describe("Community presentation", () => {
     expect(screen.getByText("View 1 earlier reply")).toBeTruthy();
     expect(screen.getByText("2 replies")).toBeTruthy();
   });
+  it("shows a member's badge after their name, and only known badges", () => {
+    const jess = fixture.posts[0]!;
+    const withBadges = { ...fixture, posts: [{ ...jess, author: { ...jess.author, badge: "streak-8" } },
+      { ...fixture.posts[1], replies: [{ id: "r2", name: "Mia P.", initials: "MP", postedAt: "2026-12-03T07:00:00Z", text: "Count me in!", badge: "summer-survivor" }] }] };
+    render(<CommunityFeed data={withBadges} now={now} />);
+    expect(screen.getByRole("img", { name: "8-week streak badge" }).getAttribute("src")).toBe("/badges/streak-8.webp");
+    expect(screen.getByRole("img", { name: "Summer Survivor badge" })).toBeTruthy();
+    expect(screen.getAllByRole("img", { name: /badge$/ })).toHaveLength(2);
+    cleanup();
+    // "locked" is artwork for a badge not yet earned, never one to show off.
+    render(<CommunityFeed data={{ posts: [{ ...jess, author: { ...jess.author, badge: "locked" } }] }} now={now} />);
+    expect(screen.getByRole("alert")).toBeTruthy();
+    expect(screen.queryByRole("img", { name: /badge$/ })).toBeNull();
+  });
   it("discards invalid data and hides stale posts while loading or failing", () => {
     const { rerender } = render(<CommunityFeed data={{ posts: [{ ...fixture.posts[0], kind: "physio" }] }} now={now} />);
     expect(screen.getByRole("alert").textContent).toContain("couldn’t load");

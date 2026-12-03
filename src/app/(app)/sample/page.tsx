@@ -42,14 +42,14 @@ function sampleCommunity(now: number) {
   return {
     goal: { month: "December", current: 812, target: 1000, yours: 9, reward: "a free recovery session" },
     posts: [
-      { id: "p1", author: { name: "Jess A.", initials: "JA", colour: "lime" }, postedAt: ago(2), kind: "milestone",
+      { id: "p1", author: { name: "Jess A.", initials: "JA", colour: "lime", badge: "streak-8" }, postedAt: ago(2), kind: "milestone",
         text: "hit an 8-week streak", detail: "unlocked a free PT session", highFives: 14,
         photo: { src: "/sample/member-photo.jpg", alt: "Jess on the leg press" } },
-      { id: "p2", author: { name: "Dana K.", initials: "DK", colour: "orange" }, postedAt: ago(5), kind: "question",
+      { id: "p2", author: { name: "Dana K.", initials: "DK", colour: "orange", badge: "first-post" }, postedAt: ago(5), kind: "question",
         text: "Anyone keen for a Saturday 7am run before the 8am class? Looking for a buddy to keep me honest.", highFives: 6, replies: [
-          { id: "r1", name: "Rico T.", initials: "RT", colour: "orange", postedAt: ago(4), text: "I am in. Meet at the front desk at 6:55?" },
+          { id: "r1", name: "Rico T.", initials: "RT", colour: "orange", badge: "early-bird", postedAt: ago(4), text: "I am in. Meet at the front desk at 6:55?" },
           { id: "r2", name: "Coach Dan", initials: "DN", colour: "blue", postedAt: ago(3), text: "Love this. I can join the first one and set an easy pace." },
-          { id: "r3", name: "Mia P.", initials: "MP", colour: "lime", postedAt: ago(1), text: "Count me in for next Saturday!" },
+          { id: "r3", name: "Mia P.", initials: "MP", colour: "lime", badge: "summer-survivor", postedAt: ago(1), text: "Count me in for next Saturday!" },
         ] },
     ],
   };

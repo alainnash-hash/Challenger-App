@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { badgeSchema } from "./badges";
 
 const count = z.number().int().nonnegative().safe();
 const colour = z.enum(["lime", "blue", "orange", "grey"]);
@@ -7,6 +8,8 @@ const person = {
   name: z.string().trim().min(1).max(40),
   initials: z.string().trim().min(1).max(3),
   colour: colour.default("grey"),
+  // One earned badge, shown after the name.
+  badge: badgeSchema.optional(),
 };
 const isoTime = z.iso.datetime({ offset: true });
 

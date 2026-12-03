@@ -596,6 +596,9 @@ html[data-intro="seen"] .intro { display: none; }
 .community-post { display: grid; gap: 10px; padding: 12px 14px; border-radius: 22px; background: var(--card); border: 1px solid var(--border); overflow: hidden; }
 .community-post-head { display: flex; align-items: center; gap: 10px; }
 .community-post-who { display: grid; gap: 2px; min-width: 0; font-size: 0.875rem; line-height: 1.35; }
+/* A badge sits right after the name, a little larger than the text so the art reads. */
+.community-badge { display: inline-block; width: 22px; height: 22px; margin: -4px 0 -4px 5px; vertical-align: middle; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.4)); }
+.community-reply-bubble .community-badge { width: 18px; height: 18px; margin-left: 4px; }
 .community-avatar { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%; background: var(--raised); color: var(--foreground); font-size: 0.75rem; font-weight: 600; }
 .community-avatar[data-small] { width: 28px; height: 28px; font-size: 0.625rem; }
 .community-avatar[data-colour="lime"] { background: #2A3016; color: var(--primary); }

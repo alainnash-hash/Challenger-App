@@ -1,5 +1,20 @@
 # Session history
 
+## 2026-12-03 — Badges on Community (Claude)
+
+- Nash's 12 badge artworks (512px, transparent) are saved in `design/badges/`;
+  192px WebP copies (about 6 KB each) are in `public/badges/`.
+- `src/lib/domain/badges.ts` lists the 11 badges a member can show; the
+  "locked" art (empty ring) is only for a not-yet-earned state and is rejected
+  after a name. Community posts and replies show one badge after the name,
+  read out as "<badge> badge". Which badge a member shows comes from the
+  server once the earning rules are set.
+- Branch `claude/community-badges`, stacked on `claude/home-missions-refresh`.
+  Preview shown to Nash; he said "continue building".
+- Verification: lint, typecheck, 343 unit tests, 17 Chromium journeys and the
+  production build passed.
+
+
 ## 2026-12-03 — Home and Missions lagoon refresh (Claude)
 
 - Part of the design round Nash chose ("Dark app, lagoon touches"). Branch

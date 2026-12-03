@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Camera, MessageCircle } from "lucide-react";
+import { badgeImage, badges, type BadgeId } from "@/lib/domain/badges";
 import { communitySchema, goalRatio, timeAgo, type CommunityData } from "@/lib/domain/community";
 
 const numbers = new Intl.NumberFormat("en-AU");
@@ -65,6 +66,12 @@ function GymGoal({ goal }: { goal: NonNullable<CommunityData["goal"]> }) {
   );
 }
 
+// The member's badge after their name; its name is read out with it.
+function NameBadge({ id }: { id?: BadgeId }) {
+  if (!id) return null;
+  return <Image className="community-badge" src={badgeImage(id)} alt={`${badges[id]} badge`} title={badges[id]} width={192} height={192} unoptimized />;
+}
+
 function Avatar({ initials, colour, small = false }: { initials: string; colour: string; small?: boolean }) {
   return <span className="community-avatar" data-colour={colour} data-small={small || undefined} aria-hidden="true">{initials}</span>;
 }
@@ -79,8 +86,8 @@ function Post({ post, now, timeZone }: { post: CommunityData["posts"][number]; n
         <Avatar initials={post.author.initials} colour={post.author.colour} />
         <p className="community-post-who">
           {post.kind === "milestone"
-            ? <span><strong>{post.author.name}</strong> {post.text}</span>
-            : <strong>{post.author.name}</strong>}
+            ? <span><strong>{post.author.name}</strong><NameBadge id={post.author.badge} /> {post.text}</span>
+            : <span><strong>{post.author.name}</strong><NameBadge id={post.author.badge} /></span>}
           <span className="community-muted">
             <time dateTime={post.postedAt}>{when === "now" ? "just now" : `${when} ago`}</time>
             {post.kind === "milestone" && post.detail ? ` · ${post.detail}` : post.kind === "question" ? " · Question" : ""}
@@ -113,7 +120,7 @@ function Reply({ reply, now, timeZone }: { reply: CommunityData["posts"][number]
     <li className="community-reply">
       <Avatar initials={reply.initials} colour={reply.colour} small />
       <p className="community-reply-bubble">
-        <span><strong>{reply.name}</strong> <time className="community-muted" dateTime={reply.postedAt}>{timeAgo(reply.postedAt, now, timeZone)}</time></span>
+        <span><strong>{reply.name}</strong><NameBadge id={reply.badge} /> <time className="community-muted" dateTime={reply.postedAt}>{timeAgo(reply.postedAt, now, timeZone)}</time></span>
         <span>{reply.text}</span>
       </p>
     </li>
