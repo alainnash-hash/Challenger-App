@@ -37,6 +37,17 @@
 - Phone review: open the feature Preview at `/missions`, switch both tabs, scroll,
   confirm unavailable progress, then use Open your account and bottom navigation.
   Physical iPhone safe-area/PWA behavior remains unverified.
+- Review handoff: implementation `868f695` is in draft
+  [PR #4](https://github.com/alainnash-hash/Challenger-App/pull/4), based on the Home
+  branch. The automatic
+  [Preview build](https://assetchallengerapp-git-codex-session-4-mission-d0bb1e-nash-cff3.vercel.app/missions)
+  succeeded; hosted UI was not inspected by Codex. Read the PR for latest CI status.
+  Keep the draft until Home is merged, then retarget to main for review rather than
+  merging into the Home branch. No PR was merged by Codex.
+- Final source scan: 129 tracked files contain none of the local project URL,
+  reference or key values; outputs and `.env.local` are untracked. The server secret
+  name/value are absent from all 18 built client JavaScript files. Diff checks
+  passed, and only the listed stage files were committed.
 - Changelog suggestion: add the Missions weekly/challenges layout with accessible
   tabs, validated core progress and entitlement-filtered bonus presentation.
 

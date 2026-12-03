@@ -109,8 +109,8 @@ suppress referrers; other auth pages keep same-origin POST Origin headers intact
 page only shows account status, and no member row is created or read. Home is a
 public, data-free layout with unavailable totals and an Account entry point;
 Missions has the same data boundary, while Rewards and Community remain
-placeholders. Add the linked-member gate
-and reviewed database grants before introducing member data.
+placeholders. Add the linked-member gate and reviewed database grants before
+introducing member data.
 Sign-out uses a same-origin POST and ends this device's session.
 
 ## Home layout
