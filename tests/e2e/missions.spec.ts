@@ -1,0 +1,31 @@
+import { expect, test } from "@playwright/test";
+
+test("Missions tabs support pointer and keyboard navigation without sample data", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "See all", exact: true }).click();
+  await expect(page).toHaveURL("/missions");
+  const weekly = page.getByRole("tab", { name: "This week", exact: true });
+  const challenges = page.getByRole("tab", { name: "Challenges", exact: true });
+  await expect(weekly).toHaveAttribute("aria-selected", "true");
+  await expect(weekly).toHaveCSS("background-color", "rgb(200, 240, 75)");
+  await expect(page.getByLabel("Weekly check-in count unavailable")).toHaveText("—");
+  await expect(page.getByRole("progressbar")).toHaveCount(0);
+  await expect(page.getByText("Lower body strength A")).toHaveCount(0);
+  await challenges.click();
+  await expect(challenges).toHaveCSS("background-color", "rgb(200, 240, 75)");
+  await expect(page.getByRole("tabpanel", { name: "Challenges" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Monthly challenge" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your next workout" })).toHaveCount(0);
+  await expect(page.getByText("Free gym merch item")).toHaveCount(0);
+  await challenges.focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(weekly).toBeFocused();
+  await expect(weekly).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("End");
+  await expect(challenges).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("Home");
+  await expect(weekly).toHaveAttribute("aria-selected", "true");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
+  await page.getByRole("link", { name: "Open your account", exact: true }).click();
+  await expect(page).toHaveURL("/join");
+});

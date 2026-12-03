@@ -6,10 +6,11 @@ schema, gym-local date helpers, an offline-shell PWA and verification tooling.
 Session 2 adds email magic-link sign-in, session refresh, a private account page
 and sign-out. Email delivery defaults to disabled. Session 3 replaces the Home
 placeholder with the approved progress-card layout and honest empty states.
+Session 4 adds the Missions weekly/challenges tabs and data-free card layout.
 Gym member linking and live rewards data remain later work.
 
 Project rules are in [AGENTS.md](AGENTS.md). The current build brief is
-[prompts/session-3-home-layout.md](prompts/session-3-home-layout.md), approved mockups
+[prompts/session-4-missions-layout.md](prompts/session-4-missions-layout.md), approved mockups
 are in `design/`, and checkpoint notes are in [docs/sessions.md](docs/sessions.md).
 
 ## Prerequisites
@@ -107,8 +108,9 @@ suppress referrers; other auth pages keep same-origin POST Origin headers intact
 `getSession()` alone never grant access. Auth sign-in is not gym membership: the
 page only shows account status, and no member row is created or read. Home is a
 public, data-free layout with unavailable totals and an Account entry point;
-the three feature destinations remain placeholders. Add the linked-member gate
-and reviewed database grants before introducing member data.
+Missions has the same data boundary, while Rewards and Community remain
+placeholders. Add the linked-member gate and reviewed database grants before
+introducing member data.
 Sign-out uses a same-origin POST and ends this device's session.
 
 ## Home layout
@@ -125,6 +127,20 @@ entitlement. This is a display safeguard, not server authorization or a new API
 contract. Real data needs a separate server adapter that verifies an active linked
 member, reads settings and sums the ledger. No database calls or email requests
 are made by this Home stage.
+
+## Missions layout
+
+Missions follows `design/Missions.dc.html` for the weekly/challenges tabs, lime
+workout area, core progress card and bonus/challenge sections. Both tabs work with
+pointer and keyboard navigation. The public route supplies no member data: core
+progress is unavailable and workouts/challenges show honest empty states.
+
+Internal display inputs reuse Home's Zod shapes, entitlement filter and progress
+ratio. Test fixtures exercise supplied counts and eligible bonus offers; they are
+not connected to the route. No coach assignment, completion, booking, physio,
+upload, season or reward claim is implemented. No countdowns, point values or
+targets are taken from the sample mockup. Real challenge/workout data and all
+write actions need separate reviewed rules, authorization and implementation.
 
 ## Supabase migrations and types
 
