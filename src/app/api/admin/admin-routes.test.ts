@@ -117,6 +117,11 @@ describe("admin link", () => {
     mocks.link.mockResolvedValue({ outcome: "number_taken", holderMemberId: "m-2" });
     expect(await (await link(call("/api/admin/link", body))).json()).toEqual({ error: "number_taken", holderMemberId: "m-2" });
   });
+  it("lets an in-progress answer be retried with the same requestId", async () => {
+    mocks.link.mockResolvedValue({ outcome: "in_progress" });
+    await link(call("/api/admin/link", body));
+    expect(mocks.finish).toHaveBeenCalledWith(requestId, { retry: true });
+  });
   it("lets an outage be retried with the same requestId", async () => {
     mocks.link.mockResolvedValue({ outcome: "unavailable" });
     await link(call("/api/admin/link", body));

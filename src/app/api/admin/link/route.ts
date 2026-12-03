@@ -47,7 +47,9 @@ export async function POST(request: Request) {
     const status = statusOf[outcome];
     await admin.audit(actor, "member.link", memberId, { requestId, memberNumber, outcome, emailMatches: emailMatches ?? null });
     // An outage isn't a final answer: the same requestId may try again.
-    await admin.finishRequest(requestId, (outcome === "unavailable" ? { retry: true } : { status, body }) as Json);
+    // An outage, or another attempt still running, isn't a final answer: the same requestId may try again.
+    const retryable = outcome === "unavailable" || outcome === "in_progress";
+    await admin.finishRequest(requestId, (retryable ? { retry: true } : { status, body }) as Json);
     return reply(body, status);
   } catch {
     // Any failure (an audit write too) leaves the id free to retry, never stuck (H1).

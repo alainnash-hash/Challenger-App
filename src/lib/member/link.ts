@@ -34,7 +34,6 @@ export type LinkStore = {
   memberById(memberId: string): Promise<MemberRow | null>;
   // Removes the member's days, zeroes each day's points and clears the link.
   unlink(memberId: string, requestId: string): Promise<void>;
-  memberNumberTaken(memberNumber: string, exceptId: string): Promise<boolean>;
   recordIssue(memberId: string, issue: LinkIssue): Promise<void>;
   // Throws ClaimLost if this attempt no longer holds the claim.
   completeLink(memberId: string, token: string, link: { memberNumber: string; firstName: string | null; membership: Membership }): Promise<void>;
@@ -88,9 +87,8 @@ export async function linkMembership({ userId, email, store, sync }: {
     const found = await sync.lookup(email);
     if (found.state !== "one") return await fail(found.state);
     const { memberNumber } = found.member;
-    // Someone else in Rewards already holds this membership: reception decides.
-    if (await store.memberNumberTaken(memberNumber, member.id)) return await fail("several");
-
+    // Whether someone else in Rewards holds this membership is decided by the
+    // claim itself (claim_member_number), which also frees abandoned claims.
     const { outcome } = await finishLink({ memberId: member.id, memberNumber, firstName: found.member.firstName ?? null,
       who: { kind: "self", email, rewardsAccountId: member.id }, store, sync });
     if (outcome === "linked") return "linked";
@@ -193,7 +191,6 @@ export async function staffLinkMembership({ memberId, memberNumber, staffName, s
   const member = await store.memberById(memberId);
   if (!member) return { outcome: "member_not_found" };
   if (member.clubfitMemberId && member.clubfitMemberId !== memberNumber) return { outcome: "already_linked" };
-  if (!member.clubfitMemberId && await store.memberNumberTaken(memberNumber, member.id)) return { outcome: "number_taken" };
   // A failed email check never blocks reception: it just can't confirm a match (L4).
   let emailMatches = false;
   if (member.email) {

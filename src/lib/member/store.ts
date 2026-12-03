@@ -34,10 +34,6 @@ export function supabaseLinkStore(admin = createAdminClient()): LinkStore {
       const result = check(await admin.rpc("unlink_member", { p_member_id: memberId, p_request_id: requestId }));
       if ((result as { state?: string } | null)?.state !== "unlinked") throw new Error("Unlink did not complete");
     },
-    async memberNumberTaken(memberNumber, exceptId) {
-      const rows = check(await admin.from("members").select("id").eq("clubfit_member_id", memberNumber).neq("id", exceptId).limit(1));
-      return (rows ?? []).length > 0;
-    },
     async recordIssue(memberId, issue) {
       check(await admin.from("members").update({ link_issue: issue, link_checked_at: new Date().toISOString() })
         .eq("id", memberId).neq("status", "active"));

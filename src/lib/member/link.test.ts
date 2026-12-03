@@ -16,7 +16,6 @@ beforeEach(() => {
     memberFor: vi.fn().mockResolvedValue({ id: "m-1", status: "pending_link", clubfitMemberId: null }),
     memberById: vi.fn().mockResolvedValue({ id: "m-1", status: "pending_link", clubfitMemberId: null, email: "sam@example.test" }),
     unlink: vi.fn().mockResolvedValue(undefined),
-    memberNumberTaken: vi.fn().mockResolvedValue(false),
     recordIssue: vi.fn().mockResolvedValue(undefined),
     completeLink: vi.fn().mockResolvedValue(undefined),
     pointRules: vi.fn().mockResolvedValue({ pointsStartDate: "2026-12-10", checkin: 10, recovery: 15 }),
@@ -54,7 +53,7 @@ describe("linking a membership", () => {
     expect(store.completeLink).not.toHaveBeenCalled();
   });
   it("refuses a membership another Rewards member already holds", async () => {
-    store.memberNumberTaken.mockResolvedValue(true);
+    store.claimNumber.mockResolvedValue({ result: "taken", holder: "m-2" });
     expect(await run()).toBe("several");
     expect(sync.link).not.toHaveBeenCalled();
   });
@@ -136,8 +135,8 @@ describe("reception linking", () => {
     expect(await staffLink()).toEqual({ outcome: "member_not_found" });
     store.memberById.mockResolvedValueOnce({ id: "m-1", status: "active", clubfitMemberId: "ASSE0009", email: "sam@example.test" });
     expect(await staffLink("1126")).toEqual({ outcome: "already_linked" });
-    store.memberNumberTaken.mockResolvedValueOnce(true);
-    expect(await staffLink("1126")).toEqual({ outcome: "number_taken" });
+    store.claimNumber.mockResolvedValueOnce({ result: "taken", holder: "m-2" });
+    expect(await staffLink("1126")).toMatchObject({ outcome: "number_taken", holderMemberId: "m-2" });
     expect(sync.link).not.toHaveBeenCalled();
   });
   it("answers linked again without a second link for the same number", async () => {

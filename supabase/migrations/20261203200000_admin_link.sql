@@ -191,6 +191,11 @@ begin
     raise exception 'invalid claim arguments';
   end if;
 
+  -- Lock both rows in id order, so two crossing claims can't deadlock.
+  perform 1 from public.members
+    where id = p_member_id or clubfit_member_id = p_number
+    order by id for update;
+
   select id, status, clubfit_member_id, claim_token, claimed_at into v_me
     from public.members where id = p_member_id for update;
   if not found then
@@ -205,10 +210,13 @@ begin
     return jsonb_build_object('result', 'in_progress');
   end if;
 
-  select id, status, claimed_at into v_holder
+  select id, status, claim_token, claimed_at into v_holder
     from public.members where clubfit_member_id = p_number and id <> p_member_id for update;
   if found then
-    if v_holder.status = 'active' or v_holder.claimed_at > now() - interval '5 minutes' then
+    -- Only an attempt's claim that has sat for five minutes counts as
+    -- abandoned; a holder with no claim token keeps its number.
+    if v_holder.status = 'active' or v_holder.claim_token is null
+       or v_holder.claimed_at is null or v_holder.claimed_at > now() - interval '5 minutes' then
       return jsonb_build_object('result', 'taken', 'holder', v_holder.id);
     end if;
     -- An abandoned pending claim: free the number.
