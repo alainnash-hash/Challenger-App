@@ -22,3 +22,7 @@ original Session 4 prompt. Stack this branch on the unmerged Home PR for review.
 - Record checkpoints in `docs/sessions.md`, open a review PR against the Home
   branch, and do not merge or deploy. The owner merges Home first, then reviews
   Missions against main.
+
+Handoff update: the owner merged Home into main, then merged Missions into the
+Home branch. Those Missions commits are absent from main. The replacement review
+PR therefore targets main directly; do not merge it on the owner's behalf.

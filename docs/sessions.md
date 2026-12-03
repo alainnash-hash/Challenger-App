@@ -6,8 +6,8 @@
   `prompts/session-4-missions-layout.md`, derived from the approved Missions mockup,
   not the missing original Session 4 brief. Branch:
   `codex/session-4-missions-layout`, based on Home `90b3a70`. PR #3 was confirmed
-  open with successful CI/Preview checks when this branch started. Review Missions
-  as a draft stacked on Home; merge Home first, then retarget Missions to main.
+  open with successful CI/Preview checks when this branch started. The initial
+  review was stacked on Home; the final review target is recorded below.
 - Replaced the Missions placeholder with working This week/Challenges tabs, the
   lime workout area, core progress card, bonus list and challenge empty states.
   The public route supplies no data, invented progress, sample workouts/coaches,
@@ -37,13 +37,18 @@
 - Phone review: open the feature Preview at `/missions`, switch both tabs, scroll,
   confirm unavailable progress, then use Open your account and bottom navigation.
   Physical iPhone safe-area/PWA behavior remains unverified.
-- Review handoff: implementation `868f695` is in draft
-  [PR #4](https://github.com/alainnash-hash/Challenger-App/pull/4), based on the Home
-  branch. The automatic
+- Review handoff: implementation `868f695` and documentation `5be58c0` initially
+  went into draft [PR #4](https://github.com/alainnash-hash/Challenger-App/pull/4),
+  based on the Home branch. The automatic
   [Preview build](https://assetchallengerapp-git-codex-session-4-mission-d0bb1e-nash-cff3.vercel.app/missions)
-  succeeded; hosted UI was not inspected by Codex. Read the PR for latest CI status.
-  Keep the draft until Home is merged, then retarget to main for review rather than
-  merging into the Home branch. No PR was merged by Codex.
+  succeeded; hosted UI was not inspected by Codex. Both CI runs on `5be58c0` passed.
+- GitHub then showed owner merges of Home PR #3 into main (`bf326ba`) followed by
+  Missions PR #4 into the Home branch (`5f03b58`). Read-only ancestry checks found
+  Missions `5be58c0` absent from main; the comparison against main contains only
+  the 13 intended Missions files. Opened replacement draft
+  [PR #5](https://github.com/alainnash-hash/Challenger-App/pull/5) targeting main
+  directly. Review this PR rather than the closed PR #4; latest CI is in PR #5.
+  No PR was merged and no main commit was written by Codex.
 - Final source scan: 129 tracked files contain none of the local project URL,
   reference or key values; outputs and `.env.local` are untracked. The server secret
   name/value are absent from all 18 built client JavaScript files. Diff checks
