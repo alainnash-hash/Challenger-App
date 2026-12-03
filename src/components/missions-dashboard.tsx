@@ -1,11 +1,25 @@
 import Link from "next/link";
 import { Droplet, UserRoundCheck } from "lucide-react";
 import { eligibleHomeMissions, missionProgressRatio } from "@/lib/domain/home";
-import { missionsDashboardSchema } from "@/lib/domain/missions";
+import { missionsDashboardSchema, type MissionsDashboardData } from "@/lib/domain/missions";
 import { MissionsTabs } from "./missions-tabs";
 import { TiltCard } from "./tilt-card";
+import { UnderwaterLogo } from "./underwater-logo";
 
 const numbers = new Intl.NumberFormat("en-AU");
+
+// A reminder that the season is running, on the same water as the Home card.
+// Shown only for a member in the season.
+function SeasonStrip({ season }: { season: NonNullable<MissionsDashboardData["season"]> }) {
+  return (
+    <section className="missions-season" aria-labelledby="missions-season-heading">
+      <UnderwaterLogo className="missions-season-water" logo={false} interactive="card" />
+      <p className="season-label">{season.label} · Week {season.week} of {season.weeks}</p>
+      <h2 id="missions-season-heading">{season.name}</h2>
+      <p className="missions-season-count">{numbers.format(season.sessions)} of {numbers.format(season.target)} sessions · missions count toward it</p>
+    </section>
+  );
+}
 
 export function MissionsDashboard({ data, state = "empty" }: {
   data?: unknown;
@@ -26,6 +40,7 @@ export function MissionsDashboard({ data, state = "empty" }: {
           : <p>Your missions and progress will appear once your gym membership is linked.</p>}
         <Link href="/account" prefetch={false}>Open your account</Link>
       </div>}
+      {progress?.season && <SeasonStrip season={progress.season} />}
       <MissionsTabs weekly={<>
         {/* Quiet until a coach-set workout exists; the mockup's lime card is for a real one. */}
         <TiltCard max={4} className="missions-card" aria-labelledby="missions-workout-heading">

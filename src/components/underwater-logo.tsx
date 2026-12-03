@@ -32,10 +32,17 @@ function supportsWebGl2() {
 type Ripple = { id: number; x: number; y: number };
 
 // anchorId: the page element the logo should sit over (its box, keeping the
-// logo's shape); without it the logo is centred. interactive: the water leans
-// toward the pointer or a pressed finger, and every tap sends out a ripple.
+// logo's shape); without it the logo is centred. logo={false}: water only.
+// interactive: "page" (or true) leans the water toward the pointer or a pressed
+// finger and ripples every tap on the page; "card" ripples taps on the element
+// the water sits in, without leaning (a tilt card does its own leaning).
 // Reduced motion: still water, no lean, no ripples. No WebGL 2: still logo.
-export function UnderwaterLogo({ className, anchorId, interactive = false }: { className?: string; anchorId?: string; interactive?: boolean }) {
+export function UnderwaterLogo({ className, anchorId, interactive = false, logo = true }: {
+  className?: string;
+  anchorId?: string;
+  interactive?: boolean | "page" | "card";
+  logo?: boolean;
+}) {
   const host = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<"pending" | "water" | "still">("pending");
   const [calm, setCalm] = useState(false);
@@ -52,9 +59,10 @@ export function UnderwaterLogo({ className, anchorId, interactive = false }: { c
   }, []);
 
   // Measure where the logo should go, and keep it there as the page resizes.
+  // Water on its own fills its box, so there is nothing to measure.
   useEffect(() => {
     const element = host.current;
-    if (!element) return;
+    if (!element || !logo) return;
     const measure = () => {
       const area = element.getBoundingClientRect();
       const anchor = anchorId ? document.getElementById(anchorId)?.getBoundingClientRect() : undefined;
@@ -70,16 +78,20 @@ export function UnderwaterLogo({ className, anchorId, interactive = false }: { c
     if (anchor) observer.observe(anchor);
     window.addEventListener("resize", measure);
     return () => { observer.disconnect(); window.removeEventListener("resize", measure); };
-  }, [anchorId]);
+  }, [anchorId, logo]);
 
-  // Lean and ripples. Listeners sit on the window because the water is behind
-  // the page; they only read the pointer position and never block a tap.
+  // Lean and ripples. On a page the listeners sit on the window because the
+  // water is behind the page; they only read the pointer and never block a tap.
   useEffect(() => {
     const element = host.current;
     if (!element || !interactive || calm || mode === "pending") return;
+    const cardOnly = interactive === "card";
+    // A card listens only to its own taps; a page listens to the whole window.
+    const source: EventTarget = cardOnly ? element.parentElement ?? element : window;
     let frame = 0;
     let nextId = 0;
     const lean = (x: number, y: number) => {
+      if (cardOnly) return;
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         element.style.setProperty("--lean-x", `${((0.5 - y / window.innerHeight) * 2 * LEAN).toFixed(2)}deg`);
@@ -104,17 +116,21 @@ export function UnderwaterLogo({ className, anchorId, interactive = false }: { c
       window.setTimeout(() => setRipples((current) => current.filter((item) => item.id !== ripple.id)), 1600);
     };
     const onUp = (event: PointerEvent) => { if (event.pointerType !== "mouse") settle(); };
-    window.addEventListener("pointermove", onMove, { passive: true });
-    window.addEventListener("pointerdown", onDown, { passive: true });
-    window.addEventListener("pointerup", onUp, { passive: true });
-    window.addEventListener("pointercancel", settle, { passive: true });
+    const listen = (target: EventTarget, type: string, handler: (event: PointerEvent) => void) =>
+      target.addEventListener(type, handler as EventListener, { passive: true });
+    const unlisten = (target: EventTarget, type: string, handler: (event: PointerEvent) => void) =>
+      target.removeEventListener(type, handler as EventListener);
+    listen(source, "pointermove", onMove);
+    listen(source, "pointerdown", onDown);
+    listen(source, "pointerup", onUp);
+    listen(source, "pointercancel", settle);
     document.documentElement.addEventListener("pointerleave", settle);
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerdown", onDown);
-      window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", settle);
+      unlisten(source, "pointermove", onMove);
+      unlisten(source, "pointerdown", onDown);
+      unlisten(source, "pointerup", onUp);
+      unlisten(source, "pointercancel", settle);
       document.documentElement.removeEventListener("pointerleave", settle);
     };
   }, [interactive, calm, mode]);
@@ -124,13 +140,17 @@ export function UnderwaterLogo({ className, anchorId, interactive = false }: { c
 
   return (
     <div ref={host} className={className ? `underwater ${className}` : "underwater"} aria-hidden="true">
-      {mode === "water" && placement && (
+      {mode === "water" && logo && placement && (
         <Water className="underwater-water" image={LOGO_SRC} fit="contain" scale={placement.scale}
           offsetX={placement.offsetX} offsetY={placement.offsetY} speed={calm ? 0 : 1}
           colorBack={WATER_COLOUR} colorHighlight={LIGHT_COLOUR} size={1} highlights={0.07}
           layering={0.5} waves={0.3} caustic={0.1} edges={0.8} />
       )}
-      {mode === "still" && target && (
+      {mode === "water" && !logo && (
+        <Water className="underwater-water" speed={calm ? 0 : 1} colorBack={WATER_COLOUR} colorHighlight={LIGHT_COLOUR}
+          size={1} highlights={0.07} layering={0.5} waves={0.3} caustic={0.1} edges={0.8} />
+      )}
+      {mode === "still" && logo && target && (
         // A plain <img>: the logo is decoration here and the page names it.
         // eslint-disable-next-line @next/next/no-img-element
         <img className="underwater-still" src={LOGO_SRC} alt="" width={576} height={476}

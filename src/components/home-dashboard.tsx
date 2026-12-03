@@ -1,6 +1,5 @@
-import Image from "next/image";
 import Link from "next/link";
-import { Droplet, Target, UserRound, UserRoundCheck } from "lucide-react";
+import { Droplet, Target, UserRoundCheck } from "lucide-react";
 import { SeasonCard } from "./season-card";
 import { TiltCard } from "./tilt-card";
 import { eligibleHomeMissions, homeDashboardSchema, missionProgressRatio } from "@/lib/domain/home";
@@ -24,9 +23,7 @@ export function HomeDashboard({ data, state = "empty" }: {
   return (
     <div className="home-dashboard" aria-busy={state === "loading"}>
       <header className="page-heading">
-        <Image src="/ahp-logo.png" alt="Asset Health & Performance" width={480} height={380} className="gym-logo" unoptimized priority />
         <h1>{progress?.displayName ? `Hi, ${progress.displayName}` : "Home"}</h1>
-        <Link className="profile-link" href="/account" prefetch={false} aria-label="Account"><UserRound size={20} aria-hidden="true" /></Link>
       </header>
 
       {!progress && (

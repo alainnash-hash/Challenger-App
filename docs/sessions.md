@@ -1,5 +1,95 @@
 # Session history
 
+## 2026-12-03 — Account page and top bar (Claude)
+
+- Branch `claude/account-page`, stacked on `claude/community-badges`.
+- Water is only for the intro, sign-in and Summer Survivor cards (Nash: "the
+  water background is only for the signup, sign in, intro, and the card where
+  it say summer survivor"). The lagoon band added to the Home heading in
+  `1047e68` is removed; the Missions Summer Survivor strip stays.
+- Top bar from Nash's reference: the logo on the left (links Home) and the
+  account button on the right, on the bottom bar's dark, sticky at the top.
+  Page titles and content sit below it. On the Account page the right-hand
+  button is a close (X) back to Home.
+- Account page in the dark app look: "Signed in as <own email>", gym
+  membership marked "Not linked yet" with "If the gym has a different email
+  for you, let reception know", all 11 badges shown grey as not earned, and
+  sign-out. `getAccountSession()` returns the verified member's own email;
+  `getVerifiedSession()` still returns only the status.
+- Verification: lint, typecheck, 347 unit tests, 17 Chromium journeys and the
+  production build passed. Previews approved by Nash ("thats good").
+
+
+## 2026-12-03 — Badges on Community (Claude)
+
+- Nash's 12 badge artworks (512px, transparent) are saved in `design/badges/`;
+  192px WebP copies (about 6 KB each) are in `public/badges/`.
+- `src/lib/domain/badges.ts` lists the 11 badges a member can show; the
+  "locked" art (empty ring) is only for a not-yet-earned state and is rejected
+  after a name. Community posts and replies show one badge after the name,
+  read out as "<badge> badge". Which badge a member shows comes from the
+  server once the earning rules are set.
+- Branch `claude/community-badges`, stacked on `claude/home-missions-refresh`.
+  Preview shown to Nash; he said "continue building".
+- Verification: lint, typecheck, 343 unit tests, 17 Chromium journeys and the
+  production build passed.
+
+
+## 2026-12-03 — Home and Missions lagoon refresh (Claude)
+
+- Part of the design round Nash chose ("Dark app, lagoon touches"). Branch
+  `claude/home-missions-refresh`, stacked on `claude/community-layout`.
+- Home: the logo and greeting sit on a band of lagoon water that runs under
+  the status bar and fades into the dark page; taps on it ripple.
+- Summer Survivor card: now the same lagoon water as the sign-in page (Paper
+  Water, water only) instead of the separate pool shader, which is removed.
+  It still tilts, a tap ripples only that card, and the text side is shaded
+  so white type stays readable.
+- Missions: a Summer Survivor strip on the same water, shown only when the
+  member is in a season (`season` added to the Missions display schema).
+- `UnderwaterLogo` gained `logo={false}` (water only, nothing to measure) and
+  `interactive="card"` (ripples from taps on its own card, no page lean).
+- Verification: lint, typecheck, 342 unit tests, 17 Chromium journeys and the
+  production build passed. Previews at 390x844 were approved by Nash.
+- Badges: Nash made the artwork (12 badges). He approved this list ("those
+  are good"): 4/8/12/26/52-week streaks (orange drop, lime drop, ring flame,
+  shield flame, crowned shield), empty ring for not yet earned, lightning for
+  early-bird check-ins, mountain for a finished monthly challenge, target for
+  the core mission several weeks running, heart chat for community
+  contributor, sparkle for first post or new member, sunset waves for
+  finishing Summer Survivor. Waiting on separate transparent PNGs in
+  `design/badges/`; exact thresholds for early-bird, core-mission and
+  contributor badges are still to be set.
+
+
+## 2026-12-03 — Rewards and Community screens (Claude)
+
+- Nash chose: the main app keeps the dark look with lagoon touches, and asked
+  for Rewards, Community, a Home and Missions refresh, and the Account page.
+  He asked to see previews before anything is committed. Branches:
+  `claude/rewards-layout` (Rewards) and `claude/community-layout` (stacked on
+  it: Community plus the shop placeholders), based on main `ecd3d64`.
+- Rewards (`design/Rewards.dc.html`): balance pill, guaranteed streak rewards
+  track (claimed, next, locked) with the next reward and weeks to go, and the
+  points shop (photo, guest-pass and PT tiles). Redeeming is not built, so an
+  item says "Enough points" or "N to go" instead of a Redeem button. With no
+  rewards yet, the shop shows four placeholder cards ("Reward coming soon",
+  no names or prices invented), as Nash asked.
+- Community (`design/Community.dc.html`): share box and weekly league shown
+  switched off until built, gym goal with progress, and a feed of milestone
+  shout-outs, posts and questions with high-five counts, the latest reply and
+  earlier replies folded away. Display inputs reject full names, off-site
+  photos and unknown kinds such as physio; relative times use the gym's time
+  zone. The request time is passed in so rendering stays pure.
+- `/sample` now also shows Rewards and Community filled with the mockups'
+  examples; sample photos live in `public/sample/`.
+- Verification: lint, typecheck, 341 unit tests in 33 files, 17 Chromium
+  journeys and the production build passed. Previews at 390x844 were shown to
+  Nash and approved before committing.
+- Badges: Nash wants earned badges (streaks, contributions and so on) shown
+  after a member's name on posts, and will make the artwork with ChatGPT from
+  prompts Claude wrote. Not built yet.
+
 ## 2026-12-03 — Hardening: service-worker cache name and Node pin (Claude)
 
 - Branch `claude/hardening`, based on main `ecd3d64`. Two of the three leftovers
