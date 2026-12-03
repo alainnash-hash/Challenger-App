@@ -1,0 +1,57 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({ getUser: vi.fn(), limit: vi.fn(), link: vi.fn(), sync: vi.fn() }));
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/auth/env", () => ({ getAuthEnv: () => ({ siteUrl: "https://rewards.example.test" }) }));
+vi.mock("@/lib/env.server", () => ({ getServerEnv: () => ({}) }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser: mocks.getUser } }) }));
+vi.mock("@/lib/security/rate-limit", () => ({ takeRateLimit: mocks.limit }));
+vi.mock("@/lib/ahp-sync/client", () => ({ createAhpSyncClient: mocks.sync }));
+vi.mock("@/lib/member/store", () => ({ supabaseLinkStore: () => ({}) }));
+vi.mock("@/lib/member/link", () => ({ linkMembership: mocks.link }));
+import { POST } from "./route";
+
+const post = (origin: string | null = "https://rewards.example.test") =>
+  new Request("https://rewards.example.test/api/account/link", { method: "POST", headers: origin ? { origin } : {} });
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  mocks.getUser.mockResolvedValue({ data: { user: { id: "user-1", email: "sam@example.test" } }, error: null });
+  mocks.limit.mockResolvedValue("ok");
+  mocks.sync.mockReturnValue({});
+  mocks.link.mockResolvedValue("linked");
+});
+
+describe("link my membership", () => {
+  it("links with the signed-in member's own email and returns to the account page", async () => {
+    const response = await POST(post());
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toBe("/account?link=linked");
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(mocks.link).toHaveBeenCalledWith(expect.objectContaining({ userId: "user-1", email: "sam@example.test" }));
+    expect(mocks.limit).toHaveBeenCalledWith("account-link", "user-1", 5, 900);
+  });
+  it("refuses a form posted from another site", async () => {
+    expect((await POST(post("https://evil.example.test"))).status).toBe(403);
+    expect((await POST(post(null))).status).toBe(403);
+    expect(mocks.link).not.toHaveBeenCalled();
+  });
+  it("sends a signed-out visitor to sign in", async () => {
+    mocks.getUser.mockResolvedValue({ data: { user: null }, error: { status: 401 } });
+    expect((await POST(post())).headers.get("location")).toBe("/join");
+    expect(mocks.link).not.toHaveBeenCalled();
+  });
+  it("limits repeated tries and fails closed", async () => {
+    mocks.limit.mockResolvedValue("limited");
+    expect((await POST(post())).headers.get("location")).toBe("/account?link=limited");
+    mocks.limit.mockResolvedValue("unavailable");
+    expect((await POST(post())).headers.get("location")).toBe("/account?link=unavailable");
+    mocks.limit.mockResolvedValue("ok");
+    mocks.link.mockRejectedValue(new Error("database down"));
+    expect((await POST(post())).headers.get("location")).toBe("/account?link=unavailable");
+  });
+  it("passes the reception outcomes through", async () => {
+    mocks.link.mockResolvedValue("several");
+    expect((await POST(post())).headers.get("location")).toBe("/account?link=several");
+  });
+});

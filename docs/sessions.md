@@ -1,5 +1,33 @@
 # Session history
 
+## 2026-12-03 — Rewards connected to ahp-sync (Claude)
+
+- Contract: ahp-sync `outputs/rewards-connect/BRIEF-rewards-connect-build-2026-12-03.md`
+  (from Jimmy's report in the same folder), with amendments agreed with Jimmy:
+  opaque event_id with a `:N` suffix, link 404/409, backfill at seq 0, and member
+  numbers `/^[A-Za-z0-9-]{1,32}$/` (143 ClubFit numbers are digits only).
+- Nash's decisions: everyone current links (Active, PaymentIssue, Suspended),
+  family and staff included; physio and coaching named, shown to the member only;
+  PT and coaching are one kind; all attended days count; past visits count for
+  streaks, points "from december" (`settings.points_start_date` = 2026-12-01);
+  Silver includes 0 sessions a week.
+- Built: `POST /api/webhooks/ahp-sync` (signature, rate limit, 256 KB, ≤500
+  events, points per day, one database call); `POST /api/account/link` with the
+  Account page's "Link my membership" and a message for each reception case;
+  backfill from 2024-05-01 on link; Home and Missions read the linked member's
+  own days and points (streak and this week from attended days).
+- Migration `20261203130000_rewards_connect.sql`: `attendance_days` (member
+  reads own), `sync_events` (server only), `apply_attendance_days()` (adds the
+  difference to the append-only ledger, so a revoked day is taken back),
+  `my_points_balance()`, `settings.points_start_date`, `members.link_issue`.
+  It drops the empty, never-used `checkins` table.
+- Env: `AHP_SYNC_BASE_URL`, `AHP_SYNC_API_KEY`, `AHP_SYNC_WEBHOOK_SECRET`.
+  Nash pastes the secrets into Vercel from the file Jimmy writes.
+- Verification: lint, typecheck, 393 unit tests, 17 Chromium journeys and the
+  build passed. The migration can't run on this machine (no Docker): it is checked
+  on the hosted database when applied. Preview approved by Nash.
+
+
 ## 2026-12-03 — Account page and top bar (Claude)
 
 - Branch `claude/account-page`, stacked on `claude/community-badges`.

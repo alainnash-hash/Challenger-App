@@ -11,7 +11,10 @@ const sql = readdirSync(dir).filter((file) => file.endsWith(".sql")).sort()
   .replace(/--.*$/gm, "").toLowerCase();
 
 const names = (pattern: RegExp) => [...sql.matchAll(pattern)].map((match) => match[1]);
-const created = names(/create table public\.(\w+)/g);
+// Tables that exist once every migration has run (a later one may drop a table).
+const dropped = new Set(names(/drop table public\.(\w+)/g));
+const live = (tables: (string | undefined)[]) => tables.filter((table) => table && !dropped.has(table));
+const created = live(names(/create table public\.(\w+)/g));
 const grantsTo = (role: string) => [...sql.matchAll(/grant ([^;]+?) on public\.(\w+) to ([^;]+);/g)]
   .filter((match) => (match[3] ?? "").split(",").map((name) => name.trim()).includes(role))
   .map((match) => ({ privileges: match[1] ?? "", table: match[2] ?? "" }));
@@ -19,14 +22,14 @@ const grantsTo = (role: string) => [...sql.matchAll(/grant ([^;]+?) on public\.(
 describe("database migrations", () => {
   it("enable row level security on every table they create", () => {
     expect(created.length).toBeGreaterThan(0);
-    expect(names(/alter table public\.(\w+) enable row level security/g).sort()).toEqual([...created].sort());
+    expect(live(names(/alter table public\.(\w+) enable row level security/g)).sort()).toEqual([...created].sort());
   });
   it("keep the anonymous-access check's table list complete", () => {
     expect([...checkedTables].sort()).toEqual([...created].sort());
   });
   it("grant members SELECT on every table that has a member read policy", () => {
-    const policies = names(/create policy "[^"]+" on public\.(\w+)\s+for select to authenticated/g);
-    const readable = grantsTo("authenticated").filter((grant) => /\bselect\b/.test(grant.privileges)).map((grant) => grant.table);
+    const policies = live(names(/create policy "[^"]+" on public\.(\w+)\s+for select to authenticated/g));
+    const readable = live(grantsTo("authenticated").filter((grant) => /\bselect\b/.test(grant.privileges)).map((grant) => grant.table));
     expect(policies.length).toBeGreaterThan(0);
     expect(readable.sort()).toEqual([...new Set(policies)].sort());
   });
