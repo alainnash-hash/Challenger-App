@@ -1,5 +1,40 @@
 # Session history
 
+## 2026-12-03 — Sign-in page polish (Claude)
+
+- Nash's notes on the live sign-in page (desktop screenshot): the logo was
+  missing, the water colour could be better, he wanted the touch/click tilt on
+  the water, a clearer card hierarchy, and the "AHP Rewards" label removed.
+  Branch: `claude/sign-in-polish`, based on main `355a2b7` (PR #14 merged).
+- Bug fixed: the logo position was a fixed shader offset tuned on a phone; on
+  a wide screen it pushed the logo above the top edge. New pure function
+  `placeImage` (`src/lib/domain/image-placement.ts`) inverts Paper's vertex
+  shader maths so the logo lands in a page element's box at any size; unit
+  tests check it against a forward model of the shader and the earlier
+  hand-tuned phone position. The logo fills 72% of its slot.
+- Colour: Nash wanted it to feel like a beach, so lighter. Three palettes were
+  previewed side by side (lagoon, tropical, shallows); he chose A, Lagoon:
+  water `#0b7d8a`, white light, a warm sandy glow behind the logo, darker
+  teal edges. The pool colours are one block of CSS variables in
+  `globals.css` plus the two shader colours in `underwater-logo.tsx`. The
+  glass card got a darker teal tint so white text stays readable, and "Back
+  to Home" is now white. The logo in the water is `public/ahp-logo-water.png`:
+  the normal logo with a soft dark halo behind its strokes so it reads on the
+  lighter water. The intro uses the same colours.
+- Interaction (sign-in page only): the water leans up to 3 degrees toward the
+  mouse or a pressed finger and springs back on release; every tap or click
+  sends out a ripple ring from that point. The form card stays still so typing
+  is not disturbed. Reduced motion: still water, no lean, no ripples. The
+  intro is not interactive (a tap still skips it).
+- Card hierarchy: label removed; one large "Sign in" heading with a quieter
+  line under it; the field with an example address; shorter helper text;
+  a taller button; card capped at 420px wide and centred on desktop.
+- Verification: lint, typecheck, 309 unit tests, 17 Chromium journeys (new:
+  the sign-in water renders and answers a tap; reduced motion makes no ripple)
+  and the production build passed. Inspected at 1860x966 and 390x844 with no
+  console or policy errors. NOT checked on a real phone.
+
+
 ## 2026-12-03 — Logo under water and frosted-glass sign-in (Claude)
 
 - Nash's decisions: keep email sign-in; members with a wrong or old email, or

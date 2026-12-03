@@ -102,10 +102,10 @@ export function SignInForm({ enabled }: { enabled: boolean }) {
     <form className="auth-card" onSubmit={submitEmail} aria-busy={pending}>
       <Label htmlFor="sign-in-email">Email address</Label>
       <Input id="sign-in-email" name="email" type="email" inputMode="email" autoComplete="email"
-        required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)}
+        required maxLength={254} placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.target.value)}
         aria-invalid={Boolean(error)} aria-describedby={error ? "sign-in-help sign-in-error" : "sign-in-help"}
         className="auth-input" disabled={!enabled || pending} />
-      <p id="sign-in-help" className="auth-help">Use the email address the gym has for you. We’ll email you a 6-digit code. No password needed.</p>
+      <p id="sign-in-help" className="auth-help">Use the email the gym has for you. We’ll send a 6-digit code, no password needed.</p>
       {!enabled && <p role="status" className="auth-copy">Sign-in isn’t available yet. Please try again later.</p>}
       {error && <p id="sign-in-error" role="alert" className="auth-error">{error}</p>}
       <Button type="submit" className="auth-button" disabled={!enabled || pending}>{pending ? "Sending…" : "Email me a code"}</Button>

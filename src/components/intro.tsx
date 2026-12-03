@@ -50,7 +50,7 @@ export function Intro() {
 
   return (
     <div className="intro" data-phase={phase} onPointerDown={leave}>
-      {phase !== "idle" && <UnderwaterLogo className="intro-water" scale={0.62} />}
+      {phase !== "idle" && <UnderwaterLogo className="intro-water" />}
       <button type="button" className="intro-skip" onPointerDown={(event) => event.stopPropagation()} onClick={leave}>
         Skip
       </button>

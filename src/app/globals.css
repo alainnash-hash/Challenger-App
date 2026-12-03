@@ -420,12 +420,27 @@ a:focus-visible {
 .season-bar { height: 8px; border-radius: 4px; background: rgb(255 255 255 / 0.3); overflow: hidden; }
 .season-bar > div { height: 100%; border-radius: inherit; background: var(--season-sand); transform-origin: left; animation: bar-fill 900ms var(--ease-out) 320ms backwards; }
 
+/* Pool palette, shared by the water, its overlay and the glass card. The
+   shader's own two colours are set to match in underwater-logo.tsx. */
+:root {
+  --pool-base: #0b7d8a;
+  --pool-glow: rgb(255 236 200 / 0.16);
+  --pool-edge: rgb(0 40 48 / 0.45);
+  --glass-top: rgb(0 48 58 / 0.42);
+  --glass-bottom: rgb(0 36 44 / 0.30);
+}
+
 /* Logo under dark moving water (Paper's Water shader). Used by the intro and
-   the sign-in page; without WebGL 2 the logo shows still in the same place. */
-.underwater { overflow: hidden; background: #000F03; }
-.underwater-water, .underwater-still { position: absolute; inset: 0; }
-.underwater-still { display: grid; place-items: center; }
-.underwater-still img { width: min(calc(var(--logo-scale) * 100vw), 480px); height: auto; translate: 0 calc(var(--logo-offset) * 50dvh); }
+   the sign-in page; without WebGL 2 the logo shows still in the same place.
+   A soft glow behind the logo and darker edges give the pool some depth. */
+@keyframes ripple-out { from { opacity: 0.95; scale: 0.1; } 60% { opacity: 0.5; } to { opacity: 0; scale: 1; } }
+.underwater { overflow: hidden; background: var(--pool-base); transform: perspective(1400px) rotateX(var(--lean-x, 0deg)) rotateY(var(--lean-y, 0deg)) scale(1.06); transition: transform 900ms var(--ease-spring); }
+.underwater[data-leaning] { transition: transform 160ms linear; }
+.underwater::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 70% 45% at 50% 22%, var(--pool-glow), transparent 70%), radial-gradient(ellipse 90% 80% at 50% 45%, transparent 55%, var(--pool-edge)); }
+.underwater-water { position: absolute; inset: 0; }
+.underwater-still { position: absolute; height: auto; }
+.underwater-ripple { position: absolute; width: 240px; height: 240px; margin: -120px 0 0 -120px; border-radius: 50%; border: 2px solid rgb(230 255 224 / 0.8); box-shadow: 0 0 30px rgb(230 255 224 / 0.35), inset 0 0 22px rgb(230 255 224 / 0.25); pointer-events: none; animation: ripple-out 1400ms var(--ease-out) forwards; }
+.underwater-ripple::after { content: ""; position: absolute; inset: 22%; border-radius: 50%; border: 1.5px solid rgb(230 255 224 / 0.55); }
 
 /* Intro: at most once a day; hidden outright on visits that already saw it. */
 @keyframes intro-arrive { from { opacity: 0; scale: 1.06; } }
@@ -436,18 +451,25 @@ html[data-intro="seen"] .intro { display: none; }
 .intro-skip { position: absolute; bottom: calc(22px + env(safe-area-inset-bottom)); left: 50%; translate: -50% 0; min-width: 88px; min-height: 44px; padding: 0 18px; border: 1px solid rgb(255 255 255 / 0.28); border-radius: 22px; background: rgb(255 255 255 / 0.06); color: rgb(255 255 255 / 0.86); font-size: 0.875rem; font-weight: 600; animation: rise-in 520ms var(--ease-out) 1200ms backwards; }
 .intro-skip:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 3px; }
 
-/* Sign-in: the logo shows through the water at the top; the form sits on
-   frosted glass over the same water. */
-.join-page { min-height: 100dvh; display: flex; flex-direction: column; }
+/* Sign-in: the logo shows through the water above the form; the form sits on
+   frosted glass over the same water. One clear heading, then the field, then
+   the action; supporting text stays quiet. */
+.join-page { min-height: 100dvh; display: flex; flex-direction: column; align-items: stretch; }
 .join-water { position: fixed; inset: 0; z-index: -1; }
-.join-logo-space { flex: 0 0 auto; height: clamp(150px, 30dvh, 280px); }
-.join-glass { display: grid; gap: 10px; padding: 24px 22px; border-radius: 28px; background: linear-gradient(160deg, rgb(255 255 255 / 0.11), rgb(255 255 255 / 0.04)); border: 1px solid rgb(255 255 255 / 0.18); box-shadow: 0 24px 60px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.16); -webkit-backdrop-filter: blur(16px) saturate(160%); backdrop-filter: blur(16px) saturate(160%); }
-.join-glass h1 { margin: 0; }
-.join-glass .auth-eyebrow { margin: 0; }
+.join-logo-space { flex: 0 0 auto; height: clamp(150px, 28dvh, 260px); margin-bottom: 8px; }
+.join-glass { display: grid; gap: 18px; width: 100%; max-width: 420px; margin-inline: auto; padding: 28px 24px 24px; border-radius: 28px; background: linear-gradient(160deg, var(--glass-top), var(--glass-bottom)); border: 1px solid rgb(255 255 255 / 0.2); box-shadow: 0 30px 70px rgb(0 0 0 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.18); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); }
+.join-glass-header { display: grid; gap: 6px; }
+.join-glass-header h1 { margin: 0; font: 600 2rem/1.1 var(--font-space-grotesk), sans-serif; letter-spacing: -0.01em; }
+.join-glass-header p { margin: 0; color: rgb(242 243 245 / 0.72); font-size: 0.9375rem; line-height: 1.5; }
 .join-glass .auth-copy { margin: 0; color: rgb(242 243 245 / 0.78); }
-.join-glass .auth-card { margin: 6px 0 0; padding: 0; border: 0; background: transparent; }
-.join-glass input { background: rgb(255 255 255 / 0.07); border-color: rgb(255 255 255 / 0.18); }
-.join-page .auth-back { align-self: center; margin-top: 8px; }
+.join-glass .auth-card { margin: 0; padding: 0; border: 0; background: transparent; gap: 10px; }
+.join-glass label { color: rgb(242 243 245 / 0.86); font-size: 0.8125rem; font-weight: 500; }
+.join-glass input { min-height: 52px; border-radius: 14px; background: rgb(255 255 255 / 0.08); border-color: rgb(255 255 255 / 0.2); font-size: 1rem; }
+.join-glass input::placeholder { color: rgb(242 243 245 / 0.38); }
+.join-glass .auth-help { margin: -2px 0 6px; color: rgb(242 243 245 / 0.6); font-size: 0.8125rem; line-height: 1.5; }
+.join-glass .auth-button { min-height: 52px; border-radius: 14px; font-size: 1rem; font-weight: 600; }
+.join-glass .auth-subheading { font-size: 1.25rem; }
+.join-page .auth-back { align-self: center; margin-top: 12px; color: #FFFFFF; font-weight: 500; text-shadow: 0 1px 10px rgb(0 40 48 / 0.7); }
 
 /* Paper shaders mount a canvas inside the element and normally inject these
    rules as a <style> tag, which the script policy would block. The rules live

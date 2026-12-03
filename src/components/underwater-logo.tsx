@@ -1,15 +1,25 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { placeImage, type Box } from "@/lib/domain/image-placement";
 
 // The gym logo seen through dark moving water: Paper's Water shader
 // (Apache-2.0, pinned) with the settings Nash chose on shaders.paper.design.
 // The shader code loads only on pages that show it.
 const Water = dynamic(() => import("@paper-design/shaders-react").then((module) => module.Water), { ssr: false });
 
-export const LOGO_SRC = "/ahp-logo.png";
+// The logo with a soft dark halo behind its strokes (made from ahp-logo.png),
+// so it reads on the light lagoon water. The halo adds 48px on every side.
+const LOGO_SRC = "/ahp-logo-water.png";
+const LOGO_ASPECT = 576 / 476;
+// Lagoon turquoise with white light (Nash chose option A, 2026-12-03).
+const WATER_COLOUR = "#0b7d8a";
+const LIGHT_COLOUR = "#ffffff";
+// How far the water leans toward a finger or the mouse, in degrees.
+const LEAN = 3;
+// The logo fills this much of its slot, so the water shows around it.
+const FILL = 0.72;
 
 export function loadWaterShader() {
   return import("@paper-design/shaders-react");
@@ -19,12 +29,19 @@ function supportsWebGl2() {
   try { return Boolean(document.createElement("canvas").getContext("webgl2")); } catch { return false; }
 }
 
-// scale: how much of the screen the logo fills; offsetY: where it sits
-// (negative moves it up). Without WebGL 2 the logo shows still in the same
-// place; with reduced motion the water is drawn once and stays still.
-export function UnderwaterLogo({ className, scale = 0.6, offsetY = 0 }: { className?: string; scale?: number; offsetY?: number }) {
+type Ripple = { id: number; x: number; y: number };
+
+// anchorId: the page element the logo should sit over (its box, keeping the
+// logo's shape); without it the logo is centred. interactive: the water leans
+// toward the pointer or a pressed finger, and every tap sends out a ripple.
+// Reduced motion: still water, no lean, no ripples. No WebGL 2: still logo.
+export function UnderwaterLogo({ className, anchorId, interactive = false }: { className?: string; anchorId?: string; interactive?: boolean }) {
+  const host = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<"pending" | "water" | "still">("pending");
   const [calm, setCalm] = useState(false);
+  const [target, setTarget] = useState<Box | null>(null);
+  const [canvas, setCanvas] = useState({ width: 0, height: 0 });
+  const [ripples, setRipples] = useState<Ripple[]>([]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -34,19 +51,92 @@ export function UnderwaterLogo({ className, scale = 0.6, offsetY = 0 }: { classN
     return () => window.clearTimeout(timer);
   }, []);
 
+  // Measure where the logo should go, and keep it there as the page resizes.
+  useEffect(() => {
+    const element = host.current;
+    if (!element) return;
+    const measure = () => {
+      const area = element.getBoundingClientRect();
+      const anchor = anchorId ? document.getElementById(anchorId)?.getBoundingClientRect() : undefined;
+      setCanvas({ width: area.width, height: area.height });
+      setTarget(anchor && anchor.width > 0
+        ? { centerX: anchor.left + anchor.width / 2 - area.left, centerY: anchor.top + anchor.height / 2 - area.top, width: anchor.width * FILL, height: anchor.height * FILL }
+        : { centerX: area.width / 2, centerY: area.height / 2, width: Math.min(area.width * 0.62, 360), height: area.height * 0.4 });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    const anchor = anchorId ? document.getElementById(anchorId) : null;
+    if (anchor) observer.observe(anchor);
+    window.addEventListener("resize", measure);
+    return () => { observer.disconnect(); window.removeEventListener("resize", measure); };
+  }, [anchorId]);
+
+  // Lean and ripples. Listeners sit on the window because the water is behind
+  // the page; they only read the pointer position and never block a tap.
+  useEffect(() => {
+    const element = host.current;
+    if (!element || !interactive || calm || mode === "pending") return;
+    let frame = 0;
+    let nextId = 0;
+    const lean = (x: number, y: number) => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        element.style.setProperty("--lean-x", `${((0.5 - y / window.innerHeight) * 2 * LEAN).toFixed(2)}deg`);
+        element.style.setProperty("--lean-y", `${((x / window.innerWidth - 0.5) * 2 * LEAN).toFixed(2)}deg`);
+        element.dataset.leaning = "";
+      });
+    };
+    const settle = () => {
+      cancelAnimationFrame(frame);
+      delete element.dataset.leaning;
+      element.style.removeProperty("--lean-x");
+      element.style.removeProperty("--lean-y");
+    };
+    const onMove = (event: PointerEvent) => {
+      if (event.pointerType === "mouse" || event.buttons !== 0) lean(event.clientX, event.clientY);
+    };
+    const onDown = (event: PointerEvent) => {
+      lean(event.clientX, event.clientY);
+      const box = element.getBoundingClientRect();
+      const ripple = { id: nextId++, x: event.clientX - box.left, y: event.clientY - box.top };
+      setRipples((current) => [...current.slice(-4), ripple]);
+      window.setTimeout(() => setRipples((current) => current.filter((item) => item.id !== ripple.id)), 1600);
+    };
+    const onUp = (event: PointerEvent) => { if (event.pointerType !== "mouse") settle(); };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("pointerdown", onDown, { passive: true });
+    window.addEventListener("pointerup", onUp, { passive: true });
+    window.addEventListener("pointercancel", settle, { passive: true });
+    document.documentElement.addEventListener("pointerleave", settle);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", settle);
+      document.documentElement.removeEventListener("pointerleave", settle);
+    };
+  }, [interactive, calm, mode]);
+
+  const placement = target ? placeImage(canvas, LOGO_ASPECT, target) : null;
+  const stillWidth = target ? Math.min(target.width, target.height * LOGO_ASPECT) : 0;
+
   return (
-    <div className={className ? `underwater ${className}` : "underwater"} aria-hidden="true"
-      style={{ "--logo-scale": scale, "--logo-offset": offsetY } as React.CSSProperties}>
-      {mode === "water" && (
-        <Water className="underwater-water" image={LOGO_SRC} fit="contain" scale={scale} offsetY={offsetY}
-          speed={calm ? 0 : 1} colorBack="#000f03" colorHighlight="#ffffff" size={1} highlights={0.07}
+    <div ref={host} className={className ? `underwater ${className}` : "underwater"} aria-hidden="true">
+      {mode === "water" && placement && (
+        <Water className="underwater-water" image={LOGO_SRC} fit="contain" scale={placement.scale}
+          offsetX={placement.offsetX} offsetY={placement.offsetY} speed={calm ? 0 : 1}
+          colorBack={WATER_COLOUR} colorHighlight={LIGHT_COLOUR} size={1} highlights={0.07}
           layering={0.5} waves={0.3} caustic={0.1} edges={0.8} />
       )}
-      {mode === "still" && (
-        <div className="underwater-still">
-          <Image src={LOGO_SRC} alt="" width={480} height={380} unoptimized priority />
-        </div>
+      {mode === "still" && target && (
+        // A plain <img>: the logo is decoration here and the page names it.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img className="underwater-still" src={LOGO_SRC} alt="" width={576} height={476}
+          style={{ left: target.centerX - stillWidth / 2, top: target.centerY - stillWidth / LOGO_ASPECT / 2, width: stillWidth } as CSSProperties} />
       )}
+      {ripples.map((ripple) => <span key={ripple.id} className="underwater-ripple" style={{ left: ripple.x, top: ripple.y }} />)}
     </div>
   );
 }
