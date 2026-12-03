@@ -21,13 +21,13 @@ const linkMessages = new Map<string, string>([
   ["none", "We couldn’t find a current gym membership with this email. Ask reception to check the email on your membership, then try again."],
   ["several", "This email is on more than one membership, so reception needs to link you. Ask at reception."],
   ["inactive", "The membership on this email isn’t active right now. If you’ve just joined or renewed, reception can link you."],
-  ["email_taken", "This email is already used by another Rewards account. Ask reception to sort it out."],
+  ["email_taken", "This email is already used by another Rewards account. Please contact the gym."],
   ["reverify", "For your security, sign out and sign in again with a code from your email, then link your membership."],
   ["unavailable", "We couldn’t reach the gym’s system just now. Please try again in a few minutes."],
   ["limited", "Too many tries. Please wait 15 minutes and try again."],
 ]);
 // Cases only reception can fix: trying again won't help, so no Link button.
-const receptionOnly = new Set(["several", "inactive", "email_taken"]);
+const receptionOnly = new Set(["several", "inactive", "email_taken"]); // email_taken: contact the gym (no reception queue entry)
 
 function MembershipCard({ status, outcome }: { status: MembershipStatus; outcome?: string }) {
   if (status.linked) {
