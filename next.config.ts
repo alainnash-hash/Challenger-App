@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Names the offline cache after the deploy, so each release replaces the last one's files.
+  env: { NEXT_PUBLIC_BUILD_ID: (process.env.VERCEL_GIT_COMMIT_SHA ?? "local").slice(0, 12) },
   // The health route uses the brief's force-dynamic route configuration.
   cacheComponents: false,
   partialPrefetching: false,

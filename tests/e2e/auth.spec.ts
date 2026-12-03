@@ -35,7 +35,9 @@ test("auth requests are excluded from the offline cache", async ({ page }) => {
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   await page.goto("/join");
   const cached = await page.evaluate(async () => {
-    const cache = await caches.open("ahp-rewards-shell-v2");
+    const name = (await caches.keys()).find((key) => key.startsWith("ahp-rewards-shell-"));
+    if (!name) throw new Error("No offline shell cache found");
+    const cache = await caches.open(name);
     return (await cache.keys()).map((request) => new URL(request.url).pathname);
   });
   expect(cached).not.toContain("/");

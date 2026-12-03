@@ -90,6 +90,30 @@
   after a member's name on posts, and will make the artwork with ChatGPT from
   prompts Claude wrote. Not built yet.
 
+## 2026-12-03 — Hardening: service-worker cache name and Node pin (Claude)
+
+- Branch `claude/hardening`, based on main `ecd3d64`. Two of the three leftovers
+  from the "Smaller:" list are done; no new packages, migrations or env names
+  (`NEXT_PUBLIC_BUILD_ID` is set inside `next.config.ts`, not in `.env`).
+- Service-worker cache name now follows the build. `next.config.ts` sets
+  `NEXT_PUBLIC_BUILD_ID` from `VERCEL_GIT_COMMIT_SHA` (first 12 characters, `local`
+  elsewhere). The page registers `/sw.js?v=<build id>` and `public/sw.js` names its
+  cache `ahp-rewards-shell-<build>` (letters and digits only, max 40). Each deploy is
+  a new worker URL; the existing activate step deletes every other
+  `ahp-rewards-shell-` cache, so old build files no longer pile up.
+- Tests: worker tests cover the cache name from the URL and deleting an old
+  `ahp-rewards-shell-v2` while keeping the current one; registration tests cover the
+  URL with and without a build id. The two Playwright specs that opened the exact
+  `ahp-rewards-shell-v2` cache now find it by prefix. The `auth.spec.ts` check would
+  have passed vacuously on a missing cache, so it now fails if none exists.
+- Node pinned for Vercel: `"engines": { "node": "24.x" }` in `package.json`,
+  matching `.nvmrc` (24; CI uses it). The lock file diff is only the matching root
+  `engines` entry (npm's own regeneration also added unrelated bundled wasm entries,
+  which were discarded).
+- Cross-member RLS test still blocked: no Docker/local Supabase on this machine.
+- Verified: lint, typecheck, 311 unit tests, production build and 17 Playwright
+  tests all passed locally (Node 24.21.0). Not checked: a real Vercel deploy, or the
+  worker swap on a device across two deployments.
 
 ## 2026-12-03 — Sign-in page polish (Claude)
 

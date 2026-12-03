@@ -1,5 +1,6 @@
 const CACHE_PREFIX = "ahp-rewards-shell-";
-const CACHE_NAME = `${CACHE_PREFIX}v2`;
+const BUILD = (new URL(self.location.href).searchParams.get("v") || "local").replace(/[^A-Za-z0-9]/g, "").slice(0, 40) || "local";
+const CACHE_NAME = `${CACHE_PREFIX}${BUILD}`;
 const SHELL_ASSETS = [
   "/ahp-logo.png",
   "/icons/icon-192.png",

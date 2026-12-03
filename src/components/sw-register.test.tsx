@@ -17,7 +17,17 @@ describe("service worker registration", () => {
     vi.stubEnv("NODE_ENV", "production");
 
     render(<SwRegister />);
-    await waitFor(() => expect(register).toHaveBeenCalledExactlyOnceWith("/sw.js"));
+    await waitFor(() => expect(register).toHaveBeenCalledExactlyOnceWith("/sw.js?v=local"));
+  });
+
+  it("puts the build id in the worker URL", async () => {
+    const register = vi.fn().mockResolvedValue({});
+    Object.defineProperty(navigator, "serviceWorker", { value: { register }, configurable: true });
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_BUILD_ID", "abc123");
+
+    render(<SwRegister />);
+    await waitFor(() => expect(register).toHaveBeenCalledExactlyOnceWith("/sw.js?v=abc123"));
   });
 
   it("does not register in development", () => {

@@ -13,7 +13,7 @@ function worker() {
   const fetch = vi.fn<(request: Request) => Promise<Response>>();
   const claim = vi.fn();
   runInNewContext(source, {
-    self: { location: { origin }, clients: { claim }, addEventListener: (name: string, fn: (event: unknown) => void) => listeners.set(name, fn) },
+    self: { location: { origin, href: `${origin}/sw.js?v=abc123` }, clients: { claim }, addEventListener: (name: string, fn: (event: unknown) => void) => listeners.set(name, fn) },
     caches, fetch, Request, Response, URL,
   });
 
@@ -148,10 +148,21 @@ describe("offline shell privacy", () => {
 
   it("removes only old caches belonging to this app", async () => {
     const runtime = worker();
-    runtime.caches.keys.mockResolvedValue(["ahp-rewards-shell-v0", "ahp-rewards-shell-v1", "ahp-rewards-shell-v2", "other-app-cache"]);
+    runtime.caches.keys.mockResolvedValue(["ahp-rewards-shell-v0", "ahp-rewards-shell-v1", "ahp-rewards-shell-abc123", "other-app-cache"]);
 
     await runtime.lifecycle("activate");
     expect(runtime.caches.delete.mock.calls).toEqual([["ahp-rewards-shell-v0"], ["ahp-rewards-shell-v1"]]);
     expect(runtime.claim).toHaveBeenCalledTimes(1);
+  });
+
+  it("names its cache after the build in the worker URL and drops older builds", async () => {
+    const runtime = worker();
+    runtime.fetch.mockResolvedValue(new Response("fixture", { headers: { "content-type": "image/png" } }));
+    await runtime.lifecycle("install");
+    expect(runtime.caches.open).toHaveBeenCalledWith("ahp-rewards-shell-abc123");
+
+    runtime.caches.keys.mockResolvedValue(["ahp-rewards-shell-v2", "ahp-rewards-shell-abc123"]);
+    await runtime.lifecycle("activate");
+    expect(runtime.caches.delete.mock.calls).toEqual([["ahp-rewards-shell-v2"]]);
   });
 });
