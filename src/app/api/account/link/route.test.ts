@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ getUser: vi.fn(), limit: vi.fn(), link: vi.fn(), sync: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth/env", () => ({ getAuthEnv: () => ({ siteUrl: "https://rewards.example.test" }) }));
-vi.mock("@/lib/env.server", () => ({ getServerEnv: () => ({}) }));
+const env = vi.hoisted(() => ({ value: { REWARDS_SELF_LINK_ENABLED: "true" } as Record<string, string> }));
+vi.mock("@/lib/env.server", () => ({ getServerEnv: () => env.value, selfLinkEnabled: (e: Record<string, string>) => e.REWARDS_SELF_LINK_ENABLED === "true" }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser: mocks.getUser } }) }));
 vi.mock("@/lib/security/rate-limit", () => ({ takeRateLimit: mocks.limit }));
 vi.mock("@/lib/ahp-sync/client", () => ({ createAhpSyncClient: mocks.sync }));
@@ -23,6 +24,13 @@ beforeEach(() => {
 });
 
 describe("link my membership", () => {
+  it("does nothing while self-linking is switched off", async () => {
+    env.value = {};
+    expect((await POST(post())).headers.get("location")).toBe("/account?link=not_configured");
+    expect(mocks.getUser).not.toHaveBeenCalled();
+    expect(mocks.link).not.toHaveBeenCalled();
+    env.value = { REWARDS_SELF_LINK_ENABLED: "true" };
+  });
   it("links with the signed-in member's own email and returns to the account page", async () => {
     const response = await POST(post());
     expect(response.status).toBe(303);

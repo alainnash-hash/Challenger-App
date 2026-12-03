@@ -2,7 +2,7 @@ import { createAhpSyncClient } from "@/lib/ahp-sync/client";
 import { getAuthEnv } from "@/lib/auth/env";
 import { privateAuthResponse } from "@/lib/auth/http";
 import { isSameOriginPost } from "@/lib/domain/auth";
-import { getServerEnv } from "@/lib/env.server";
+import { getServerEnv, selfLinkEnabled } from "@/lib/env.server";
 import { hasVerifiedEmail } from "@/lib/auth/verified-email";
 import { linkMembership } from "@/lib/member/link";
 import { supabaseLinkStore } from "@/lib/member/store";
@@ -25,6 +25,7 @@ export async function POST(request: Request) {
     return privateAuthResponse(Response.json({ error: "Link your membership from your account page." }, { status: 403 }));
   }
   try {
+    if (!selfLinkEnabled(getServerEnv())) return back("not_configured");
     const { data, error } = await (await createClient()).auth.getUser();
     if (error || !data.user) return privateAuthResponse(new Response(null, { status: 303, headers: { Location: "/join" } }));
     if (!data.user.email) return back("unavailable");

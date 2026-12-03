@@ -18,7 +18,15 @@ const serverEnvSchema = publicEnvSchema.extend({
   AHP_SYNC_WEBHOOK_SECRET: optionalText,
   REWARDS_ADMIN_KEY: optionalText,
   CRON_SECRET: optionalText,
+  // Self-linking stays off unless this is exactly "true". Turned off on
+  // 2026-12-03 after the security review found a sign-in email could be changed
+  // to someone else's before linking; back on once that is fixed and reviewed.
+  REWARDS_SELF_LINK_ENABLED: optionalText,
 });
+
+export function selfLinkEnabled(env: { REWARDS_SELF_LINK_ENABLED?: string }) {
+  return env.REWARDS_SELF_LINK_ENABLED === "true";
+}
 
 export function parseServerEnv(source: unknown) {
   return parseEnvironment(serverEnvSchema, source);

@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createAhpSyncClient } from "@/lib/ahp-sync/client";
-import { getServerEnv } from "@/lib/env.server";
+import { getServerEnv, selfLinkEnabled } from "@/lib/env.server";
 import { createClient } from "@/lib/supabase/server";
 import type { LinkIssue } from "./link";
 
@@ -13,7 +13,10 @@ export type MembershipStatus =
 // security limits it to their row). canLink is false until ahp-sync is set up.
 export async function getMembershipStatus(): Promise<MembershipStatus> {
   let canLink = false;
-  try { canLink = createAhpSyncClient(getServerEnv()) !== null; } catch { canLink = false; }
+  try {
+    const env = getServerEnv();
+    canLink = selfLinkEnabled(env) && createAhpSyncClient(env) !== null;
+  } catch { canLink = false; }
   try {
     const client = await createClient();
     const { data: auth } = await client.auth.getUser();
