@@ -1,5 +1,63 @@
 # Session history
 
+## 2026-12-03 — Session 4 Missions layout and empty states
+
+- Nash asked to continue after the Home stage. Scope is in
+  `prompts/session-4-missions-layout.md`, derived from the approved Missions mockup,
+  not the missing original Session 4 brief. Branch:
+  `codex/session-4-missions-layout`, based on Home `90b3a70`. PR #3 was confirmed
+  open with successful CI/Preview checks when this branch started. Review Missions
+  as a draft stacked on Home; merge Home first, then retarget Missions to main.
+- Replaced the Missions placeholder with working This week/Challenges tabs, the
+  lime workout area, core progress card, bonus list and challenge empty states.
+  The public route supplies no data, invented progress, sample workouts/coaches,
+  dates, point values or reward promises. Account/bottom navigation remain intact.
+- Reused Home's display schemas, entitlement filter and ratio helper. Narrowed
+  the filter's parameter type to its two required fields without changing its
+  behavior, avoiding dummy balances or duplicated rules. Missions inputs are an
+  internal presentation shape, not an ahp-sync endpoint or authorization boundary.
+- Tests verify supplied 2/5 displays as 40%; zero remains zero; 7/5 preserves the
+  original count while the bar/ARIA value caps at the target. Invalid/loading/
+  error states hide all supplied progress and offers. Missing entitlements hide
+  bonus missions. No database totals or attendance calculations are established.
+- Used the existing shadcn/Base UI tabs, checking installed component props.
+  Pointer, arrow keys and Home/End navigation work. Local visual assertions wait
+  for the existing transitions to settle before checking color/panel visibility;
+  immediate assertions had observed intermediate transition frames.
+- No packages, migrations, environment names, database calls or email changes.
+  No hosted data was read/written, no email sent and no manual deployment run.
+  Resend readiness, member linking and server authorization remain separate work.
+- Verification: 222 unit tests in 21 files, strict typecheck, lint and production
+  build passed. Nine loopback-fixture Chromium journeys passed. Twelve local UI
+  scenarios checked both panels at 375/390/1440px, OS light/dark and both motion
+  settings: no horizontal scroll, 44px targets, lime selected state and keyboard
+  focus. Phone/desktop empty-state screenshots were inspected. The normal build
+  restored local configuration after the fixture build. Publication checks are
+  recorded at handoff.
+- Phone review: open the feature Preview at `/missions`, switch both tabs, scroll,
+  confirm unavailable progress, then use Open your account and bottom navigation.
+  Physical iPhone safe-area/PWA behavior remains unverified.
+- Changelog suggestion: add the Missions weekly/challenges layout with accessible
+  tabs, validated core progress and entitlement-filtered bonus presentation.
+
+### Files in this stage
+
+| File | Purpose |
+| --- | --- |
+| `README.md` | Document Missions scope and remaining integration boundaries. |
+| `docs/sessions.md` | Scope, stacked review plan, evidence and owner checks. |
+| `prompts/session-4-missions-layout.md` | Bound the independent presentation stage. |
+| `src/app/(app)/missions/page.tsx` | Replace the placeholder without supplying data. |
+| `src/app/globals.css` | Match the approved tabs and Missions card layouts. |
+| `src/components/missions-tabs.tsx` | Reuse existing accessible tabs for the two views. |
+| `src/components/missions-dashboard.tsx` | Render core/bonus progress and safe empty states. |
+| `src/components/missions-dashboard.test.tsx` | Test values, state failures and tab switching. |
+| `src/lib/domain/home.ts` | Allow the shared filter to accept only its required fields. |
+| `src/lib/domain/missions.ts` | Reuse validated Home shapes without unrelated member fields. |
+| `src/lib/domain/missions.test.ts` | Test schema boundaries and shared entitlement filtering. |
+| `tests/e2e/missions.spec.ts` | Exercise navigation, keyboard tabs and selected colors. |
+| `tests/e2e/smoke.spec.ts` | Expect Missions tabs while retaining other destinations. |
+
 ## 2026-12-03 — Session 3 Home layout and empty states
 
 - Nash asked to continue while the Resend domain is pending. This stage is scoped

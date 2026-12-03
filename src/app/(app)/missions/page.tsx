@@ -1,5 +1,5 @@
-import { PagePlaceholder } from "@/components/page-placeholder";
+import { MissionsDashboard } from "@/components/missions-dashboard";
 
 export default function MissionsPage() {
-  return <PagePlaceholder title="Missions" session={4} />;
+  return <MissionsDashboard />;
 }
