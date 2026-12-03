@@ -41,6 +41,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html
       lang="en-AU"
       className={`dark ${inter.variable} ${spaceGrotesk.variable} antialiased`}
+      // The intro's pre-paint check marks this element before React loads.
+      suppressHydrationWarning
     >
       <body>
         <a className="skip-link" href="#main-content">Skip to content</a>

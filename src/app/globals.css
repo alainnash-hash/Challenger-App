@@ -417,6 +417,21 @@ a:focus-visible {
 .season-bar { height: 8px; border-radius: 4px; background: rgb(255 255 255 / 0.3); overflow: hidden; }
 .season-bar > div { height: 100%; border-radius: inherit; background: var(--season-sand); transform-origin: left; animation: bar-fill 900ms var(--ease-out) 320ms backwards; }
 
+/* Intro: pool water with the inflatable logo, at most once a day. The gradient
+   shows until the water is drawing. Hidden outright on visits that already saw it. */
+@keyframes intro-arrive { from { opacity: 0; scale: 0.82; } }
+@keyframes intro-bob { from { translate: -4px 6px; rotate: -3deg; } to { translate: 5px -8px; rotate: 2.5deg; } }
+@keyframes intro-ring { from { opacity: 0.5; scale: 0.55; } to { opacity: 0; scale: 1.5; } }
+.intro { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; overflow: hidden; background: radial-gradient(circle at 50% 45%, #48C6EC, #1B8FD0 70%, #1272B8); transition: opacity 550ms var(--ease-out); }
+html[data-intro="seen"] .intro { display: none; }
+.intro[data-phase="leaving"] { opacity: 0; pointer-events: none; }
+.intro > .pool-water { position: absolute; inset: 0; width: 100%; height: 100%; }
+.intro-float { position: relative; width: min(62vw, 300px); animation: intro-arrive 800ms var(--ease-spring) 120ms backwards; transition: scale 550ms var(--ease-out); }
+.intro[data-phase="leaving"] .intro-float { scale: 1.12; }
+.intro-float::before { content: ""; position: absolute; inset: 8% -6%; border: 2px solid rgb(255 255 255 / 0.55); border-radius: 50%; animation: intro-ring 2.8s var(--ease-out) 700ms infinite backwards; }
+/* The shadow falls on the pool floor, so it sits well away from the float. */
+.intro-float img { position: relative; display: block; width: 100%; height: auto; filter: drop-shadow(18px 26px 4px rgb(2 28 74 / 0.5)); animation: intro-bob 3.2s ease-in-out infinite alternate; }
+
 /* Design-review page (never served in production). */
 .sample-banner { margin-bottom: 16px; padding: 10px 14px; border: 1px dashed var(--border); border-radius: 12px; color: var(--muted-foreground); font-size: 0.8125rem; line-height: 1.5; }
 .sample-divider { margin-block: 28px; border-color: var(--border); }

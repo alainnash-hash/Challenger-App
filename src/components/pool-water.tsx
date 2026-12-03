@@ -15,6 +15,8 @@ precision highp float;
 uniform vec2 uRes;
 uniform float uTime;
 uniform vec2 uTilt;
+uniform float uOpen;
+uniform float uScale;
 
 vec2 hash2(vec2 p) {
   p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
@@ -42,7 +44,8 @@ float veins(vec2 p, float t) {
 
 void main() {
   vec2 uv = gl_FragCoord.xy / uRes;
-  vec2 p = vec2(uv.x * uRes.x / uRes.y, uv.y);
+  // uScale keeps tiles and ripples the same size on screen whatever the canvas height.
+  vec2 p = vec2(uv.x * uRes.x / uRes.y, uv.y) * uScale;
   float t = uTime;
 
   // A slow swell that bends whatever is seen through the surface.
@@ -71,16 +74,18 @@ void main() {
   float sun = smoothstep(edge - 0.16, edge + 0.10, uv.x + (uv.y - 0.5) * 0.22);
   // The pool edge also shades the strip along the bottom, under the progress row.
   sun *= smoothstep(0.20, 0.44, uv.y + 0.02 * sin(p.x * 5.0 + t * 0.6));
+  // An open pool has no text to protect: sunlit throughout, a little deeper toward the edges.
+  sun = mix(sun, 1.0 - 0.35 * smoothstep(0.25, 0.85, distance(uv, vec2(0.5))), uOpen);
 
   vec3 col = tile * mix(vec3(0.16, 0.38, 0.70), vec3(1.0), sun);
-  col += light * mix(0.06, 0.42, sun) * vec3(0.85, 0.97, 1.0);
+  col += light * mix(0.06, mix(0.42, 0.30, uOpen), sun) * vec3(0.85, 0.97, 1.0);
   gl_FragColor = vec4(col, 1.0);
 }`;
 
 type MotionEvents = typeof DeviceOrientationEvent & { requestPermission?: () => Promise<"granted" | "denied"> };
 const clamp = (value: number) => Math.min(Math.max(value, -1), 1);
 
-export function PoolWater() {
+export function PoolWater({ open = false }: { open?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -109,6 +114,8 @@ export function PoolWater() {
     const uRes = gl.getUniformLocation(program, "uRes");
     const uTime = gl.getUniformLocation(program, "uTime");
     const uTilt = gl.getUniformLocation(program, "uTilt");
+    gl.uniform1f(gl.getUniformLocation(program, "uOpen"), open ? 1 : 0);
+    const uScale = gl.getUniformLocation(program, "uScale");
     canvas.dataset.live = "";
 
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -135,12 +142,14 @@ export function PoolWater() {
     };
     const motion = typeof DeviceOrientationEvent === "undefined" ? null : DeviceOrientationEvent as MotionEvents;
     if (motion && !still) {
-      if (typeof motion.requestPermission === "function") card.addEventListener("pointerup", askForMotion, { once: true });
+      // The intro is dismissed by a tap, so it never asks for motion access.
+      if (typeof motion.requestPermission === "function") { if (!open) card.addEventListener("pointerup", askForMotion, { once: true }); }
       else window.addEventListener("deviceorientation", onMotion);
     }
 
     const draw = (now: number) => {
-      const scale = Math.min(window.devicePixelRatio || 1, 2);
+      // Full-screen water is drawn a little coarser to stay smooth on phones.
+      const scale = Math.min(window.devicePixelRatio || 1, open ? 1.5 : 2);
       const width = Math.round(canvas.clientWidth * scale);
       const height = Math.round(canvas.clientHeight * scale);
       if (canvas.width !== width || canvas.height !== height) {
@@ -154,6 +163,7 @@ export function PoolWater() {
       tiltX += (clamp(phoneX + leanX) - tiltX) * 0.08;
       tiltY += (clamp(phoneY + leanY) - tiltY) * 0.08;
       gl.uniform2f(uRes, width, height);
+      gl.uniform1f(uScale, Math.max(canvas.clientHeight / 236, 1));
       gl.uniform1f(uTime, still ? 0 : now / 1000);
       gl.uniform2f(uTilt, tiltX, tiltY);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -174,7 +184,7 @@ export function PoolWater() {
       window.removeEventListener("deviceorientation", onMotion);
       card.removeEventListener("pointerup", askForMotion);
     };
-  }, []);
+  }, [open]);
 
   return <canvas ref={ref} className="pool-water" aria-hidden="true" />;
 }

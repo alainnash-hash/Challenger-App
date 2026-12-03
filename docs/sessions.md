@@ -1,5 +1,41 @@
 # Session history
 
+## 2026-12-03 — Pool intro with the inflatable logo (Claude)
+
+- Nash supplied the inflatable AssetHP float image (generated in ChatGPT,
+  transparent background). Branch: `claude/pool-intro`, based on main `aa68be4`
+  (PRs #9 and #10 merged).
+- New `Intro` on the four app pages: full-screen pool water with the float
+  arriving, bobbing and casting a shadow on the pool floor, then it fades into
+  the app after about 2.6 seconds. A tap skips it. It plays at most once a day
+  per device (the last day is kept in `localStorage` under `ahp-intro`) and
+  never with reduced motion. Sign-in, account and offline pages do not show it.
+- A small inline script decides before first paint whether it has already
+  played today, so returning visits never flash it. The script carries the
+  request's nonce, so the strict script policy still holds.
+- `PoolWater` gained an open-pool mode (no shaded text area), keeps tiles and
+  ripples the same size at any canvas height, and draws full-screen water a
+  little coarser. The intro never asks for motion access.
+- Assets: `public/intro-float.webp` (web copy, 89 KB) and the original in
+  `design/assets/ahp-float.png`.
+- Browser journeys now start with the intro marked as seen; three new journeys
+  cover first visit, tap to skip and reduced motion.
+- Verification: lint, typecheck, 248 unit tests, 15 Chromium journeys and the
+  production build passed. The intro was inspected at 375px on the production
+  build with no console or policy errors. NOT checked on a real phone: frame
+  rate and how it feels on app open need judging there.
+- Sign-in email: Nash asked whether the Resend domain can be skipped because
+  Resend already emails him backups and errors. Without a verified domain
+  Resend only delivers to the account owner's own address, so member sign-in
+  emails still need the DNS records added (none exist yet for either domain;
+  DNS is hosted on ns1/ns2.alpsit.com.au).
+
+### Needs Nash's decision
+
+- Whether once a day is the right frequency, and whether the pool intro should
+  stay after the summer season ends.
+- Still open: the Resend DNS records, and applying the two draft migrations.
+
 ## 2026-12-03 — Pool water on the season card (Claude)
 
 - Nash asked for a water or pool effect on the Summer Survivor card that moves
