@@ -1,0 +1,57 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import { CommunityFeed } from "./community-feed";
+
+afterEach(cleanup);
+
+const now = Date.parse("2026-12-03T08:00:00Z");
+// Local fixture; the public Community route never supplies posts.
+const fixture = {
+  goal: { month: "December", current: 812, target: 1000, yours: 9, reward: "a free recovery session" },
+  posts: [
+    { id: "p1", author: { name: "Jess A.", initials: "JA", colour: "lime" }, postedAt: "2026-12-03T06:00:00Z", kind: "milestone",
+      text: "hit an 8-week streak", detail: "unlocked a free PT session", highFives: 14, photo: { src: "/sample/member-photo.jpg", alt: "Jess on the leg press" } },
+    { id: "p2", author: { name: "Dana K.", initials: "DK", colour: "orange" }, postedAt: "2026-12-03T03:00:00Z", kind: "question",
+      text: "Anyone keen for a Saturday 7am run?", highFives: 6, replies: [
+        { id: "r1", name: "Rico T.", initials: "RT", colour: "orange", postedAt: "2026-12-03T04:00:00Z", text: "I'm in." },
+        { id: "r2", name: "Mia P.", initials: "MP", colour: "lime", postedAt: "2026-12-03T07:00:00Z", text: "Count me in for next Saturday!" },
+      ] },
+  ],
+};
+
+describe("Community presentation", () => {
+  it("shows no invented posts and keeps posting switched off before linking", () => {
+    render(<CommunityFeed now={now} />);
+    expect(screen.getByText(/once your gym membership is linked/)).toBeTruthy();
+    expect(screen.getByText("Shout-outs and posts from the gym will appear here.")).toBeTruthy();
+    expect(screen.queryByText(/Jess|Gym goal/)).toBeNull();
+    expect((screen.getByRole("button", { name: "Share something with the gym…" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Add a photo" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Weekly league" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+  it("shows the gym goal and posts from supplied data", () => {
+    render(<CommunityFeed data={fixture} now={now} />);
+    const bar = screen.getByRole("progressbar", { name: "Gym goal" });
+    expect(bar.getAttribute("aria-valuenow")).toBe("812");
+    expect(screen.getByText("812 / 1,000")).toBeTruthy();
+    expect(screen.getByText(/you added 9 · everyone wins a free recovery session/)).toBeTruthy();
+    expect(screen.getByText("hit an 8-week streak")).toBeTruthy();
+    expect(screen.getByText("2h ago")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Jess on the leg press" })).toBeTruthy();
+    expect(screen.getByText("High-five · 14")).toBeTruthy();
+  });
+  it("shows the latest reply and folds away earlier ones", () => {
+    render(<CommunityFeed data={fixture} now={now} />);
+    expect(screen.getByText("Count me in for next Saturday!")).toBeTruthy();
+    expect(screen.getByText("View 1 earlier reply")).toBeTruthy();
+    expect(screen.getByText("2 replies")).toBeTruthy();
+  });
+  it("discards invalid data and hides stale posts while loading or failing", () => {
+    const { rerender } = render(<CommunityFeed data={{ posts: [{ ...fixture.posts[0], kind: "physio" }] }} now={now} />);
+    expect(screen.getByRole("alert").textContent).toContain("couldn’t load");
+    expect(screen.queryByText(/Jess/)).toBeNull();
+    rerender(<CommunityFeed state="loading" data={fixture} now={now} />);
+    expect(screen.getByRole("status").textContent).toBe("Loading the community…");
+    expect(screen.queryByText("812 / 1,000")).toBeNull();
+  });
+});

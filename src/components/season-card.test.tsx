@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 
 vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("NOT_FOUND"); } }));
+vi.mock("next/server", () => ({ connection: async () => undefined }));
 import SamplePage from "@/app/(app)/sample/page";
 import { HomeDashboard } from "./home-dashboard";
 
@@ -45,13 +46,13 @@ describe("season card", () => {
 });
 
 describe("design-review sample page", () => {
-  it("is labelled as sample data outside production", () => {
-    render(<SamplePage />);
+  it("is labelled as sample data outside production", async () => {
+    render(await SamplePage());
     expect(screen.getByRole("note").textContent).toContain("Sample data");
     expect(screen.getByRole("heading", { name: "Summer Survivor" })).toBeTruthy();
   });
-  it("does not exist in production", () => {
+  it("does not exist in production", async () => {
     vi.stubEnv("VERCEL_ENV", "production");
-    expect(() => render(<SamplePage />)).toThrow("NOT_FOUND");
+    await expect(SamplePage()).rejects.toThrow("NOT_FOUND");
   });
 });

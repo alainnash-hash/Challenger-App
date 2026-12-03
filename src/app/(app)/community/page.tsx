@@ -1,5 +1,6 @@
-import { PagePlaceholder } from "@/components/page-placeholder";
+import { CommunityFeed } from "@/components/community-feed";
+import { requestTime } from "@/lib/request-time";
 
 export default function CommunityPage() {
-  return <PagePlaceholder title="Community" session={6} />;
+  return <CommunityFeed now={requestTime()} />;
 }

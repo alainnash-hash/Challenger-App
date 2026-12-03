@@ -1,4 +1,7 @@
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { requestTime } from "@/lib/request-time";
+import { CommunityFeed } from "@/components/community-feed";
 import { HomeDashboard } from "@/components/home-dashboard";
 import { MissionsDashboard } from "@/components/missions-dashboard";
 import { RewardsDashboard } from "@/components/rewards-dashboard";
@@ -33,8 +36,30 @@ const sampleRewards = {
   ],
 };
 
-export default function SamplePage() {
+// The mockup's community examples, timed relative to now.
+function sampleCommunity(now: number) {
+  const ago = (hours: number) => new Date(now - hours * 3_600_000).toISOString();
+  return {
+    goal: { month: "December", current: 812, target: 1000, yours: 9, reward: "a free recovery session" },
+    posts: [
+      { id: "p1", author: { name: "Jess A.", initials: "JA", colour: "lime" }, postedAt: ago(2), kind: "milestone",
+        text: "hit an 8-week streak", detail: "unlocked a free PT session", highFives: 14,
+        photo: { src: "/sample/member-photo.jpg", alt: "Jess on the leg press" } },
+      { id: "p2", author: { name: "Dana K.", initials: "DK", colour: "orange" }, postedAt: ago(5), kind: "question",
+        text: "Anyone keen for a Saturday 7am run before the 8am class? Looking for a buddy to keep me honest.", highFives: 6, replies: [
+          { id: "r1", name: "Rico T.", initials: "RT", colour: "orange", postedAt: ago(4), text: "I am in. Meet at the front desk at 6:55?" },
+          { id: "r2", name: "Coach Dan", initials: "DN", colour: "blue", postedAt: ago(3), text: "Love this. I can join the first one and set an easy pace." },
+          { id: "r3", name: "Mia P.", initials: "MP", colour: "lime", postedAt: ago(1), text: "Count me in for next Saturday!" },
+        ] },
+    ],
+  };
+}
+
+export default async function SamplePage() {
   if (process.env.VERCEL_ENV === "production") notFound();
+  // Rendered per request, so "now" is the time of this visit.
+  await connection();
+  const now = requestTime();
 
   return (
     <>
@@ -44,6 +69,8 @@ export default function SamplePage() {
       <MissionsDashboard data={{ core: sample.core, entitlements: sample.entitlements, bonusMissions: sample.bonusMissions }} />
       <hr className="sample-divider" />
       <RewardsDashboard data={sampleRewards} />
+      <hr className="sample-divider" />
+      <CommunityFeed data={sampleCommunity(now)} now={now} />
     </>
   );
 }
