@@ -14,7 +14,7 @@ const SIGN_IN_TYPES = new Set(["magiclink", "signup", "email"]);
 
 const payloadSchema = z.object({
   user: z.object({ email: z.string().trim().toLowerCase().pipe(z.email().max(254)) }).passthrough(),
-  email_data: z.object({ token: z.string().regex(/^\d{6}$/), email_action_type: z.string().min(1).max(64) }).passthrough(),
+  email_data: z.object({ token: z.string().regex(/^\d{6,8}$/), email_action_type: z.string().min(1).max(64) }).passthrough(),
 }).passthrough();
 
 const reply = (status: number, message?: string) => Response.json(
