@@ -30,6 +30,17 @@ describe("Missions presentation", () => {
     expect(screen.getByText("+15")).toBeTruthy();
     expect(screen.getByText("+20")).toBeTruthy();
   });
+  it("shows the season strip only for a member in a season", () => {
+    const season = { label: "Summer season", name: "Summer Survivor", week: 3, weeks: 7, sessions: 5, target: 12, reward: "tee" };
+    const { rerender } = render(<MissionsDashboard data={{ ...fixture, season }} />);
+    expect(screen.getByRole("heading", { name: "Summer Survivor" })).toBeTruthy();
+    expect(screen.getByText("Summer season · Week 3 of 7")).toBeTruthy();
+    expect(screen.getByText("5 of 12 sessions · missions count toward it")).toBeTruthy();
+    rerender(<MissionsDashboard data={fixture} />);
+    expect(screen.queryByText("Summer Survivor")).toBeNull();
+    rerender(<MissionsDashboard state="loading" data={{ ...fixture, season }} />);
+    expect(screen.queryByText("Summer Survivor")).toBeNull();
+  });
   it.each([0, 7])("preserves the count while bounding the progress bar (%s)", (completed) => {
     render(<MissionsDashboard data={{ ...fixture, core: { ...fixture.core, completed } }} />);
     expect(screen.getByText(`${completed} / 5`)).toBeTruthy();

@@ -49,7 +49,8 @@ describe("design-review sample page", () => {
   it("is labelled as sample data outside production", async () => {
     render(await SamplePage());
     expect(screen.getByRole("note").textContent).toContain("Sample data");
-    expect(screen.getByRole("heading", { name: "Summer Survivor" })).toBeTruthy();
+    // On the Home card and the Missions strip.
+    expect(screen.getAllByRole("heading", { name: "Summer Survivor" })).toHaveLength(2);
   });
   it("does not exist in production", async () => {
     vi.stubEnv("VERCEL_ENV", "production");

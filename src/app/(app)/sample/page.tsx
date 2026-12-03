@@ -66,7 +66,7 @@ export default async function SamplePage() {
       <p className="sample-banner" role="note">Sample data for design review. Not real member data.</p>
       <HomeDashboard data={sample} />
       <hr className="sample-divider" />
-      <MissionsDashboard data={{ core: sample.core, entitlements: sample.entitlements, bonusMissions: sample.bonusMissions }} />
+      <MissionsDashboard data={{ core: sample.core, entitlements: sample.entitlements, bonusMissions: sample.bonusMissions, season: sample.season }} />
       <hr className="sample-divider" />
       <RewardsDashboard data={sampleRewards} />
       <hr className="sample-divider" />

@@ -1,5 +1,32 @@
 # Session history
 
+## 2026-12-03 — Home and Missions lagoon refresh (Claude)
+
+- Part of the design round Nash chose ("Dark app, lagoon touches"). Branch
+  `claude/home-missions-refresh`, stacked on `claude/community-layout`.
+- Home: the logo and greeting sit on a band of lagoon water that runs under
+  the status bar and fades into the dark page; taps on it ripple.
+- Summer Survivor card: now the same lagoon water as the sign-in page (Paper
+  Water, water only) instead of the separate pool shader, which is removed.
+  It still tilts, a tap ripples only that card, and the text side is shaded
+  so white type stays readable.
+- Missions: a Summer Survivor strip on the same water, shown only when the
+  member is in a season (`season` added to the Missions display schema).
+- `UnderwaterLogo` gained `logo={false}` (water only, nothing to measure) and
+  `interactive="card"` (ripples from taps on its own card, no page lean).
+- Verification: lint, typecheck, 342 unit tests, 17 Chromium journeys and the
+  production build passed. Previews at 390x844 were approved by Nash.
+- Badges: Nash made the artwork (12 badges). He approved this list ("those
+  are good"): 4/8/12/26/52-week streaks (orange drop, lime drop, ring flame,
+  shield flame, crowned shield), empty ring for not yet earned, lightning for
+  early-bird check-ins, mountain for a finished monthly challenge, target for
+  the core mission several weeks running, heart chat for community
+  contributor, sparkle for first post or new member, sunset waves for
+  finishing Summer Survivor. Waiting on separate transparent PNGs in
+  `design/badges/`; exact thresholds for early-bird, core-mission and
+  contributor badges are still to be set.
+
+
 ## 2026-12-03 — Rewards and Community screens (Claude)
 
 - Nash chose: the main app keeps the dark look with lagoon touches, and asked

@@ -410,7 +410,9 @@ a:focus-visible {
    shows without WebGL; the text side stays in shade so white type is readable. */
 .season-card { overflow: hidden; display: grid; gap: 12px; min-height: 236px; padding: 20px 20px 18px; border-radius: 26px; background: linear-gradient(100deg, #124E9C 0%, #124E9C 48%, #2FB3E0 78%); color: #FFFFFF; --sheen-color: rgba(255, 255, 255, 0.28); }
 .season-card > * { position: relative; }
-.season-card > .pool-water { position: absolute; inset: 0; width: 100%; height: 100%; }
+.season-card > .season-water { position: absolute; inset: 0; border-radius: inherit; }
+/* Shade on the text side keeps white type readable over the bright water. */
+.season-card > .season-water::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(100deg, rgb(0 42 52 / 0.62) 0%, rgb(0 42 52 / 0.38) 50%, transparent 80%); }
 .season-label { color: #FFE9A8; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; text-shadow: 0 1px 6px rgb(8 40 90 / 0.6); }
 .home-dashboard .season-card h2 { max-width: 190px; font: 600 2rem/1.02 var(--font-space-grotesk), sans-serif; letter-spacing: -0.01em; }
 .season-copy { max-width: 200px; color: rgb(255 255 255 / 0.86); font-size: 0.8125rem; line-height: 1.4; }
@@ -611,6 +613,25 @@ html[data-intro="seen"] .intro { display: none; }
 .community-reply { display: flex; gap: 8px; }
 .community-reply-bubble { flex: 1; display: grid; gap: 2px; padding: 8px 10px; border-radius: 4px 14px 14px 14px; background: var(--raised); font-size: 0.8125rem; line-height: 1.4; }
 .community-reply-bubble > span:first-child { font-size: 0.75rem; }
+
+/* Lagoon touches in the dark app: the Home greeting sits on a band of water
+   that runs under the status bar and fades into the page; a card's ripples
+   are smaller than the full-screen ones. */
+.home-heading { position: relative; isolation: isolate; margin: calc(-28px - env(safe-area-inset-top)) -20px 4px; padding: calc(28px + env(safe-area-inset-top)) 20px 44px; overflow: clip; }
+.home-water { position: absolute; inset: 0; z-index: -1; -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent); mask-image: linear-gradient(to bottom, #000 45%, transparent); }
+.home-heading h1 { text-shadow: 0 1px 10px rgb(0 40 48 / 0.55); }
+.home-heading .profile-link { border-color: rgb(255 255 255 / 0.24); background: rgb(0 40 48 / 0.35); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+@media (min-width: 48rem) {
+  .home-heading { border-radius: 0 0 28px 28px; }
+  .home-water { -webkit-mask-image: radial-gradient(ellipse 75% 120% at 50% 0%, #000 50%, transparent); mask-image: radial-gradient(ellipse 75% 120% at 50% 0%, #000 50%, transparent); }
+}
+:is(.season-water, .home-water, .missions-season-water) .underwater-ripple { width: 150px; height: 150px; margin: -75px 0 0 -75px; }
+.missions-season { position: relative; isolation: isolate; overflow: hidden; display: grid; gap: 4px; padding: 16px 18px; border-radius: 22px; color: #FFFFFF; background: var(--pool-base); }
+.missions-season > :not(.missions-season-water) { position: relative; }
+.missions-season-water { position: absolute; inset: 0; z-index: -1; }
+.missions-season-water::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(100deg, rgb(0 42 52 / 0.55), rgb(0 42 52 / 0.15)); }
+.missions-season h2 { font: 600 1.375rem/1.1 var(--font-space-grotesk), sans-serif; letter-spacing: -0.01em; }
+.missions-season-count { color: rgb(255 255 255 / 0.88); font-size: 0.8125rem; text-shadow: 0 1px 6px rgb(0 40 48 / 0.5); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
