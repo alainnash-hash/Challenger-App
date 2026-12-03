@@ -12,6 +12,8 @@ create table public.admin_requests (
   created_at timestamptz not null default now()
 );
 alter table public.admin_requests enable row level security;
+-- Explicitly closed to members and visitors, not left to RLS alone.
+revoke all on public.admin_requests from anon, authenticated;
 grant select, insert, update on public.admin_requests to service_role;
 
 -- Undoes a link. A wrong link shows another person's visits (physio and
