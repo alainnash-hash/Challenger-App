@@ -44,7 +44,15 @@
 - Verification after these: lint, typecheck, 226 unit tests in 22 files, nine
   Chromium journeys and the production build passed.
 
+- Handoff: the three commits (`28a736a`, `5bb6302`, `b640a29`) are local only.
+  `git push` was refused with 403 because this machine's git is signed in as
+  `AssetHP`, which has no write access (the same issue as Session 1). No PR was
+  opened; nothing was merged or deployed.
+
 ### Still needs Nash's decision
+
+- **Push access.** Sign git in as the repository owner, or give `AssetHP` write
+  access, then push `claude/review-fixes` and open a PR against main.
 
 - **Apply the grants migration** to the hosted database (blocks the next data
   session). Review the server grants: they are inferred from the project rules,
