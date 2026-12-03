@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
+    "check:rls": "node --env-file=.env.local scripts/check-rls.mjs",
     "db:types": "supabase gen types typescript --remote --schema public > src/lib/database.types.ts",
     "icons": "node scripts/make-icons.mjs"
   },
