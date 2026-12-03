@@ -1,5 +1,5 @@
-import { PagePlaceholder } from "@/components/page-placeholder";
+import { RewardsDashboard } from "@/components/rewards-dashboard";
 
 export default function RewardsPage() {
-  return <PagePlaceholder title="Rewards" session={5} />;
+  return <RewardsDashboard />;
 }

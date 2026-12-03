@@ -1,16 +1,16 @@
 import { missionProgressRatio, type HomeDashboardData } from "@/lib/domain/home";
-import { PoolWater } from "./pool-water";
 import { TiltCard } from "./tilt-card";
+import { UnderwaterLogo } from "./underwater-logo";
 
-// The season card: the layout and copy of design/Main.dc.html over pool water
-// (Nash asked for water in place of the flat sand). Its two buttons ("Choose tee",
-// "View season") are left out until those screens exist.
+// The season card: the layout and copy of design/Main.dc.html over the same
+// lagoon water as the sign-in page (Nash chose lagoon touches in the app). Its
+// two buttons ("Choose tee", "View season") are left out until those screens exist.
 export function SeasonCard({ season }: { season: NonNullable<HomeDashboardData["season"]> }) {
   const remaining = Math.max(season.target - season.sessions, 0);
 
   return (
     <TiltCard max={9} className="season-card" aria-labelledby="season-heading">
-      <PoolWater />
+      <UnderwaterLogo className="season-water" logo={false} interactive="card" />
       <p className="season-label">{season.label} · Week {season.week} of {season.weeks}</p>
       <h2 id="season-heading">{season.name}</h2>
       <p className="season-copy">Your check-ins and missions count automatically.</p>

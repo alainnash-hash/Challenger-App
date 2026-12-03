@@ -1,6 +1,10 @@
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { requestTime } from "@/lib/request-time";
+import { CommunityFeed } from "@/components/community-feed";
 import { HomeDashboard } from "@/components/home-dashboard";
 import { MissionsDashboard } from "@/components/missions-dashboard";
+import { RewardsDashboard } from "@/components/rewards-dashboard";
 
 // Design review only: the approved mockups' sample numbers, so the filled
 // states and their motion can be seen before real member data exists.
@@ -16,15 +20,57 @@ const sample = {
   season: { label: "Summer season", name: "Summer Survivor", week: 3, weeks: 7, sessions: 5, target: 12, reward: "tee" },
 };
 
-export default function SamplePage() {
+const sampleRewards = {
+  points: 1240,
+  weeklyStreak: 6,
+  milestones: [
+    { weeks: 4, reward: "Smoothie", claimed: true },
+    { weeks: 8, reward: "Free PT session", claimed: false },
+    { weeks: 12, reward: "Gym hoodie", claimed: false },
+  ],
+  shop: [
+    { id: "shake", name: "Protein shake", cost: 150, look: "photo", image: "/sample/shake.jpg", alt: "Iced protein shake in a glass" },
+    { id: "pass", name: "Guest pass", cost: 300, look: "pass" },
+    { id: "merch", name: "Gym merch", cost: 500, look: "photo", image: "/sample/tee.jpg", alt: "Gym tee on a hanger" },
+    { id: "pt", name: "Free PT session", cost: 1500, look: "pt" },
+  ],
+};
+
+// The mockup's community examples, timed relative to now.
+function sampleCommunity(now: number) {
+  const ago = (hours: number) => new Date(now - hours * 3_600_000).toISOString();
+  return {
+    goal: { month: "December", current: 812, target: 1000, yours: 9, reward: "a free recovery session" },
+    posts: [
+      { id: "p1", author: { name: "Jess A.", initials: "JA", colour: "lime", badge: "streak-8" }, postedAt: ago(2), kind: "milestone",
+        text: "hit an 8-week streak", detail: "unlocked a free PT session", highFives: 14,
+        photo: { src: "/sample/member-photo.jpg", alt: "Jess on the leg press" } },
+      { id: "p2", author: { name: "Dana K.", initials: "DK", colour: "orange", badge: "first-post" }, postedAt: ago(5), kind: "question",
+        text: "Anyone keen for a Saturday 7am run before the 8am class? Looking for a buddy to keep me honest.", highFives: 6, replies: [
+          { id: "r1", name: "Rico T.", initials: "RT", colour: "orange", badge: "early-bird", postedAt: ago(4), text: "I am in. Meet at the front desk at 6:55?" },
+          { id: "r2", name: "Coach Dan", initials: "DN", colour: "blue", postedAt: ago(3), text: "Love this. I can join the first one and set an easy pace." },
+          { id: "r3", name: "Mia P.", initials: "MP", colour: "lime", badge: "summer-survivor", postedAt: ago(1), text: "Count me in for next Saturday!" },
+        ] },
+    ],
+  };
+}
+
+export default async function SamplePage() {
   if (process.env.VERCEL_ENV === "production") notFound();
+  // Rendered per request, so "now" is the time of this visit.
+  await connection();
+  const now = requestTime();
 
   return (
     <>
       <p className="sample-banner" role="note">Sample data for design review. Not real member data.</p>
       <HomeDashboard data={sample} />
       <hr className="sample-divider" />
-      <MissionsDashboard data={{ core: sample.core, entitlements: sample.entitlements, bonusMissions: sample.bonusMissions }} />
+      <MissionsDashboard data={{ core: sample.core, entitlements: sample.entitlements, bonusMissions: sample.bonusMissions, season: sample.season }} />
+      <hr className="sample-divider" />
+      <RewardsDashboard data={sampleRewards} />
+      <hr className="sample-divider" />
+      <CommunityFeed data={sampleCommunity(now)} now={now} />
     </>
   );
 }
