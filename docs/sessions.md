@@ -1,5 +1,47 @@
 # Session history
 
+## 2026-12-03 — Sign-in codes through GoHighLevel (Claude)
+
+- Nash decided sign-in should go through GHL instead of setting up a Resend
+  domain ("i think thats way better than email cause its too much"), with a
+  6-digit code rather than a link. AGENTS.md updated to match. Branch:
+  `claude/ghl-sign-in-codes`, based on main `a8e1413`.
+- Flow: the member enters their email; Supabase Auth creates a 6-digit code and
+  calls this app's Send Email hook; the hook checks Supabase's signature, looks
+  the address up in GHL, and emails the code through GHL to that contact. The
+  member types the code into the app (`/api/auth/verify`), which signs them in
+  on the device they are using. The old link callback is kept and still safe.
+- Only existing GHL contacts receive a code; unknown addresses get nothing, no
+  GHL contact is created, and the app answers the same way for both.
+- GHL API shapes follow GHL's published pages ("Get Duplicate Contact", "Send a
+  new message", both with `Version: v3`). `status: "delivered"` on the send call
+  is the value in GHL's own example; the page does not explain it. SMS is not
+  documented, so codes go by email only.
+- Security: hook requests must carry a valid Standard Webhooks signature within
+  5 minutes; requesting a code is capped at 3 per email / 20 per network per 15
+  minutes and checking at 5 per email / 30 per network, so a 6-digit code cannot
+  be guessed; the hook never logs the address or the code; failures fail closed.
+- New environment names: `GHL_API_KEY` and `GHL_LOCATION_ID` (Nash added both
+  to `.env.local`), `SUPABASE_AUTH_HOOK_SECRET` (not set yet).
+- Live check, read-only: a GHL contact lookup for an address that cannot exist
+  returned HTTP 200 with no contact, confirming the token, location ID, version
+  header and contact-read permission. Nothing was sent and nothing was created.
+  The send call itself has NOT been tested against GHL.
+- Verification: lint, typecheck, 304 unit tests in 28 files, 15 Chromium
+  journeys (the sign-in journey now requests a code, is refused a wrong one,
+  signs in with the right one, refreshes and signs out) and the production build
+  passed.
+
+### Needs Nash's decision
+
+- Supabase dashboard: add the Send Email hook (Authentication > Hooks) pointing
+  at the production `/api/auth/hooks/send-email`, and put its secret in
+  `SUPABASE_AUTH_HOOK_SECRET` in Vercel. Claude cannot change hosted settings.
+- One live test send to Nash's own address (it must be a GHL contact), with his
+  go-ahead, to confirm the send call before sign-in is switched on.
+- Still required before sign-in works: the two draft migrations (the rate
+  limiter refuses every request until `rate_limits` exists).
+
 ## 2026-12-03 — Pool intro with the inflatable logo (Claude)
 
 - Nash supplied the inflatable AssetHP float image (generated in ChatGPT,

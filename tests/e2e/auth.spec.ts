@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("email request happy path with delivery mocked in the browser", async ({ page }) => {
+test("code request happy path with delivery mocked in the browser", async ({ page }) => {
   let deliveries = 0;
   await page.route("**/api/auth/email", async (route) => {
     deliveries++;
@@ -10,8 +10,9 @@ test("email request happy path with delivery mocked in the browser", async ({ pa
   await page.goto("/join");
   await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
   await page.getByLabel("Email address").fill("MEMBER@EXAMPLE.TEST");
-  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
-  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  await page.getByRole("button", { name: "Email me a code" }).click();
+  await expect(page.getByRole("heading", { name: "Enter your code" })).toBeVisible();
+  await expect(page.getByLabel("6-digit code")).toBeFocused();
   expect(deliveries).toBe(1);
   expect(page.url()).not.toContain("example.test");
   await page.getByRole("button", { name: "Use another email" }).click();

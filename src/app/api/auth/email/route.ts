@@ -13,8 +13,8 @@ const WINDOW_SECONDS = 900;
 const MAX_PER_ADDRESS = 20;
 const MAX_PER_EMAIL = 3;
 
-const unavailable = () => privateAuthResponse(Response.json({ error: "Email sign-in is unavailable. Please try again later." }, { status: 503 }));
-const slowDown = () => privateAuthResponse(Response.json({ error: "Please wait before requesting another sign-in link." }, { status: 429 }));
+const unavailable = () => privateAuthResponse(Response.json({ error: "Sign-in is unavailable. Please try again later." }, { status: 503 }));
+const slowDown = () => privateAuthResponse(Response.json({ error: "Please wait before requesting another code." }, { status: 429 }));
 
 export async function POST(request: Request) {
   try {
@@ -41,10 +41,12 @@ export async function POST(request: Request) {
     if (limits.includes("limited")) return slowDown();
 
     const client = await createClient();
+    // Supabase creates the 6-digit code and hands it to the send-email hook
+    // (src/app/api/auth/hooks/send-email), which delivers it through GHL.
     // Supabase Auth also enforces its own project and per-email limits.
     const { error } = await client.auth.signInWithOtp({
       email: input.data.email,
-      options: { shouldCreateUser: true, emailRedirectTo: `${env.siteUrl}/auth/callback` },
+      options: { shouldCreateUser: true },
     });
     if (error?.status === 429) return slowDown();
     if (error && (!error.status || error.status >= 500)) return unavailable();
