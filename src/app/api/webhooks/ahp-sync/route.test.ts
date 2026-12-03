@@ -32,7 +32,7 @@ describe("ahp-sync check-in webhook", () => {
   it("counts held events as accepted and hands back events for members it doesn't know", async () => {
     mocks.rpc.mockResolvedValueOnce({ data: { applied: 1, duplicate: 1, stale: 1, unknown: 1, unknown_ids: ["att:9999:2026-12-10:aa"] }, error: null });
     const response = await POST(signed(JSON.stringify({ events: [event] })));
-    expect(await response.json()).toEqual({ accepted: 3, not_accepted: ["att:9999:2026-12-10:aa"], applied: 1, duplicate: 1, stale: 1 });
+    expect(await response.json()).toEqual({ accepted: 3, retry: ["att:9999:2026-12-10:aa"] });
   });
   it("checks the signature before touching the rate limiter", async () => {
     const unsigned = new Request("https://rewards.example.test/api/webhooks/ahp-sync", { method: "POST", body: JSON.stringify({ events: [event] }) });

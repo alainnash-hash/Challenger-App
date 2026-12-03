@@ -13,9 +13,10 @@ export const runtime = "nodejs";
 // database write. ahp-sync retries anything that isn't a 200, and repeats are
 // harmless (event ids are deduplicated).
 //
-// "accepted" counts the events Rewards now holds: applied, already held, or
-// older than what it has. Events for a member Rewards doesn't know yet are
-// listed in "not_accepted" and are not recorded, so ahp-sync keeps and resends them.
+// Reply (agreed with ahp-sync): {"accepted": n, "retry": [event_id, …]}.
+// "accepted" counts events now settled here: applied, already held, or older
+// than what Rewards has. "retry" lists events Rewards did not store (a member
+// it doesn't know yet) so ahp-sync keeps and resends them.
 const MAX_BYTES = 256 * 1024;
 
 const reply = (body: unknown, status: number) =>
@@ -76,9 +77,9 @@ export async function POST(request: Request) {
     const { data, error } = await admin.rpc("apply_attendance_days", { p_events: events });
     if (error || !data || typeof data !== "object") return reply({ error: "unavailable" }, 503);
     const result = data as { applied?: number; duplicate?: number; stale?: number; unknown_ids?: unknown };
-    const notAccepted = Array.isArray(result.unknown_ids) ? result.unknown_ids.filter((id): id is string => typeof id === "string") : [];
+    const retry = Array.isArray(result.unknown_ids) ? result.unknown_ids.filter((id): id is string => typeof id === "string") : [];
     const accepted = (result.applied ?? 0) + (result.duplicate ?? 0) + (result.stale ?? 0);
-    return reply({ accepted, not_accepted: notAccepted, applied: result.applied ?? 0, duplicate: result.duplicate ?? 0, stale: result.stale ?? 0 }, 200);
+    return reply({ accepted, retry }, 200);
   } catch {
     return reply({ error: "unavailable" }, 503);
   }
