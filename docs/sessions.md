@@ -1,5 +1,63 @@
 # Session history
 
+## 2026-12-03 — Session 3 Home layout and empty states
+
+- Nash asked to continue while the Resend domain is pending. This stage is scoped
+  in `prompts/session-3-home-layout.md`; it is not the unavailable original Session
+  3 brief. Branch: `codex/session-3-home-layout`, based on owner-merged PR #2/main
+  `2dce87c`. Earlier unmerged PR notes below are historical checkpoints.
+- Replaced only the Home placeholder with the approved dark cards, gym logo,
+  streak/points layout, weekly progress ring, weekday strip and bonus section.
+  Public Home remains data-free. Unavailable totals use a dash, with clear linking
+  copy and working Account/Missions links. Other feature pages are unchanged.
+- Added validated presentation inputs and safe loading/error states for a future
+  server adapter. The shape is internal presentation data, not an invented
+  ahp-sync API. Invalid data and pending/error states hide all supplied totals,
+  names and offers. Zero is distinct from unavailable; signed ledger totals are
+  preserved. The ring clamps only its display ratio, never the source count.
+- Recovery/coaching offers require their entitlements; missing entitlements deny
+  offers. No physio, paid trial, active season or free-PT milestone is presented
+  without confirmed rules/data. No member authorization is implied by this
+  presentation filter. Real member linking, server access checks, authenticated
+  database grants and data queries remain a separate stage.
+- No packages, migrations or environment names added. No hosted database reads
+  or writes, email sends, SMTP changes, ahp-sync calls or deployments performed.
+  Keep `AUTH_EMAIL_ENABLED` disabled while SMTP verification is pending.
+- Verification: 209 unit tests in 19 files and eight loopback-fixture Chromium
+  journeys passed. Lint, strict typecheck and the production build passed. Twelve
+  local Home UI scenarios at 375/390/1440px, OS light/dark and normal/reduced motion
+  passed: no horizontal
+  scroll, all seven weekdays in one row, links at least 44px and keyboard focus.
+  Phone/desktop empty-state screenshots were inspected. Filled values are unit
+  fixtures only; this does not verify live member calculations or email delivery.
+- Phone review: open the feature Preview, confirm Home shows unavailable progress,
+  scroll through Bonus missions, use See all and bottom navigation, then Open your
+  account. Physical iPhone safe-area/PWA behavior remains an owner check.
+- Review handoff: implementation commit `2a14076` is in
+  [PR #3](https://github.com/alainnash-hash/Challenger-App/pull/3). The automatic
+  [Vercel Preview](https://assetchallengerapp-git-codex-session-3-home-layout-nash-cff3.vercel.app)
+  build succeeded. Check the PR for the latest CI results before merging. Only
+  local UI was inspected by Codex; the hosted Preview and phone review remain
+  owner checks. No change was merged into main by Codex.
+- Changelog suggestion: add the branded Home progress layout with honest empty
+  states, validated display inputs and entitlement-filtered mission presentation.
+
+### Files in this stage
+
+| File | Purpose |
+| --- | --- |
+| `README.md` | Document Home scope, data boundaries and remaining integration work. |
+| `docs/sessions.md` | Record scope, decisions, checks and phone review instructions. |
+| `prompts/session-3-home-layout.md` | Bound the independent stage while SMTP is pending. |
+| `src/app/(app)/page.tsx` | Show the Home layout without supplying member data. |
+| `src/app/globals.css` | Match approved cards, ring, weekday strip and mission rows. |
+| `src/components/home-dashboard.tsx` | Render validated progress and safe unavailable states. |
+| `src/components/home-dashboard.test.tsx` | Verify values, states and entitlement visibility. |
+| `src/lib/domain/home.ts` | Validate presentation inputs and clamp the visual ring ratio. |
+| `src/lib/domain/home.test.ts` | Cover invalid/zero inputs, entitlement defaults and progress. |
+| `tests/e2e/home.spec.ts` | Exercise empty Home and working Account/Missions navigation. |
+| `tests/e2e/smoke.spec.ts` | Expect the Home layout while retaining other placeholder checks. |
+
 ## 2026-12-02 — Session 2 email sign-in foundation
 
 - Nash confirmed Session 1 production health and asked to continue incrementally

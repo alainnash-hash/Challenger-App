@@ -3,12 +3,13 @@
 Member rewards and retention for Asset Health & Performance. Session 1 provides the
 foundation: a dark mobile shell, placeholder destinations, Supabase clients and
 schema, gym-local date helpers, an offline-shell PWA and verification tooling.
-The next small stage adds email magic-link sign-in, session refresh, a private
-account page and sign-out. Email delivery defaults to disabled. Gym member linking
-and rewards features remain later work.
+Session 2 adds email magic-link sign-in, session refresh, a private account page
+and sign-out. Email delivery defaults to disabled. Session 3 replaces the Home
+placeholder with the approved progress-card layout and honest empty states.
+Gym member linking and live rewards data remain later work.
 
 Project rules are in [AGENTS.md](AGENTS.md). The current build brief is
-[prompts/session-2-sign-in.md](prompts/session-2-sign-in.md), approved mockups
+[prompts/session-3-home-layout.md](prompts/session-3-home-layout.md), approved mockups
 are in `design/`, and checkpoint notes are in [docs/sessions.md](docs/sessions.md).
 
 ## Prerequisites
@@ -104,10 +105,26 @@ suppress referrers; other auth pages keep same-origin POST Origin headers intact
 
 `/account` verifies the user through `getUser()` on the server; cookie contents or
 `getSession()` alone never grant access. Auth sign-in is not gym membership: the
-page only shows account status, and no member row is created or read. Home and
-the three feature destinations remain public, data-free placeholders. Add the
-linked-member gate and reviewed database grants before introducing member data.
+page only shows account status, and no member row is created or read. Home is a
+public, data-free layout with unavailable totals and an Account entry point;
+the three feature destinations remain placeholders. Add the linked-member gate
+and reviewed database grants before introducing member data.
 Sign-out uses a same-origin POST and ends this device's session.
+
+## Home layout
+
+Home follows `design/Main.dc.html` for the streak/points card, weekly check-in
+ring, weekday strip and bonus mission layout. Unknown progress is shown as a dash,
+not a zero or the mockup's sample values. No season or milestone reward is offered
+without confirmed rules and data. Existing Account and Missions links work.
+
+The presentation component validates its inputs with Zod. Unit fixtures exercise
+filled, zero, loading, invalid and error states; no fixture is passed by the public
+route. Recovery/coaching mission rows are hidden without the corresponding
+entitlement. This is a display safeguard, not server authorization or a new API
+contract. Real data needs a separate server adapter that verifies an active linked
+member, reads settings and sums the ledger. No database calls or email requests
+are made by this Home stage.
 
 ## Supabase migrations and types
 

@@ -14,7 +14,8 @@ test("home and all four navigation destinations", async ({ page }) => {
     await link.click();
     await expect(page).toHaveURL(path);
     await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
-    await expect(page.getByText(`Coming in Session ${session}`, { exact: true })).toBeVisible();
+    if (path === "/") await expect(page.getByRole("heading", { name: "Your progress, in one place" })).toBeVisible();
+    else await expect(page.getByText(`Coming in Session ${session}`, { exact: true })).toBeVisible();
     await expect(link).toHaveAttribute("aria-current", "page");
     await expect(page.locator('nav [aria-current="page"]')).toHaveCount(1);
   }

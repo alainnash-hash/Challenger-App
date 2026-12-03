@@ -1,5 +1,5 @@
-import { PagePlaceholder } from "@/components/page-placeholder";
+import { HomeDashboard } from "@/components/home-dashboard";
 
 export default function HomePage() {
-  return <PagePlaceholder title="Home" session={3} />;
+  return <HomeDashboard />;
 }

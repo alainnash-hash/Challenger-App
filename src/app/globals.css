@@ -255,6 +255,47 @@ a:focus-visible {
 .auth-help { font-size: 0.875rem; }
 .auth-error { color: var(--coral); line-height: 1.6; margin-block: 12px; }
 
+.home-dashboard { display: flex; flex-direction: column; gap: 16px; }
+.home-dashboard h1, .home-dashboard h2, .home-mission-copy { overflow-wrap: anywhere; }
+.home-dashboard h2 { font: 600 1.125rem/1.4 var(--font-space-grotesk), sans-serif; }
+.home-card { background: var(--card); border: 1px solid var(--border); border-radius: 24px; padding: 20px; }
+.home-muted { color: var(--muted-foreground); font-size: 0.8125rem; line-height: 1.5; }
+.home-intro { display: grid; gap: 12px; padding: 20px; border: 1px solid var(--border); border-radius: 24px; background: var(--raised); }
+.home-intro p { color: var(--muted-foreground); line-height: 1.6; }
+.home-intro a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 16px; border-radius: 22px; background: var(--primary); color: var(--background); font-size: 0.875rem; font-weight: 600; }
+.home-progress { display: grid; gap: 14px; }
+.home-stats { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; }
+.home-stats dt { color: var(--muted-foreground); font-size: 0.8125rem; margin-bottom: 4px; }
+.home-streak { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; row-gap: 4px; }
+.home-streak-number { font: 700 3.25rem/1 var(--font-space-grotesk), sans-serif; color: var(--primary); overflow-wrap: anywhere; max-width: 100%; }
+.home-streak > span:last-child { font-size: 0.9375rem; }
+.home-points { text-align: right; min-width: 0; }
+.home-points dd { font: 600 1.375rem/1.3 var(--font-space-grotesk), sans-serif; overflow-wrap: anywhere; }
+.home-history { display: grid; grid-template-columns: repeat(auto-fit, minmax(12px, 1fr)); gap: 6px; list-style: none; padding: 0; margin: 0; }
+.home-history li { height: 8px; border-radius: 4px; background: var(--border); }
+.home-history li[data-status="completed"] { background: var(--primary); }
+.home-history li[data-status="protected"] { background: var(--blue); }
+.home-streak-note { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--raised); font-size: 0.875rem; line-height: 1.5; }
+.home-streak-note svg { color: var(--primary); flex-shrink: 0; }
+.home-core { display: flex; align-items: center; gap: 18px; padding: 18px 20px; }
+.home-core-ring { flex-shrink: 0; }
+.home-core-ring text { fill: var(--foreground); font: 600 1.25rem var(--font-space-grotesk), sans-serif; }
+.home-core-copy { display: grid; gap: 8px; min-width: 0; flex: 1; }
+.home-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); max-width: 218px; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.home-days li { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 1; max-width: 26px; border-radius: 50%; background: var(--raised); color: var(--muted-foreground); font-size: 0.6875rem; font-weight: 600; }
+.home-days li[data-attended="true"] { background: var(--primary); color: var(--background); }
+.home-bonus { display: grid; gap: 10px; }
+.home-section-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.home-section-heading a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 8px; color: var(--primary); font-size: 0.875rem; flex-shrink: 0; }
+.home-empty { border-radius: 18px; padding: 16px; }
+.home-missions { display: grid; gap: 10px; padding: 0; margin: 0; list-style: none; }
+.home-mission { display: flex; align-items: center; gap: 12px; min-height: 64px; background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 12px 14px; }
+.home-mission-icon { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: 12px; background: #2A3016; color: var(--primary); }
+.home-mission-icon[data-kind="recovery"] { background: #1E2638; color: var(--blue); }
+.home-mission-copy { display: grid; gap: 2px; min-width: 0; flex: 1; color: var(--foreground); font-size: 0.9375rem; font-weight: 500; }
+.home-mission-copy .home-muted { font-size: 0.75rem; font-weight: 400; }
+.home-mission-points { color: var(--primary); font-size: 0.875rem; font-weight: 600; overflow-wrap: anywhere; max-width: 30%; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation: none !important;
