@@ -28,11 +28,11 @@ describe("sign-in form", () => {
     expect(fetch.mock.calls[0]?.[0]).toBe("/api/auth/email");
     expect(fetch.mock.calls[0]?.[1].body).toBe('{"email":"member@example.test"}');
     expect(screen.getByRole("status").textContent).toContain("If this address is registered");
-    expect(screen.getByLabelText("6-digit code").getAttribute("autocomplete")).toBe("one-time-code");
+    expect(screen.getByLabelText("Sign-in code").getAttribute("autocomplete")).toBe("one-time-code");
   });
   it("checks the code with the same address and opens the account on success", async () => {
     const fetch = await reachCodeStep();
-    fireEvent.change(screen.getByLabelText("6-digit code"), { target: { value: "123 456" } });
+    fireEvent.change(screen.getByLabelText("Sign-in code"), { target: { value: "123 456" } });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
     await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/account"));
     expect(fetch.mock.calls[1]?.[0]).toBe("/api/auth/verify");
@@ -40,9 +40,9 @@ describe("sign-in form", () => {
   });
   it("rejects a malformed code without contacting the server", async () => {
     const fetch = await reachCodeStep();
-    fireEvent.change(screen.getByLabelText("6-digit code"), { target: { value: "12ab" } });
-    fireEvent.submit(screen.getByLabelText("6-digit code").closest("form")!);
-    expect((await screen.findByRole("alert")).textContent).toContain("6-digit code");
+    fireEvent.change(screen.getByLabelText("Sign-in code"), { target: { value: "12ab" } });
+    fireEvent.submit(screen.getByLabelText("Sign-in code").closest("form")!);
+    expect((await screen.findByRole("alert")).textContent).toContain("code from your email");
     expect(fetch).toHaveBeenCalledTimes(1);
   });
   it.each([
@@ -52,7 +52,7 @@ describe("sign-in form", () => {
   ])("explains a %s from code checking without exposing server text", async (status, text) => {
     const fetch = vi.fn().mockResolvedValueOnce(new Response("{}")).mockResolvedValueOnce(new Response("fixture-private-message", { status }));
     await reachCodeStep(fetch);
-    fireEvent.change(screen.getByLabelText("6-digit code"), { target: { value: "123456" } });
+    fireEvent.change(screen.getByLabelText("Sign-in code"), { target: { value: "123456" } });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain(text);

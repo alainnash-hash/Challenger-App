@@ -8,11 +8,11 @@ test("email code sign-in, session refresh and sign-out through the real SDK", as
   await expect(page.getByRole("heading", { name: "Enter your code" })).toBeVisible();
 
   // A wrong code is refused and the member can try again.
-  await page.getByLabel("6-digit code").fill("000000");
+  await page.getByLabel("Sign-in code").fill("000000");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: "didn’t work" })).toBeVisible();
   const checked = page.waitForResponse((response) => response.url().endsWith("/api/auth/verify"));
-  await page.getByLabel("6-digit code").fill("123456");
+  await page.getByLabel("Sign-in code").fill("123456");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   expect((await checked).headers()["cache-control"]).toContain("no-store");
   await expect(page).toHaveURL("/account");

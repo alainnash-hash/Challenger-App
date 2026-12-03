@@ -7,7 +7,7 @@ import { clientAddress, takeRateLimit } from "@/lib/security/rate-limit";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-// A 6-digit code has a million values, so guesses are capped hard: five tries
+// A code has at least a million values (8 digits on the hosted project), so guesses are capped hard: five tries
 // per address per 15 minutes stops guessing, and the per-network limit stops
 // one device working through many addresses.
 const WINDOW_SECONDS = 900;
@@ -28,9 +28,9 @@ export async function POST(request: Request) {
     try {
       input = signInCodeSchema.safeParse(await readAuthJson(request));
     } catch {
-      return json({ error: "Enter the 6-digit code from your email." }, 400);
+      return json({ error: "Enter the code from your email." }, 400);
     }
-    if (!input.success) return json({ error: "Enter the 6-digit code from your email." }, 400);
+    if (!input.success) return json({ error: "Enter the code from your email." }, 400);
 
     const limits = await Promise.all([
       takeRateLimit("auth-code-address", clientAddress(request), MAX_PER_ADDRESS, WINDOW_SECONDS),

@@ -38,6 +38,10 @@ describe("Supabase send-email hook", () => {
     expect(response.headers.get("content-type")).toContain("application/json");
     expect(mocks.send).toHaveBeenCalledWith("member@example.test", "123456", expect.objectContaining({ GHL_LOCATION_ID: "fixture-location" }));
   });
+  it("delivers the 8-digit codes the hosted project sends", async () => {
+    expect((await POST(hook(payload("magiclink", "12345678")))).status).toBe(200);
+    expect(mocks.send).toHaveBeenCalledWith("member@example.test", "12345678", expect.anything());
+  });
   it.each(["signup", "email"])("treats %s as a sign-in code too", async (type) => {
     expect((await POST(hook(payload(type)))).status).toBe(200);
     expect(mocks.send).toHaveBeenCalledOnce();
