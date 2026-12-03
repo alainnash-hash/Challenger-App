@@ -1,5 +1,33 @@
 # Session history
 
+## 2026-12-03 — Logo under water and frosted-glass sign-in (Claude)
+
+- Nash's decisions: keep email sign-in; members with a wrong or old email, or
+  a shared email that leads to a duplicate account, are linked by reception
+  scanning them in (front-desk QR from the dashboard). He also suggested
+  members giving their name or number to be connected. Not built yet: both
+  belong with the ahp-sync and dashboard work. Note for that work: a name plus
+  a phone number alone is not proof of identity (anyone who knows them could
+  claim the account), so that route needs a code to the ClubFit mobile or a
+  reception check.
+- Nash dropped the inflatable logo: the intro and the sign-in page now show the
+  normal gym logo under the same Paper water (his sketch: logo under water at
+  the top, sign-in on frosted glass). Branch: `claude/underwater-logo-sign-in`,
+  based on main `d824e06` (PR #13 merged).
+- New shared `UnderwaterLogo` component (logo image, scale, vertical offset;
+  still logo without WebGL 2; water drawn once and held still with reduced
+  motion). The intro uses it full-screen; `/join` shows it fixed behind the
+  page with the logo near the top and the heading and form on a frosted-glass
+  card (backdrop blur over the moving water).
+- The Paper style marker moved from the app layout to the root layout so every
+  page that shows water has it; the policy journeys still report no violation.
+- `public/intro-float.webp` removed (unused); the original float image stays
+  in `design/assets/`.
+- Verification: lint, typecheck, 304 unit tests, 15 Chromium journeys and the
+  production build passed. Inspected at 390x844 and 375x667 with no console or
+  policy errors. NOT checked on a real phone.
+
+
 ## 2026-12-03 — Paper water intro (Claude)
 
 - Nash found the tiled-pool intro cheap and chose Paper's Water shader with

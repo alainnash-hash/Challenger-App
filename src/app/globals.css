@@ -211,11 +211,6 @@ a:focus-visible {
   padding: calc(40px + env(safe-area-inset-top)) 20px;
 }
 
-.join-logo {
-  width: 120px;
-  height: auto;
-  margin-bottom: 28px;
-}
 
 .page-heading h1 { flex: 1; min-width: 0; }
 
@@ -230,6 +225,12 @@ a:focus-visible {
   border-radius: 50%;
   background: var(--card);
   color: var(--foreground);
+}
+
+.join-logo {
+  width: 120px;
+  height: auto;
+  margin-bottom: 28px;
 }
 
 .auth-back {
@@ -419,17 +420,35 @@ a:focus-visible {
 .season-bar { height: 8px; border-radius: 4px; background: rgb(255 255 255 / 0.3); overflow: hidden; }
 .season-bar > div { height: 100%; border-radius: inherit; background: var(--season-sand); transform-origin: left; animation: bar-fill 900ms var(--ease-out) 320ms backwards; }
 
-/* Intro: the inflatable logo seen through dark moving water (Paper's Water
-   shader), at most once a day. Hidden outright on visits that already saw it. */
+/* Logo under dark moving water (Paper's Water shader). Used by the intro and
+   the sign-in page; without WebGL 2 the logo shows still in the same place. */
+.underwater { overflow: hidden; background: #000F03; }
+.underwater-water, .underwater-still { position: absolute; inset: 0; }
+.underwater-still { display: grid; place-items: center; }
+.underwater-still img { width: min(calc(var(--logo-scale) * 100vw), 480px); height: auto; translate: 0 calc(var(--logo-offset) * 50dvh); }
+
+/* Intro: at most once a day; hidden outright on visits that already saw it. */
 @keyframes intro-arrive { from { opacity: 0; scale: 1.06; } }
 .intro { position: fixed; inset: 0; z-index: 50; overflow: hidden; background: #000F03; transition: opacity 650ms var(--ease-out), scale 650ms var(--ease-out); }
 html[data-intro="seen"] .intro { display: none; }
 .intro[data-phase="leaving"] { opacity: 0; scale: 1.04; pointer-events: none; }
-.intro-water, .intro-still { position: absolute; inset: 0; animation: intro-arrive 1200ms var(--ease-out) backwards; }
-.intro-still { display: grid; place-items: center; }
-.intro-still img { width: min(62vw, 300px); height: auto; }
+.intro-water { position: absolute; inset: 0; animation: intro-arrive 1200ms var(--ease-out) backwards; }
 .intro-skip { position: absolute; bottom: calc(22px + env(safe-area-inset-bottom)); left: 50%; translate: -50% 0; min-width: 88px; min-height: 44px; padding: 0 18px; border: 1px solid rgb(255 255 255 / 0.28); border-radius: 22px; background: rgb(255 255 255 / 0.06); color: rgb(255 255 255 / 0.86); font-size: 0.875rem; font-weight: 600; animation: rise-in 520ms var(--ease-out) 1200ms backwards; }
 .intro-skip:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 3px; }
+
+/* Sign-in: the logo shows through the water at the top; the form sits on
+   frosted glass over the same water. */
+.join-page { min-height: 100dvh; display: flex; flex-direction: column; }
+.join-water { position: fixed; inset: 0; z-index: -1; }
+.join-logo-space { flex: 0 0 auto; height: clamp(150px, 30dvh, 280px); }
+.join-glass { display: grid; gap: 10px; padding: 24px 22px; border-radius: 28px; background: linear-gradient(160deg, rgb(255 255 255 / 0.11), rgb(255 255 255 / 0.04)); border: 1px solid rgb(255 255 255 / 0.18); box-shadow: 0 24px 60px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.16); -webkit-backdrop-filter: blur(16px) saturate(160%); backdrop-filter: blur(16px) saturate(160%); }
+.join-glass h1 { margin: 0; }
+.join-glass .auth-eyebrow { margin: 0; }
+.join-glass .auth-copy { margin: 0; color: rgb(242 243 245 / 0.78); }
+.join-glass .auth-card { margin: 6px 0 0; padding: 0; border: 0; background: transparent; }
+.join-glass input { background: rgb(255 255 255 / 0.07); border-color: rgb(255 255 255 / 0.18); }
+.join-page .auth-back { align-self: center; margin-top: 8px; }
+
 /* Paper shaders mount a canvas inside the element and normally inject these
    rules as a <style> tag, which the script policy would block. The rules live
    here instead, and the layout renders an empty marker tag so none is injected. */
