@@ -33,6 +33,12 @@
 - Phone review: open the feature Preview, confirm Home shows unavailable progress,
   scroll through Bonus missions, use See all and bottom navigation, then Open your
   account. Physical iPhone safe-area/PWA behavior remains an owner check.
+- Review handoff: implementation commit `2a14076` is in
+  [PR #3](https://github.com/alainnash-hash/Challenger-App/pull/3). The automatic
+  [Vercel Preview](https://assetchallengerapp-git-codex-session-3-home-layout-nash-cff3.vercel.app)
+  build succeeded. Check the PR for the latest CI results before merging. Only
+  local UI was inspected by Codex; the hosted Preview and phone review remain
+  owner checks. No change was merged into main by Codex.
 - Changelog suggestion: add the branded Home progress layout with honest empty
   states, validated display inputs and entitlement-filtered mission presentation.
 
