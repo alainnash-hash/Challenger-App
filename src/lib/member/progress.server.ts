@@ -31,7 +31,7 @@ export async function getMemberProgress(now: number): Promise<MemberProgress> {
     if (!member.backfilled_at && member.clubfit_member_id) await retryBackfill(member.id, member.clubfit_member_id);
 
     const [settings, days, balance] = await Promise.all([
-      client.from("settings").select("timezone, core_checkins_per_week").single(),
+      client.from("settings").select("timezone, core_checkins_per_week, points_start_date").single(),
       // Newest first; about two and a half years of visits is plenty for a streak.
       client.from("attendance_days").select("local_date, kinds").order("local_date", { ascending: false }).limit(1000),
       client.rpc("my_points_balance"),

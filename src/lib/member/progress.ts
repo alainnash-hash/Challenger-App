@@ -19,7 +19,7 @@ export type MemberProgress =
 
 export function homeFromRows({ member, settings, days, balance, now }: {
   member: { first_name: string | null; nickname: string | null; entitlements: unknown };
-  settings: { timezone: string; core_checkins_per_week: number };
+  settings: { timezone: string; core_checkins_per_week: number; points_start_date?: string | null };
   days: { local_date: string; kinds: string[] }[];
   balance: number;
   now: number;
@@ -32,6 +32,7 @@ export function homeFromRows({ member, settings, days, balance, now }: {
   return {
     displayName,
     weeklyStreak: weeks.weeklyStreak,
+    ...(settings.points_start_date ? { pointsFrom: settings.points_start_date } : {}),
     points: balance,
     history: weeks.history,
     core: weeks.current,

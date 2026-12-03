@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, attendanceWebhookSchema, localDate, pointsForDay, summariseWeeks, weekStart } from "./attendance";
+import { addDays, attendanceWebhookSchema, countsPublicly, localDate, pointsForDay, summariseWeeks, weekStart } from "./attendance";
 
 const event = { event_id: "att:ASSE0001:2026-12-03:3f2a", seq: 1, type: "attendance.day", member: "ASSE0001", date: "2026-12-03", kinds: ["gym"] };
 
@@ -71,5 +71,19 @@ describe("weekly streaks", () => {
   });
   it("ignore days after today and count a day once", () => {
     expect(summariseWeeks(["2026-12-04", "2026-12-01", "2026-12-01"], today, 3).current.completed).toBe(1);
+  });
+});
+
+describe("shared numbers", () => {
+  it("leave out days that were only physio and/or coaching", () => {
+    expect(countsPublicly(["physio"])).toBe(false);
+    expect(countsPublicly(["coaching"])).toBe(false);
+    expect(countsPublicly(["physio", "coaching"])).toBe(false);
+    expect(countsPublicly([])).toBe(false);
+  });
+  it("count days with a gym, recovery or logged visit, whatever else happened", () => {
+    expect(countsPublicly(["gym", "physio"])).toBe(true);
+    expect(countsPublicly(["recovery"])).toBe(true);
+    expect(countsPublicly(["logged", "coaching"])).toBe(true);
   });
 });

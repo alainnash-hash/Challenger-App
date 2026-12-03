@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AppBar } from "@/components/app-bar";
+import { LinkButton, LinkOutcome } from "@/components/link-membership";
 import { Button } from "@/components/ui/button";
 import { getAccountSession } from "@/lib/auth/session";
 import { badgeImage, badges, type BadgeId } from "@/lib/domain/badges";
@@ -14,14 +15,19 @@ export const dynamic = "force-dynamic";
 // so every badge shows as not earned.
 
 // What a member sees after trying to link (Nash's rule: a clean email match
-// links itself; anything else goes to reception).
-const linkMessages: Record<string, string> = {
-  none: "We couldn’t find a current gym membership with this email. Ask reception to check the email on your membership, then try again.",
-  several: "This email is on more than one membership, so reception needs to link you. Ask at the front desk.",
-  inactive: "The gym membership with this email isn’t current. Ask reception about it.",
-  unavailable: "We couldn’t reach the gym’s system just now. Please try again in a few minutes.",
-  limited: "Too many tries. Please wait 15 minutes and try again.",
-};
+// links itself; anything else goes to reception). A Map, so an odd ?link=
+// value (say "__proto__") is just unknown.
+const linkMessages = new Map<string, string>([
+  ["none", "We couldn’t find a current gym membership with this email. Ask reception to check the email on your membership, then try again."],
+  ["several", "This email is on more than one membership, so reception needs to link you. Ask at reception."],
+  ["inactive", "The membership on this email isn’t active right now. If you’ve just joined or renewed, reception can link you."],
+  ["email_taken", "This email is already used by another Rewards account. Ask reception to sort it out."],
+  ["reverify", "For your security, sign out and sign in again with a code from your email, then link your membership."],
+  ["unavailable", "We couldn’t reach the gym’s system just now. Please try again in a few minutes."],
+  ["limited", "Too many tries. Please wait 15 minutes and try again."],
+]);
+// Cases only reception can fix: trying again won't help, so no Link button.
+const receptionOnly = new Set(["several", "inactive", "email_taken"]);
 
 function MembershipCard({ status, outcome }: { status: MembershipStatus; outcome?: string }) {
   if (status.linked) {
@@ -31,26 +37,28 @@ function MembershipCard({ status, outcome }: { status: MembershipStatus; outcome
           <h2 id="account-membership-heading">Gym membership</h2>
           <span className="account-chip" data-state="linked">Linked</span>
         </div>
-        {outcome === "linked" && <p role="status" className="auth-copy">Your membership is linked. Your visits now count towards your streak.</p>}
+        {outcome === "linked" && <LinkOutcome tone="good" message="Your membership is linked. Your visits now count towards your streak." />}
         <p className="account-help">Member number {status.memberNumber}. Your check-ins, streak and points come from your gym visits.</p>
+        {outcome === "linked" && <Link className="auth-button account-next" href="/">See your streak</Link>}
       </section>
     );
   }
-  const message = linkMessages[outcome ?? ""] ?? (status.linkIssue ? linkMessages[status.linkIssue] : undefined);
+  const shown = outcome && linkMessages.has(outcome) ? outcome : status.linkIssue && linkMessages.has(status.linkIssue) ? status.linkIssue : undefined;
+  const message = shown ? linkMessages.get(shown) : undefined;
   return (
     <section className="account-card" aria-labelledby="account-membership-heading">
       <div className="account-row">
         <h2 id="account-membership-heading">Gym membership</h2>
         <span className="account-chip">Not linked yet</span>
       </div>
-      {message && <p role="alert" className="account-notice">{message}</p>}
-      {status.canLink ? (
+      {message && (outcome === shown ? <LinkOutcome tone="attention" message={message} /> : <p className="account-notice">{message}</p>)}
+      {!status.canLink ? (
+        <p className="auth-copy">Linking isn’t available right now. Reception can help.</p>
+      ) : shown && receptionOnly.has(shown) ? null : (
         <>
           <p className="auth-copy">Link your gym membership to see your streak, points and missions. We’ll look for a membership with the email you signed in with.</p>
-          <form action="/api/account/link" method="post"><Button type="submit" className="auth-button">Link my membership</Button></form>
+          <form action="/api/account/link" method="post"><LinkButton disabled={shown === "limited"} secondary={Boolean(shown)} /></form>
         </>
-      ) : (
-        <p className="auth-copy">Your points, streaks and missions appear once your gym membership is linked to this email. Linking is coming next.</p>
       )}
       <p className="account-help">If the gym has a different email for you, let reception know.</p>
     </section>
@@ -81,7 +89,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
               {membership && <MembershipCard status={membership} outcome={outcome} />}
               <section className="account-card" aria-labelledby="account-badges-heading">
                 <h2 id="account-badges-heading">Badges</h2>
-                <p className="account-help">Badges you earn light up here and show after your name in Community.</p>
+                <p className="account-help">Badges are coming soon. You’ll earn them for streaks, challenges and more, and they’ll show after your name in Community.</p>
                 <ul className="account-badges">
                   {(Object.keys(badges) as BadgeId[]).map((id) => (
                     <li key={id}>

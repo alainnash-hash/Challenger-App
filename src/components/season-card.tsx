@@ -16,7 +16,7 @@ export function SeasonCard({ season }: { season: NonNullable<HomeDashboardData["
       <p className="season-copy">Your check-ins and missions count automatically.</p>
       <div className="season-progress">
         <p><strong>{season.sessions} of {season.target} sessions</strong>
-          <span>{remaining > 0 ? `${remaining} to your ${season.reward}` : `Your ${season.reward} is earned`}</span></p>
+          <span>{remaining > 0 ? `${remaining} ${remaining === 1 ? "session" : "sessions"} to your ${season.reward}` : `Your ${season.reward} is earned`}</span></p>
         <div className="season-bar" role="progressbar" aria-label={`${season.name} sessions`}
           aria-valuemin={0} aria-valuemax={season.target} aria-valuenow={Math.min(season.sessions, season.target)}
           aria-valuetext={`${season.sessions} of ${season.target} sessions`}>

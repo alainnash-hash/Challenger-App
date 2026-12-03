@@ -46,7 +46,7 @@ export function MissionsDashboard({ data, state = "empty" }: {
         <TiltCard max={4} className="missions-card" aria-labelledby="missions-workout-heading">
           <p className="missions-eyebrow">MISSION FOR TODAY</p>
           <h2 id="missions-workout-heading">Your next workout</h2>
-          <p className="missions-muted">Coach-set workouts will appear here.</p>
+          <p className="missions-muted">Your coach’s workouts will show here once they’re set.</p>
         </TiltCard>
         <TiltCard max={4} className="missions-core" aria-labelledby="missions-core-heading">
           <div className="missions-core-top"><p>CORE · KEEPS YOUR STREAK</p>
@@ -61,7 +61,7 @@ export function MissionsDashboard({ data, state = "empty" }: {
         </TiltCard>
         <section className="missions-bonus" aria-labelledby="missions-bonus-heading">
           <h2 id="missions-bonus-heading">Bonus · picked for you this week</h2>
-          {missions.length === 0 ? <div className="missions-card"><p className="missions-muted">Missions included in your membership will appear here.</p></div> :
+          {missions.length === 0 ? <div className="missions-card"><p className="missions-muted">{progress ? "New missions are on the way." : "Missions included in your membership will appear here."}</p></div> :
             <ul className="missions-list">{missions.map((mission) => <li className="missions-bonus-row" key={mission.kind}>
               <span className="missions-bonus-icon" data-kind={mission.kind}>
                 {mission.kind === "recovery" ? <Droplet size={20} aria-hidden="true" /> : <UserRoundCheck size={20} aria-hidden="true" />}
@@ -80,7 +80,7 @@ export function MissionsDashboard({ data, state = "empty" }: {
         <TiltCard max={4} className="missions-card" aria-labelledby="missions-explorer-heading">
           <p className="missions-eyebrow">EXPLORER PATH</p>
           <h2 id="missions-explorer-heading">Explore what’s included</h2>
-          <p className="missions-muted">Your explorer path will appear once your membership is linked.</p>
+          <p className="missions-muted">{progress ? "Your explorer path is on the way." : "Your explorer path will appear once your membership is linked."}</p>
         </TiltCard>
       </>} />
     </div>
