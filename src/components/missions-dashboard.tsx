@@ -3,6 +3,7 @@ import { Droplet, UserRoundCheck } from "lucide-react";
 import { eligibleHomeMissions, missionProgressRatio } from "@/lib/domain/home";
 import { missionsDashboardSchema } from "@/lib/domain/missions";
 import { MissionsTabs } from "./missions-tabs";
+import { TiltCard } from "./tilt-card";
 
 const numbers = new Intl.NumberFormat("en-AU");
 
@@ -32,7 +33,7 @@ export function MissionsDashboard({ data, state = "empty" }: {
           <h2 id="missions-workout-heading">Your next workout</h2>
           <p className="missions-muted">Coach-set workouts will appear here.</p>
         </section>
-        <section className="missions-core" aria-labelledby="missions-core-heading">
+        <TiltCard max={4} className="missions-core" aria-labelledby="missions-core-heading">
           <div className="missions-core-top"><p>CORE · KEEPS YOUR STREAK</p>
             <span role={core ? undefined : "img"} aria-label={core ? undefined : "Weekly check-in count unavailable"}>{core ? `${numbers.format(core.completed)} / ${numbers.format(core.target)}` : "—"}</span>
           </div>
@@ -42,7 +43,7 @@ export function MissionsDashboard({ data, state = "empty" }: {
             aria-valuetext={`${core.completed} of ${core.target} check-ins`}>
             <div style={{ width: `${missionProgressRatio(core.completed, core.target) * 100}%` }} />
           </div> : <p className="missions-muted">Your target and attendance will appear here.</p>}
-        </section>
+        </TiltCard>
         <section className="missions-bonus" aria-labelledby="missions-bonus-heading">
           <h2 id="missions-bonus-heading">Bonus · picked for you this week</h2>
           {missions.length === 0 ? <div className="missions-card"><p className="missions-muted">Missions included in your membership will appear here.</p></div> :

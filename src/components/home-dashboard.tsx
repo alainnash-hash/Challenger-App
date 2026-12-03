@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Droplet, Target, UserRound, UserRoundCheck } from "lucide-react";
+import { TiltCard } from "./tilt-card";
 import { eligibleHomeMissions, homeDashboardSchema, missionProgressRatio } from "@/lib/domain/home";
 
 const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -37,7 +38,7 @@ export function HomeDashboard({ data, state = "empty" }: {
         </section>
       )}
 
-      <section className="home-card home-progress" aria-labelledby="home-progress-heading">
+      <TiltCard className="home-card home-progress" aria-labelledby="home-progress-heading">
         <h2 id="home-progress-heading" className="sr-only">Your progress</h2>
         <dl className="home-stats">
           <div>
@@ -58,7 +59,7 @@ export function HomeDashboard({ data, state = "empty" }: {
           </ol>
         ) : progress && <p className="home-muted">Your weekly streak history will appear here.</p>}
         <div className="home-streak-note"><Target size={20} aria-hidden="true" /><p>Keep checking in to build your weekly streak.</p></div>
-      </section>
+      </TiltCard>
 
       <section className="home-card home-core" aria-labelledby="home-core-heading">
         <svg className="home-core-ring" width="84" height="84" viewBox="0 0 84 84" role="img"
