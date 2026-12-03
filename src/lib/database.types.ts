@@ -14,6 +14,37 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_audit: {
+        Row: {
+          action: string
+          created_at: string
+          details: NonNullable<Json>
+          id: string
+          staff_name: string
+          target_id: string | null
+          target_type: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: string
+          staff_name: string
+          target_id?: string | null
+          target_type?: string | null
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: string
+          staff_name?: string
+          target_id?: string | null
+          target_type?: string | null
+        }
+        Relationships: []
+      }
       attendance_days: {
         Row: {
           kinds: string[]
@@ -46,37 +77,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
-      }
-      admin_audit: {
-        Row: {
-          action: string
-          created_at: string
-          details: NonNullable<Json>
-          id: string
-          staff_name: string
-          target_id: string | null
-          target_type: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          action: string
-          created_at?: string
-          details?: NonNullable<Json>
-          id?: string
-          staff_name: string
-          target_id?: string | null
-          target_type?: string | null
-        }
-        Update: {
-          action?: string
-          created_at?: string
-          details?: NonNullable<Json>
-          id?: string
-          staff_name?: string
-          target_id?: string | null
-          target_type?: string | null
-        }
-        Relationships: []
       }
       members: {
         Row: {
