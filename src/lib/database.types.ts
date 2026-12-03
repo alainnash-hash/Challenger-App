@@ -14,6 +14,39 @@ export type Database = {
   }
   public: {
     Tables: {
+      attendance_days: {
+        Row: {
+          kinds: string[]
+          local_date: string
+          member_id: string
+          seq: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          kinds: string[]
+          local_date: string
+          member_id: string
+          seq: number
+          updated_at?: string
+        }
+        Update: {
+          kinds?: string[]
+          local_date?: string
+          member_id?: string
+          seq?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_days_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       admin_audit: {
         Row: {
           action: string
@@ -45,45 +78,6 @@ export type Database = {
         }
         Relationships: []
       }
-      checkins: {
-        Row: {
-          created_at: string
-          event_id: string
-          id: string
-          local_date: string
-          member_id: string
-          occurred_at: string
-          zone: Database["public"]["Enums"]["checkin_zone"]
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          event_id: string
-          id?: string
-          local_date: string
-          member_id: string
-          occurred_at: string
-          zone: Database["public"]["Enums"]["checkin_zone"]
-        }
-        Update: {
-          created_at?: string
-          event_id?: string
-          id?: string
-          local_date?: string
-          member_id?: string
-          occurred_at?: string
-          zone?: Database["public"]["Enums"]["checkin_zone"]
-        }
-        Relationships: [
-          {
-            foreignKeyName: "checkins_member_id_fkey"
-            columns: ["member_id"]
-            isOneToOne: false
-            referencedRelation: "members"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       members: {
         Row: {
           auth_user_id: string | null
@@ -94,6 +88,8 @@ export type Database = {
           entitlements_updated_at: string | null
           first_name: string | null
           id: string
+          link_checked_at: string | null
+          link_issue: string | null
           membership_type: string | null
           nickname: string | null
           photo_consent: boolean
@@ -111,6 +107,8 @@ export type Database = {
           entitlements_updated_at?: string | null
           first_name?: string | null
           id?: string
+          link_checked_at?: string | null
+          link_issue?: string | null
           membership_type?: string | null
           nickname?: string | null
           photo_consent?: boolean
@@ -127,6 +125,8 @@ export type Database = {
           entitlements_updated_at?: string | null
           first_name?: string | null
           id?: string
+          link_checked_at?: string | null
+          link_issue?: string | null
           membership_type?: string | null
           nickname?: string | null
           photo_consent?: boolean
@@ -232,6 +232,7 @@ export type Database = {
           points_checkin: number
           points_core_mission: number
           points_recovery: number
+          points_start_date: string | null
           timezone: string
           updated_at: string
         }
@@ -245,6 +246,7 @@ export type Database = {
           points_checkin?: number
           points_core_mission?: number
           points_recovery?: number
+          points_start_date?: string | null
           timezone?: string
           updated_at?: string
         }
@@ -257,8 +259,25 @@ export type Database = {
           points_checkin?: number
           points_core_mission?: number
           points_recovery?: number
+          points_start_date?: string | null
           timezone?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      sync_events: {
+        Row: {
+          event_id: string
+          received_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          event_id: string
+          received_at?: string
+        }
+        Update: {
+          event_id?: string
+          received_at?: string
         }
         Relationships: []
       }
@@ -300,14 +319,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      apply_attendance_days: { Args: { p_events: Json }; Returns: Json }
       current_member_id: { Args: Record<PropertyKey, never>; Returns: string }
+      my_points_balance: { Args: Record<PropertyKey, never>; Returns: number }
       take_rate_limit: {
         Args: { p_key: string; p_limit: number; p_window_seconds: number }
         Returns: boolean
       }
     }
     Enums: {
-      checkin_zone: "front_door" | "recovery_room" | "class" | "other"
       member_status: "pending_link" | "active" | "inactive"
     }
     CompositeTypes: {
@@ -436,7 +456,6 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      checkin_zone: ["front_door", "recovery_room", "class", "other"],
       member_status: ["pending_link", "active", "inactive"],
     },
   },

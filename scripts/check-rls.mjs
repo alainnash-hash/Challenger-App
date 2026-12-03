@@ -6,12 +6,13 @@ import { getPublicEnv } from "../src/lib/env.ts";
 export const tables = [
   "settings",
   "members",
-  "checkins",
   "points_ledger",
   "weekly_streaks",
   "membership_rules",
   "admin_audit",
   "rate_limits",
+  "attendance_days",
+  "sync_events",
 ];
 
 /**

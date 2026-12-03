@@ -1,0 +1,44 @@
+import { createAhpSyncClient } from "@/lib/ahp-sync/client";
+import { getAuthEnv } from "@/lib/auth/env";
+import { privateAuthResponse } from "@/lib/auth/http";
+import { isSameOriginPost } from "@/lib/domain/auth";
+import { getServerEnv } from "@/lib/env.server";
+import { linkMembership } from "@/lib/member/link";
+import { supabaseLinkStore } from "@/lib/member/store";
+import { takeRateLimit } from "@/lib/security/rate-limit";
+import { createClient } from "@/lib/supabase/server";
+
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
+// "Link my membership" on the Account page: a plain form POST that returns to
+// the Account page with the outcome. Only the signed-in member's own verified
+// email is used; nothing in the request chooses who is linked.
+const back = (outcome: string) =>
+  privateAuthResponse(new Response(null, { status: 303, headers: { Location: `/account?link=${outcome}` } }));
+
+export async function POST(request: Request) {
+  let siteUrl;
+  try { siteUrl = getAuthEnv().siteUrl; } catch { /* Fail closed without trusted configuration. */ }
+  if (!siteUrl || !isSameOriginPost(request.headers.get("origin"), siteUrl)) {
+    return privateAuthResponse(Response.json({ error: "Link your membership from your account page." }, { status: 403 }));
+  }
+  try {
+    const { data, error } = await (await createClient()).auth.getUser();
+    if (error || !data.user) return privateAuthResponse(new Response(null, { status: 303, headers: { Location: "/join" } }));
+    if (!data.user.email) return back("unavailable");
+
+    const limit = await takeRateLimit("account-link", data.user.id, 5, 900);
+    if (limit !== "ok") return back(limit === "limited" ? "limited" : "unavailable");
+
+    const outcome = await linkMembership({
+      userId: data.user.id,
+      email: data.user.email,
+      store: supabaseLinkStore(),
+      sync: createAhpSyncClient(getServerEnv()),
+    });
+    return back(outcome);
+  } catch {
+    return back("unavailable");
+  }
+}
