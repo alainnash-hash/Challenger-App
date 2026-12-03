@@ -9,11 +9,13 @@ import { placeImage, type Box } from "@/lib/domain/image-placement";
 // The shader code loads only on pages that show it.
 const Water = dynamic(() => import("@paper-design/shaders-react").then((module) => module.Water), { ssr: false });
 
-const LOGO_SRC = "/ahp-logo.png";
-const LOGO_ASPECT = 480 / 380;
-// Deep pool green, with mint-white light (a little warmer than pure white).
-const WATER_COLOUR = "#012219";
-const LIGHT_COLOUR = "#e6ffe0";
+// The logo with a soft dark halo behind its strokes (made from ahp-logo.png),
+// so it reads on the light lagoon water. The halo adds 48px on every side.
+const LOGO_SRC = "/ahp-logo-water.png";
+const LOGO_ASPECT = 576 / 476;
+// Lagoon turquoise with white light (Nash chose option A, 2026-12-03).
+const WATER_COLOUR = "#0b7d8a";
+const LIGHT_COLOUR = "#ffffff";
 // How far the water leans toward a finger or the mouse, in degrees.
 const LEAN = 3;
 // The logo fills this much of its slot, so the water shows around it.
@@ -131,7 +133,7 @@ export function UnderwaterLogo({ className, anchorId, interactive = false }: { c
       {mode === "still" && target && (
         // A plain <img>: the logo is decoration here and the page names it.
         // eslint-disable-next-line @next/next/no-img-element
-        <img className="underwater-still" src={LOGO_SRC} alt="" width={480} height={380}
+        <img className="underwater-still" src={LOGO_SRC} alt="" width={576} height={476}
           style={{ left: target.centerX - stillWidth / 2, top: target.centerY - stillWidth / LOGO_ASPECT / 2, width: stillWidth } as CSSProperties} />
       )}
       {ripples.map((ripple) => <span key={ripple.id} className="underwater-ripple" style={{ left: ripple.x, top: ripple.y }} />)}

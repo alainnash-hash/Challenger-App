@@ -12,9 +12,15 @@
   shader maths so the logo lands in a page element's box at any size; unit
   tests check it against a forward model of the shader and the earlier
   hand-tuned phone position. The logo fills 72% of its slot.
-- Colour: water `#012219` (deep pool green, was `#000f03`), light `#e6ffe0`
-  (mint white, was pure white), plus a faint lime glow behind the logo and
-  darker edges for depth. The intro uses the same colours.
+- Colour: Nash wanted it to feel like a beach, so lighter. Three palettes were
+  previewed side by side (lagoon, tropical, shallows); he chose A, Lagoon:
+  water `#0b7d8a`, white light, a warm sandy glow behind the logo, darker
+  teal edges. The pool colours are one block of CSS variables in
+  `globals.css` plus the two shader colours in `underwater-logo.tsx`. The
+  glass card got a darker teal tint so white text stays readable, and "Back
+  to Home" is now white. The logo in the water is `public/ahp-logo-water.png`:
+  the normal logo with a soft dark halo behind its strokes so it reads on the
+  lighter water. The intro uses the same colours.
 - Interaction (sign-in page only): the water leans up to 3 degrees toward the
   mouse or a pressed finger and springs back on release; every tap or click
   sends out a ripple ring from that point. The form card stays still so typing
