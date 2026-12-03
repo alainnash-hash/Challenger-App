@@ -1,0 +1,41 @@
+import { z } from "zod";
+
+const count = z.number().int().nonnegative().safe();
+const missionSchema = z.object({
+  kind: z.enum(["recovery", "coaching"]),
+  points: count,
+}).strict();
+
+export const homeDashboardSchema = z.object({
+  displayName: z.string().trim().min(1).max(80).optional(),
+  weeklyStreak: count,
+  points: z.number().int().safe(),
+  history: z.array(z.enum(["completed", "protected", "missed"])).default([]),
+  core: z.object({
+    completed: count,
+    target: z.number().int().positive().safe(),
+    days: z.array(z.boolean()).length(7),
+  }).strict().nullable(),
+  entitlements: z.object({
+    recovery_access: z.boolean().default(false),
+    included_coaching_per_week: count.default(0),
+  }).default({ recovery_access: false, included_coaching_per_week: 0 }),
+  bonusMissions: z.array(missionSchema).refine((missions) =>
+    new Set(missions.map((mission) => mission.kind)).size === missions.length,
+  ).default([]),
+}).strict();
+
+export type HomeDashboardData = z.infer<typeof homeDashboardSchema>;
+
+export function eligibleHomeMissions(data: HomeDashboardData) {
+  return data.bonusMissions.filter((mission) => mission.kind === "recovery"
+    ? data.entitlements.recovery_access
+    : data.entitlements.included_coaching_per_week > 0);
+}
+
+export function missionProgressRatio(completed: number, target: number): number {
+  if (!Number.isSafeInteger(completed) || completed < 0 || !Number.isSafeInteger(target) || target <= 0) {
+    throw new RangeError("Expected a nonnegative check-in count and positive target.");
+  }
+  return Math.min(completed / target, 1);
+}

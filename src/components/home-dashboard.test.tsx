@@ -1,0 +1,66 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import { HomeDashboard } from "./home-dashboard";
+
+afterEach(cleanup);
+
+// Filled states are local test fixtures; the public Home route never supplies them.
+const fixture = {
+  displayName: "Member One", weeklyStreak: 6, points: 1240,
+  history: ["completed", "protected", "missed"],
+  core: { completed: 2, target: 5, days: [true, false, true, false, false, false, false] },
+  entitlements: { recovery_access: true, included_coaching_per_week: 1 },
+  bonusMissions: [{ kind: "recovery", points: 15 }, { kind: "coaching", points: 20 }],
+};
+
+describe("Home dashboard presentation", () => {
+  it("shows unknown values without sample names, totals or rewards", () => {
+    render(<HomeDashboard />);
+    expect(screen.getByRole("heading", { name: "Home" })).toBeTruthy();
+    expect(screen.getByLabelText("Points unavailable").textContent).toBe("—");
+    expect(screen.getByLabelText("Weekly streak unavailable").textContent).toBe("—");
+    expect(screen.getByText(/once your gym membership is linked/)).toBeTruthy();
+    expect(screen.queryByText("1,240")).toBeNull();
+    expect(screen.queryByText("Summer Survivor")).toBeNull();
+    expect(screen.queryByText(/free PT/)).toBeNull();
+    expect(screen.queryByText("Try the recovery room")).toBeNull();
+    expect(screen.getByRole("link", { name: "Open your account" }).getAttribute("href")).toBe("/account");
+  });
+  it("renders supplied values, local attendance and eligible missions", () => {
+    render(<HomeDashboard data={fixture} />);
+    expect(screen.getByRole("heading", { name: "Hi, Member One" })).toBeTruthy();
+    expect(screen.getByText("1,240")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "2 of 5 check-ins this week" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Check in 5 times this week" })).toBeTruthy();
+    expect(screen.getByLabelText("Monday: check-in recorded")).toBeTruthy();
+    expect(screen.getByLabelText("Tuesday: no check-in recorded")).toBeTruthy();
+    expect(screen.getByLabelText("Week 2: holiday protected")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Try the recovery room/ })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Book a 1:1 coaching session/ })).toBeTruthy();
+  });
+  it("keeps zero distinct from unavailable and preserves ledger totals", () => {
+    render(<HomeDashboard data={{ ...fixture, weeklyStreak: 0, points: -40 }} />);
+    expect(screen.getByText("0")).toBeTruthy();
+    expect(screen.getByText("-40")).toBeTruthy();
+    expect(screen.queryByLabelText("Points unavailable")).toBeNull();
+  });
+  it("hides offers that are outside the member's entitlement snapshot", () => {
+    render(<HomeDashboard data={{ ...fixture, entitlements: { recovery_access: false, included_coaching_per_week: 0 } }} />);
+    expect(screen.queryByText("Try the recovery room")).toBeNull();
+    expect(screen.queryByText("Book a 1:1 coaching session")).toBeNull();
+  });
+  it("discards invalid payloads without exposing any values", () => {
+    render(<HomeDashboard data={{ ...fixture, displayName: "fixture-private-name", points: NaN }} />);
+    expect(screen.getByRole("alert").textContent).toContain("couldn’t load");
+    expect(screen.queryByText(/fixture-private-name/)).toBeNull();
+    expect(screen.queryByText("1,240")).toBeNull();
+  });
+  it("hides stale values and offers during loading or errors", () => {
+    const { rerender } = render(<HomeDashboard state="loading" data={fixture} />);
+    expect(screen.getByRole("status").textContent).toBe("Loading your progress…");
+    expect(screen.queryByText("1,240")).toBeNull();
+    rerender(<HomeDashboard state="error" data={fixture} />);
+    expect(screen.getByRole("alert").textContent).toContain("couldn’t load");
+    expect(screen.queryByText("Try the recovery room")).toBeNull();
+  });
+});
