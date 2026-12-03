@@ -27,7 +27,7 @@ export const homeDashboardSchema = z.object({
 
 export type HomeDashboardData = z.infer<typeof homeDashboardSchema>;
 
-export function eligibleHomeMissions(data: HomeDashboardData) {
+export function eligibleHomeMissions(data: Pick<HomeDashboardData, "entitlements" | "bonusMissions">) {
   return data.bonusMissions.filter((mission) => mission.kind === "recovery"
     ? data.entitlements.recovery_access
     : data.entitlements.included_coaching_per_week > 0);
