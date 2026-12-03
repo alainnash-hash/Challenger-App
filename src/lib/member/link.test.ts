@@ -21,6 +21,7 @@ beforeEach(() => {
     completeLink: vi.fn().mockResolvedValue(undefined),
     pointRules: vi.fn().mockResolvedValue({ pointsStartDate: "2026-12-10", checkin: 10, recovery: 15 }),
     applyDays: vi.fn().mockResolvedValue(undefined),
+    markBackfilled: vi.fn().mockResolvedValue(undefined),
   };
   sync = {
     lookup: vi.fn().mockResolvedValue({ state: "one", member: { memberNumber: "ASSE0001", firstName: "Sam", status: "Active", memberClass: "customer" } }),
@@ -33,7 +34,8 @@ beforeEach(() => {
 describe("linking a membership", () => {
   it("links an exact single match, saves the membership and loads past visits", async () => {
     expect(await run()).toBe("linked");
-    expect(sync.link).toHaveBeenCalledWith("ASSE0001", true);
+    // ahp-sync re-checks the sign-in email for a self-link.
+    expect(sync.link).toHaveBeenCalledWith("ASSE0001", true, { kind: "self", email: "sam@example.test", rewardsAccountId: "m-1" });
     expect(store.completeLink).toHaveBeenCalledWith("m-1", { memberNumber: "ASSE0001", firstName: "Sam", membership });
     // Past visits count for streaks; points only from the start date.
     expect(store.applyDays).toHaveBeenCalledWith([
@@ -58,6 +60,8 @@ describe("linking a membership", () => {
     expect(await run()).toBe("none");
     sync.link.mockResolvedValue("not_current");
     expect(await run()).toBe("inactive");
+    sync.link.mockResolvedValue("email_mismatch");
+    expect(await run()).toBe("none");
     expect(store.completeLink).not.toHaveBeenCalled();
   });
   it("undoes the link if the membership isn't current after all", async () => {
@@ -75,9 +79,19 @@ describe("linking a membership", () => {
     expect(await run()).toBe("email_taken");
     expect(sync.lookup).not.toHaveBeenCalled();
   });
-  it("still links when loading past visits fails", async () => {
+  it("still links when loading past visits fails, and leaves it marked for a retry", async () => {
     sync.attendance.mockRejectedValue(new AhpSyncUnavailable("down"));
     expect(await run()).toBe("linked");
+    expect(store.markBackfilled).not.toHaveBeenCalled();
+  });
+  it("marks past visits as loaded once they are in", async () => {
+    await run();
+    expect(store.markBackfilled).toHaveBeenCalledWith("m-1");
+  });
+  it("undoes the ahp-sync link if saving the link fails", async () => {
+    store.completeLink.mockRejectedValue(new Error("database down"));
+    await expect(run()).rejects.toThrow("database down");
+    expect(sync.link).toHaveBeenLastCalledWith("ASSE0001", false);
   });
   it("does nothing twice for a member already linked, and nothing at all before ahp-sync is set up", async () => {
     store.memberFor.mockResolvedValue({ id: "m-1", status: "active", clubfitMemberId: "ASSE0001" });
@@ -89,12 +103,12 @@ describe("linking a membership", () => {
 
 describe("reception linking", () => {
   const staffLink = (memberNumber = "1126") =>
-    staffLinkMembership({ memberId: "m-1", memberNumber, store: store as unknown as LinkStore, sync: sync as unknown as AhpSyncClient });
+    staffLinkMembership({ memberId: "m-1", memberNumber, staffName: "Reception One", store: store as unknown as LinkStore, sync: sync as unknown as AhpSyncClient });
 
   it("links by the checked member number and says whether the sign-in email matches it", async () => {
     sync.lookup.mockResolvedValue({ state: "one", member: { memberNumber: "1126", firstName: null, status: "Active", memberClass: "staff" } });
     expect(await staffLink("1126")).toEqual({ outcome: "linked", emailMatches: true });
-    expect(sync.link).toHaveBeenCalledWith("1126", true);
+    expect(sync.link).toHaveBeenCalledWith("1126", true, { kind: "staff", staffName: "Reception One", rewardsAccountId: "m-1" });
     expect(store.completeLink).toHaveBeenCalledWith("m-1", expect.objectContaining({ memberNumber: "1126" }));
   });
   it("still links when the email points elsewhere, but flags it", async () => {

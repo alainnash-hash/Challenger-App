@@ -1,6 +1,11 @@
 import "server-only";
 
+import { createAhpSyncClient } from "@/lib/ahp-sync/client";
+import { getServerEnv } from "@/lib/env.server";
+import { takeRateLimit } from "@/lib/security/rate-limit";
 import { createClient } from "@/lib/supabase/server";
+import { backfill } from "./link";
+import { supabaseLinkStore } from "./store";
 import type { LinkIssue } from "./link";
 import { homeFromRows, type MemberProgress } from "./progress";
 
@@ -16,11 +21,14 @@ export async function getMemberProgress(now: number): Promise<MemberProgress> {
     }
 
     const { data: member, error: memberError } = await client.from("members")
-      .select("first_name, nickname, status, link_issue, entitlements").eq("auth_user_id", auth.user.id).maybeSingle();
+      .select("id, first_name, nickname, status, link_issue, entitlements, clubfit_member_id, backfilled_at").eq("auth_user_id", auth.user.id).maybeSingle();
     if (memberError) return { kind: "unavailable" };
     if (!member || member.status !== "active") {
       return { kind: "unlinked", linkIssue: (member?.link_issue as LinkIssue | null) ?? null };
     }
+
+    // Past visits didn't load when they linked: try again (at most every 10 minutes).
+    if (!member.backfilled_at && member.clubfit_member_id) await retryBackfill(member.id, member.clubfit_member_id);
 
     const [settings, days, balance] = await Promise.all([
       client.from("settings").select("timezone, core_checkins_per_week").single(),
@@ -32,5 +40,15 @@ export async function getMemberProgress(now: number): Promise<MemberProgress> {
     return { kind: "linked", home: homeFromRows({ member, settings: settings.data, days: days.data ?? [], balance: balance.data, now }) };
   } catch {
     return { kind: "unavailable" };
+  }
+}
+
+async function retryBackfill(memberId: string, memberNumber: string) {
+  try {
+    if (await takeRateLimit("backfill-retry", memberId, 1, 600) !== "ok") return;
+    const sync = createAhpSyncClient(getServerEnv());
+    if (sync) await backfill({ memberId, memberNumber, store: supabaseLinkStore(), sync });
+  } catch {
+    // Tried again on a later visit.
   }
 }

@@ -1,5 +1,5 @@
 import type { AhpSyncClient, Membership } from "@/lib/ahp-sync/client";
-import { AhpSyncUnavailable } from "@/lib/ahp-sync/client";
+import { AhpSyncUnavailable, type LinkContext } from "@/lib/ahp-sync/client";
 import { pointsForDay, type AttendanceDay, type PointRules } from "@/lib/domain/attendance";
 
 // Linking a signed-in member to their ClubFit membership through ahp-sync.
@@ -27,6 +27,7 @@ export type LinkStore = {
   completeLink(memberId: string, link: { memberNumber: string; firstName: string | null; membership: Membership }): Promise<void>;
   pointRules(): Promise<PointRules>;
   applyDays(events: { member: string; date: string; kinds: string[]; seq: 0; points: number }[]): Promise<void>;
+  markBackfilled(memberId: string): Promise<void>;
 };
 
 // Visits before this are not in ahp-sync (its scans start 27 May 2024).
@@ -68,7 +69,8 @@ export async function linkMembership({ userId, email, store, sync }: {
     // Someone else in Rewards already holds this membership: reception decides.
     if (await store.memberNumberTaken(memberNumber, member.id)) return await fail("several");
 
-    const done = await finishLink({ memberId: member.id, memberNumber, firstName: found.member.firstName ?? null, store, sync });
+    const done = await finishLink({ memberId: member.id, memberNumber, firstName: found.member.firstName ?? null,
+      who: { kind: "self", email, rewardsAccountId: member.id }, store, sync });
     return done === "linked" ? "linked" : await fail(done === "not_found" ? "none" : "inactive");
   } catch (error) {
     if (error instanceof AhpSyncUnavailable) return await fail("unavailable");
@@ -78,33 +80,49 @@ export async function linkMembership({ userId, email, store, sync }: {
 
 // The steps shared by self-linking and reception linking: tell ahp-sync, check
 // the membership is current, save it, then load past visits.
-async function finishLink({ memberId, memberNumber, firstName, store, sync }: {
+async function finishLink({ memberId, memberNumber, firstName, who, store, sync }: {
   memberId: string;
   memberNumber: string;
   firstName: string | null;
+  who: LinkContext;
   store: LinkStore;
   sync: AhpSyncClient;
 }): Promise<"linked" | "not_found" | "not_current"> {
-  const linked = await sync.link(memberNumber, true);
+  const linked = await sync.link(memberNumber, true, who);
+  // ahp-sync re-checks a self-link's email; a mismatch is a reception case.
+  if (linked === "email_mismatch") return "not_found";
   if (linked !== "ok") return linked;
   const membership = await sync.membership(memberNumber);
   if (!membership || !membership.current) {
     await sync.link(memberNumber, false);
     return "not_current";
   }
-  await store.completeLink(memberId, { memberNumber, firstName, membership });
+  try {
+    await store.completeLink(memberId, { memberNumber, firstName, membership });
+  } catch (error) {
+    // Saving failed after ahp-sync linked: undo there so the two stay in step.
+    await sync.link(memberNumber, false).catch(() => undefined);
+    throw error;
+  }
 
   // Past visits fill the streak (points only from launch). If this fails the
-  // member is still linked; new days keep arriving from ahp-sync.
-  try {
-    const days = await sync.attendance(memberNumber, BACKFILL_FROM);
-    const rules = await store.pointRules();
-    const events = backfillEvents(memberNumber, days, rules);
-    for (let start = 0; start < events.length; start += 1000) await store.applyDays(events.slice(start, start + 1000));
-  } catch {
-    // History can be loaded again later.
-  }
+  // member is still linked, and backfilled_at stays empty so it's retried.
+  await backfill({ memberId, memberNumber, store, sync }).catch(() => undefined);
   return "linked";
+}
+
+// Loads a linked member's past visits and marks when that succeeded.
+export async function backfill({ memberId, memberNumber, store, sync }: {
+  memberId: string;
+  memberNumber: string;
+  store: LinkStore;
+  sync: AhpSyncClient;
+}) {
+  const days = await sync.attendance(memberNumber, BACKFILL_FROM);
+  const rules = await store.pointRules();
+  const events = backfillEvents(memberNumber, days, rules);
+  for (let start = 0; start < events.length; start += 1000) await store.applyDays(events.slice(start, start + 1000));
+  await store.markBackfilled(memberId);
 }
 
 export type StaffLinkOutcome = "linked" | "member_not_found" | "already_linked" | "number_taken" | "not_found" | "not_current" | "unavailable";
@@ -114,9 +132,10 @@ export type StaffLinkOutcome = "linked" | "member_not_found" | "already_linked" 
 // email match is required, but emailMatches says whether ahp-sync's lookup of
 // the member's sign-in email points at this same number, so the dashboard can
 // warn reception when it doesn't (Jimmy's condition, approving for Nash).
-export async function staffLinkMembership({ memberId, memberNumber, store, sync }: {
+export async function staffLinkMembership({ memberId, memberNumber, staffName, store, sync }: {
   memberId: string;
   memberNumber: string;
+  staffName: string;
   store: LinkStore;
   sync: AhpSyncClient;
 }): Promise<{ outcome: StaffLinkOutcome; emailMatches?: boolean }> {
@@ -131,7 +150,8 @@ export async function staffLinkMembership({ memberId, memberNumber, store, sync 
       emailMatches = found.state === "one" && found.member.memberNumber === memberNumber;
     }
     if (member.clubfitMemberId === memberNumber && member.status === "active") return { outcome: "linked", emailMatches };
-    return { outcome: await finishLink({ memberId: member.id, memberNumber, firstName: null, store, sync }), emailMatches };
+    return { outcome: await finishLink({ memberId: member.id, memberNumber, firstName: null,
+      who: { kind: "staff", staffName, rewardsAccountId: member.id }, store, sync }), emailMatches };
   } catch (error) {
     if (error instanceof AhpSyncUnavailable) return { outcome: "unavailable" };
     throw error;

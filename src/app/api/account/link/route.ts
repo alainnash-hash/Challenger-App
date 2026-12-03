@@ -3,6 +3,7 @@ import { getAuthEnv } from "@/lib/auth/env";
 import { privateAuthResponse } from "@/lib/auth/http";
 import { isSameOriginPost } from "@/lib/domain/auth";
 import { getServerEnv } from "@/lib/env.server";
+import { hasVerifiedEmail } from "@/lib/auth/verified-email";
 import { linkMembership } from "@/lib/member/link";
 import { supabaseLinkStore } from "@/lib/member/store";
 import { takeRateLimit } from "@/lib/security/rate-limit";
@@ -27,6 +28,8 @@ export async function POST(request: Request) {
     const { data, error } = await (await createClient()).auth.getUser();
     if (error || !data.user) return privateAuthResponse(new Response(null, { status: 303, headers: { Location: "/join" } }));
     if (!data.user.email) return back("unavailable");
+    // Only an email proven with a sign-in code may be used to link.
+    if (!hasVerifiedEmail(data.user)) return back("reverify");
 
     const limit = await takeRateLimit("account-link", data.user.id, 5, 900);
     if (limit !== "ok") return back(limit === "limited" ? "limited" : "unavailable");

@@ -61,6 +61,9 @@ export function supabaseLinkStore(admin = createAdminClient()): LinkStore {
       if (!settings) throw new Error("Settings row missing");
       return { pointsStartDate: settings.points_start_date, checkin: settings.points_checkin, recovery: settings.points_recovery };
     },
+    async markBackfilled(memberId) {
+      check(await admin.from("members").update({ backfilled_at: new Date().toISOString() }).eq("id", memberId));
+    },
     async applyDays(events) {
       check(await admin.rpc("apply_attendance_days", { p_events: events as unknown as Json }));
     },

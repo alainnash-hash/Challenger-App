@@ -43,15 +43,21 @@ const attendanceSchema = z.object({ days: z.array(attendanceDaySchema).max(5000)
 
 export class AhpSyncUnavailable extends Error {}
 
+export type LinkContext = { rewardsAccountId: string } & ({ kind: "self"; email: string } | { kind: "staff"; staffName: string });
+
 export type AhpSyncClient = {
   lookup(email: string): Promise<MemberLookup>;
   // "ok", or why ahp-sync refused to link that member number.
-  link(memberNumber: string, linked: boolean): Promise<"ok" | "not_found" | "not_current">;
+  // who: for linked:true, the Rewards account and who is linking. A self-link
+  // sends the sign-in email, and ahp-sync re-checks it matches this number.
+  link(memberNumber: string, linked: boolean, who?: LinkContext): Promise<"ok" | "not_found" | "not_current" | "email_mismatch">;
   membership(memberNumber: string): Promise<Membership | null>;
   attendance(memberNumber: string, from: string): Promise<AttendanceDay[]>;
 };
 
 const TIMEOUT_MS = 8000;
+// Past visits can be a few thousand days: give that one call longer.
+const ATTENDANCE_TIMEOUT_MS = 25_000;
 
 // Null when ahp-sync isn't set up in this environment yet.
 export function createAhpSyncClient(
@@ -62,7 +68,7 @@ export function createAhpSyncClient(
   const base = env.AHP_SYNC_BASE_URL.replace(/\/+$/, "");
   const key = env.AHP_SYNC_API_KEY;
 
-  async function call(path: string, init: { method: "GET" | "POST"; body?: unknown }) {
+  async function call(path: string, init: { method: "GET" | "POST"; body?: unknown; timeoutMs?: number }) {
     let response: Response;
     try {
       response = await fetchImpl(`${base}${path}`, {
@@ -71,7 +77,7 @@ export function createAhpSyncClient(
         body: init.body ? JSON.stringify(init.body) : undefined,
         cache: "no-store",
         redirect: "error",
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: AbortSignal.timeout(init.timeoutMs ?? TIMEOUT_MS),
       });
     } catch {
       throw new AhpSyncUnavailable("ahp-sync could not be reached");
@@ -92,13 +98,16 @@ export function createAhpSyncClient(
       if (status !== 200) throw new AhpSyncUnavailable(`member lookup failed (${status})`);
       return parsed(lookupSchema, body);
     },
-    async link(memberNumber, linked) {
-      const { status } = await call("/api/rewards/link", { method: "POST", body: { memberNumber, linked } });
+    async link(memberNumber, linked, who) {
+      const extra = !who ? {} : who.kind === "self"
+        ? { email: who.email, linkedBy: { kind: "self" }, rewardsAccountId: who.rewardsAccountId }
+        : { linkedBy: { kind: "staff", staffName: who.staffName }, rewardsAccountId: who.rewardsAccountId };
+      const { status, body } = await call("/api/rewards/link", { method: "POST", body: { memberNumber, linked, ...extra } });
       if (status === 200) return "ok";
       // Any 404 means the number can't be linked and any 409 that it isn't
       // current: both are reception cases, never "try again later".
       if (status === 404) return "not_found";
-      if (status === 409) return "not_current";
+      if (status === 409) return (body as { error?: unknown } | null)?.error === "email_mismatch" ? "email_mismatch" : "not_current";
       throw new AhpSyncUnavailable(`link failed (${status})`);
     },
     async membership(memberNumber) {
@@ -109,7 +118,7 @@ export function createAhpSyncClient(
     },
     async attendance(memberNumber, from) {
       const query = `member=${encodeURIComponent(memberNumber)}&from=${encodeURIComponent(from)}`;
-      const { status, body } = await call(`/api/rewards/attendance?${query}`, { method: "GET" });
+      const { status, body } = await call(`/api/rewards/attendance?${query}`, { method: "GET", timeoutMs: ATTENDANCE_TIMEOUT_MS });
       if (status !== 200) throw new AhpSyncUnavailable(`attendance failed (${status})`);
       return parsed(attendanceSchema, body).days;
     },

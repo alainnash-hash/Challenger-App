@@ -34,6 +34,10 @@ describe("ahp-sync client", () => {
     // Any 404 or 409 is a reception case, whatever its body says.
     expect(await createAhpSyncClient(env, reply(404, {}))!.link("1126", true)).toBe("not_found");
     expect(await createAhpSyncClient(env, reply(409, { error: "other" }))!.link("1126", true)).toBe("not_current");
+    expect(await createAhpSyncClient(env, reply(409, { error: "email_mismatch" }))!.link("1126", true)).toBe("email_mismatch");
+    const fetchImpl = reply(200, { ok: true });
+    await createAhpSyncClient(env, fetchImpl)!.link("1126", true, { kind: "self", email: "sam@example.test", rewardsAccountId: "m-1" });
+    expect(JSON.parse(String(fetchImpl.mock.calls[0]![1]?.body))).toEqual({ memberNumber: "1126", linked: true, email: "sam@example.test", linkedBy: { kind: "self" }, rewardsAccountId: "m-1" });
   });
   it("reads membership and attendance in the agreed shapes", async () => {
     const membership = { memberNumber: "ASSE0001", status: "Active", current: true, memberClass: "customer", planKind: "membership",

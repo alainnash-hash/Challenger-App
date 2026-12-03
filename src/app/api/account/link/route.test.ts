@@ -16,7 +16,7 @@ const post = (origin: string | null = "https://rewards.example.test") =>
 
 beforeEach(() => {
   vi.resetAllMocks();
-  mocks.getUser.mockResolvedValue({ data: { user: { id: "user-1", email: "sam@example.test" } }, error: null });
+  mocks.getUser.mockResolvedValue({ data: { user: { id: "user-1", email: "sam@example.test", app_metadata: { verified_email: "sam@example.test" } } }, error: null });
   mocks.limit.mockResolvedValue("ok");
   mocks.sync.mockReturnValue({});
   mocks.link.mockResolvedValue("linked");
@@ -30,6 +30,13 @@ describe("link my membership", () => {
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     expect(mocks.link).toHaveBeenCalledWith(expect.objectContaining({ userId: "user-1", email: "sam@example.test" }));
     expect(mocks.limit).toHaveBeenCalledWith("account-link", "user-1", 5, 900);
+  });
+  it("refuses an email changed after the code sign-in (security review HIGH #1)", async () => {
+    mocks.getUser.mockResolvedValue({ data: { user: { id: "user-1", email: "victim@example.test", app_metadata: { verified_email: "sam@example.test" } } }, error: null });
+    expect((await POST(post())).headers.get("location")).toBe("/account?link=reverify");
+    mocks.getUser.mockResolvedValue({ data: { user: { id: "user-1", email: "sam@example.test", app_metadata: {} } }, error: null });
+    expect((await POST(post())).headers.get("location")).toBe("/account?link=reverify");
+    expect(mocks.link).not.toHaveBeenCalled();
   });
   it("refuses a form posted from another site", async () => {
     expect((await POST(post("https://evil.example.test"))).status).toBe(403);

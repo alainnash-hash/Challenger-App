@@ -106,6 +106,7 @@ export type Database = {
       members: {
         Row: {
           auth_user_id: string | null
+          backfilled_at: string | null
           clubfit_member_id: string | null
           created_at: string
           email: string
@@ -125,6 +126,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           auth_user_id?: string | null
+          backfilled_at?: string | null
           clubfit_member_id?: string | null
           created_at?: string
           email: string
@@ -143,6 +145,7 @@ export type Database = {
         }
         Update: {
           auth_user_id?: string | null
+          backfilled_at?: string | null
           clubfit_member_id?: string | null
           created_at?: string
           email?: string

@@ -74,3 +74,90 @@ $$;
 
 revoke all on function public.unlink_member(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.unlink_member(uuid, uuid) to service_role;
+
+-- When a linked member's past visits were last loaded. Null means the load
+-- hasn't succeeded yet, so the app tries again (security review #4).
+alter table public.members add column backfilled_at timestamptz;
+
+-- Security review #3: an event for a member Rewards doesn't know yet was
+-- recorded as handled and then skipped, so it was lost for good. Now the
+-- member is looked up first; an unknown member's event is not recorded, and
+-- the result lists it so ahp-sync keeps it and sends it again.
+create or replace function public.apply_attendance_days(p_events jsonb)
+returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  e jsonb;
+  v_member uuid;
+  v_date date;
+  v_kinds text[];
+  v_seq bigint;
+  v_points int;
+  v_current int;
+  v_rows int;
+  v_applied int := 0;
+  v_duplicate int := 0;
+  v_stale int := 0;
+  v_unknown jsonb := '[]'::jsonb;
+begin
+  if p_events is null or jsonb_typeof(p_events) <> 'array' or jsonb_array_length(p_events) > 1000 then
+    raise exception 'invalid attendance events';
+  end if;
+
+  for e in select value from jsonb_array_elements(p_events) loop
+    v_member := null;
+    select id into v_member from public.members
+      where clubfit_member_id = e->>'member' and status = 'active';
+    if v_member is null then
+      v_unknown := v_unknown || to_jsonb(coalesce(e->>'event_id', e->>'member'));
+      continue;
+    end if;
+
+    if e->>'event_id' is not null then
+      insert into public.sync_events (event_id) values (e->>'event_id') on conflict do nothing;
+      get diagnostics v_rows = row_count;
+      if v_rows = 0 then
+        v_duplicate := v_duplicate + 1;
+        continue;
+      end if;
+    end if;
+
+    v_date := (e->>'date')::date;
+    v_kinds := array(select jsonb_array_elements_text(e->'kinds'));
+    v_seq := (e->>'seq')::bigint;
+    v_points := (e->>'points')::int;
+    if v_seq is null or v_seq < 0 or v_points is null or v_points < 0 then
+      raise exception 'invalid attendance event';
+    end if;
+
+    insert into public.attendance_days as d (member_id, local_date, kinds, seq)
+    values (v_member, v_date, v_kinds, v_seq)
+    on conflict (member_id, local_date) do update
+      set kinds = excluded.kinds, seq = excluded.seq, updated_at = now()
+      where d.seq < excluded.seq;
+    get diagnostics v_rows = row_count;
+    if v_rows = 0 then
+      v_stale := v_stale + 1;
+      continue;
+    end if;
+
+    select coalesce(sum(amount), 0) into v_current from public.points_ledger
+      where member_id = v_member and source_type = 'attendance_day'
+        and source_id like v_member::text || ':' || v_date::text || '#%';
+    if v_points <> v_current then
+      insert into public.points_ledger (member_id, amount, reason, source_type, source_id)
+      values (v_member, v_points - v_current,
+              case when v_points > v_current then 'Gym visit' else 'Visit removed' end,
+              'attendance_day', v_member::text || ':' || v_date::text || '#' || v_seq::text);
+    end if;
+    v_applied := v_applied + 1;
+  end loop;
+
+  return jsonb_build_object('applied', v_applied, 'duplicate', v_duplicate, 'stale', v_stale,
+                            'unknown', jsonb_array_length(v_unknown), 'unknown_ids', v_unknown);
+end
+$$;
+
+revoke all on function public.apply_attendance_days(jsonb) from public, anon, authenticated;
+grant execute on function public.apply_attendance_days(jsonb) to service_role;

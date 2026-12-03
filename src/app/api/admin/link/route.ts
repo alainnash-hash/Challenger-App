@@ -33,7 +33,7 @@ export async function POST(request: Request) {
       return reply(stored.body, stored.status);
     }
 
-    const { outcome, emailMatches } = await staffLinkMembership({ memberId, memberNumber, store: supabaseLinkStore(), sync });
+    const { outcome, emailMatches } = await staffLinkMembership({ memberId, memberNumber, staffName: actor.name, store: supabaseLinkStore(), sync });
     const body = outcome === "linked" ? { state: "linked", memberNumber, email_matches: emailMatches ?? false } : { error: outcome };
     const status = statusOf[outcome];
     await admin.audit(actor, "member.link", memberId, { requestId, memberNumber, outcome, emailMatches: emailMatches ?? null });
