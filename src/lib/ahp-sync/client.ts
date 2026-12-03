@@ -85,7 +85,6 @@ export function createAhpSyncClient(
     if (!result.success) throw new AhpSyncUnavailable("ahp-sync sent an unexpected response");
     return result.data;
   };
-  const errorOf = (body: unknown) => (typeof body === "object" && body && "error" in body ? (body as { error: unknown }).error : null);
 
   return {
     async lookup(email) {
@@ -94,10 +93,12 @@ export function createAhpSyncClient(
       return parsed(lookupSchema, body);
     },
     async link(memberNumber, linked) {
-      const { status, body } = await call("/api/rewards/link", { method: "POST", body: { memberNumber, linked } });
+      const { status } = await call("/api/rewards/link", { method: "POST", body: { memberNumber, linked } });
       if (status === 200) return "ok";
-      if (status === 404 && errorOf(body) === "not_found") return "not_found";
-      if (status === 409 && errorOf(body) === "not_current") return "not_current";
+      // Any 404 means the number can't be linked and any 409 that it isn't
+      // current: both are reception cases, never "try again later".
+      if (status === 404) return "not_found";
+      if (status === 409) return "not_current";
       throw new AhpSyncUnavailable(`link failed (${status})`);
     },
     async membership(memberNumber) {

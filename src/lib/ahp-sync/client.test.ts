@@ -31,6 +31,9 @@ describe("ahp-sync client", () => {
     expect(await createAhpSyncClient(env, reply(404, { error: "not_found" }))!.link("ASSE0001", true)).toBe("not_found");
     expect(await createAhpSyncClient(env, reply(409, { error: "not_current" }))!.link("ASSE0001", true)).toBe("not_current");
     await expect(createAhpSyncClient(env, reply(500, {}))!.link("ASSE0001", true)).rejects.toBeInstanceOf(AhpSyncUnavailable);
+    // Any 404 or 409 is a reception case, whatever its body says.
+    expect(await createAhpSyncClient(env, reply(404, {}))!.link("1126", true)).toBe("not_found");
+    expect(await createAhpSyncClient(env, reply(409, { error: "other" }))!.link("1126", true)).toBe("not_current");
   });
   it("reads membership and attendance in the agreed shapes", async () => {
     const membership = { memberNumber: "ASSE0001", status: "Active", current: true, memberClass: "customer", planKind: "membership",

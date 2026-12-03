@@ -13,6 +13,7 @@ export const tables = [
   "rate_limits",
   "attendance_days",
   "sync_events",
+  "admin_requests",
 ];
 
 /**

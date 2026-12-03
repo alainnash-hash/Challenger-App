@@ -1,0 +1,122 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  env: vi.fn(), limit: vi.fn(), sync: vi.fn(), link: vi.fn(), unlink: vi.fn(),
+  queue: vi.fn(), claim: vi.fn(), finish: vi.fn(), audit: vi.fn(),
+}));
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/env.server", () => ({ getServerEnv: mocks.env }));
+vi.mock("@/lib/security/rate-limit", () => ({ clientAddress: () => "203.0.113.7", takeRateLimit: mocks.limit }));
+vi.mock("@/lib/ahp-sync/client", () => ({ createAhpSyncClient: mocks.sync }));
+vi.mock("@/lib/member/store", () => ({ supabaseLinkStore: () => ({}) }));
+vi.mock("@/lib/member/link", () => ({ staffLinkMembership: mocks.link, staffUnlinkMembership: mocks.unlink }));
+vi.mock("@/lib/admin/store", () => ({
+  adminStore: () => ({ linkQueue: mocks.queue, claimRequest: mocks.claim, finishRequest: mocks.finish, audit: mocks.audit }),
+}));
+import { GET as queue } from "./link-queue/route";
+import { POST as link } from "./link/route";
+import { POST as unlink } from "./unlink/route";
+
+// Synthetic key, ids and member numbers; everything below the routes is mocked.
+const key = "fixture-admin-key-not-real-0123456789abcdef";
+const actor = { staffId: "6f1c2a52-9d3e-4c41-8a5b-2b7f0d9e1a11", name: "Reception One" };
+const memberId = "0b7a6c1e-3f2d-4e5a-9c8b-7d6e5f4a3b21";
+const requestId = "9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b";
+
+function call(path: string, body?: unknown, headers: Record<string, string> = {}) {
+  return new Request(`https://rewards.example.test${path}`, {
+    method: body === undefined ? "GET" : "POST",
+    headers: { authorization: `Bearer ${key}`, ...(body === undefined ? {} : { "content-type": "application/json" }), ...headers },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+}
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  mocks.env.mockReturnValue({ REWARDS_ADMIN_KEY: key });
+  mocks.limit.mockResolvedValue("ok");
+  mocks.sync.mockReturnValue({});
+  mocks.claim.mockResolvedValue(null);
+  mocks.link.mockResolvedValue({ outcome: "linked", emailMatches: false });
+  mocks.unlink.mockResolvedValue({ outcome: "unlinked", previousMemberNumber: "1126" });
+  mocks.queue.mockResolvedValue([{ id: memberId, email: "sam@example.test", issue: "several", checkedAt: null, createdAt: "2026-12-03T08:00:00Z" }]);
+});
+
+describe("admin API access", () => {
+  it("is off until the key is set, and refuses a wrong key", async () => {
+    mocks.env.mockReturnValueOnce({});
+    expect((await queue(call("/api/admin/link-queue"))).status).toBe(503);
+    expect((await queue(call("/api/admin/link-queue", undefined, { authorization: "Bearer wrong-key-0123456789abcdef0123456789" }))).status).toBe(401);
+    expect(mocks.queue).not.toHaveBeenCalled();
+  });
+  it("refuses anything that looks like a browser", async () => {
+    expect((await queue(call("/api/admin/link-queue", undefined, { origin: "https://rewards.example.test" }))).status).toBe(403);
+    expect((await queue(call("/api/admin/link-queue", undefined, { cookie: "sb-auth-token=x" }))).status).toBe(403);
+  });
+  it("is rate limited and fails closed", async () => {
+    mocks.limit.mockResolvedValueOnce("limited");
+    expect((await queue(call("/api/admin/link-queue"))).status).toBe(429);
+    mocks.limit.mockResolvedValueOnce("unavailable");
+    expect((await queue(call("/api/admin/link-queue"))).status).toBe(503);
+  });
+  it("returns the reception queue, no-store", async () => {
+    const response = await queue(call("/api/admin/link-queue"));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect((await response.json()).members[0]).toEqual({ id: memberId, email: "sam@example.test", issue: "several", checkedAt: null, createdAt: "2026-12-03T08:00:00Z" });
+  });
+});
+
+describe("admin link", () => {
+  const body = { memberId, memberNumber: "1126", actor, requestId };
+  it("links, audits with the acting staff member and stores the answer", async () => {
+    const response = await link(call("/api/admin/link", body));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ state: "linked", memberNumber: "1126", email_matches: false });
+    expect(mocks.audit).toHaveBeenCalledWith(actor, "member.link", memberId, expect.objectContaining({ requestId, memberNumber: "1126", outcome: "linked" }));
+    expect(mocks.finish).toHaveBeenCalledWith(requestId, { status: 200, body: { state: "linked", memberNumber: "1126", email_matches: false } });
+  });
+  it("returns the first answer for a repeated requestId without linking again", async () => {
+    mocks.claim.mockResolvedValue({ response: { status: 409, body: { error: "number_taken" } } });
+    const response = await link(call("/api/admin/link", body));
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ error: "number_taken" });
+    expect(mocks.link).not.toHaveBeenCalled();
+    mocks.claim.mockResolvedValue("pending");
+    expect((await link(call("/api/admin/link", body))).status).toBe(409);
+  });
+  it.each([
+    ["member_not_found", 404], ["not_found", 404], ["already_linked", 409], ["number_taken", 409], ["not_current", 409], ["unavailable", 503],
+  ] as const)("maps %s to %i with the agreed error name", async (outcome, status) => {
+    mocks.link.mockResolvedValue({ outcome });
+    const response = await link(call("/api/admin/link", body));
+    expect(response.status).toBe(status);
+    expect(await response.json()).toEqual({ error: outcome });
+  });
+  it("lets an outage be retried with the same requestId", async () => {
+    mocks.link.mockResolvedValue({ outcome: "unavailable" });
+    await link(call("/api/admin/link", body));
+    expect(mocks.finish).toHaveBeenCalledWith(requestId, { retry: true });
+  });
+  it("refuses a missing actor, a bad member number or extra fields", async () => {
+    for (const bad of [{ ...body, actor: undefined }, { ...body, memberNumber: "11 26" }, { ...body, note: "x" }, { ...body, actor: { ...actor, name: " " } }]) {
+      expect((await link(call("/api/admin/link", bad))).status).toBe(400);
+    }
+    expect(mocks.link).not.toHaveBeenCalled();
+  });
+});
+
+describe("admin unlink", () => {
+  const body = { memberId, actor, requestId, reason: "Linked to the wrong membership" };
+  it("unlinks, audits the reason and stores the answer", async () => {
+    const response = await unlink(call("/api/admin/unlink", body));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ state: "unlinked", previousMemberNumber: "1126" });
+    expect(mocks.unlink).toHaveBeenCalledWith(expect.objectContaining({ memberId, requestId }));
+    expect(mocks.audit).toHaveBeenCalledWith(actor, "member.unlink", memberId, expect.objectContaining({ reason: "Linked to the wrong membership", outcome: "unlinked" }));
+  });
+  it("requires a reason", async () => {
+    expect((await unlink(call("/api/admin/unlink", { ...body, reason: "" }))).status).toBe(400);
+    expect(mocks.unlink).not.toHaveBeenCalled();
+  });
+});

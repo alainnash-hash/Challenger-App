@@ -26,6 +26,14 @@ export function supabaseLinkStore(admin = createAdminClient()): LinkStore {
         .eq("email", address).is("auth_user_id", null).select(columns).maybeSingle());
       return claimed ? toRow(claimed) : null;
     },
+    async memberById(memberId) {
+      const row = check(await admin.from("members").select("id, status, clubfit_member_id, email").eq("id", memberId).maybeSingle());
+      return row ? { ...toRow(row), email: row.email } : null;
+    },
+    async unlink(memberId, requestId) {
+      const result = check(await admin.rpc("unlink_member", { p_member_id: memberId, p_request_id: requestId }));
+      if ((result as { state?: string } | null)?.state !== "unlinked") throw new Error("Unlink did not complete");
+    },
     async memberNumberTaken(memberNumber, exceptId) {
       const rows = check(await admin.from("members").select("id").eq("clubfit_member_id", memberNumber).neq("id", exceptId).limit(1));
       return (rows ?? []).length > 0;
@@ -38,7 +46,8 @@ export function supabaseLinkStore(admin = createAdminClient()): LinkStore {
       const now = new Date().toISOString();
       check(await admin.from("members").update({
         clubfit_member_id: memberNumber,
-        first_name: firstName,
+        // Reception linking has no name from ahp-sync: keep the one we have.
+        ...(firstName ? { first_name: firstName } : {}),
         status: "active",
         membership_type: membership.planKind,
         entitlements: entitlementsFrom(membership) as NonNullable<Json>,

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { AhpSyncUnavailable, type AhpSyncClient, type Membership } from "@/lib/ahp-sync/client";
-import { linkMembership, type LinkStore } from "./link";
+import { linkMembership, staffLinkMembership, staffUnlinkMembership, type LinkStore } from "./link";
 
 // Fakes only: synthetic member numbers and emails, no network or database.
 const membership: Membership = { memberNumber: "ASSE0001", status: "Active", current: true, memberClass: "customer", planKind: "membership",
@@ -14,6 +14,8 @@ const run = () => linkMembership({ userId: "user-1", email: "sam@example.test", 
 beforeEach(() => {
   store = {
     memberFor: vi.fn().mockResolvedValue({ id: "m-1", status: "pending_link", clubfitMemberId: null }),
+    memberById: vi.fn().mockResolvedValue({ id: "m-1", status: "pending_link", clubfitMemberId: null, email: "sam@example.test" }),
+    unlink: vi.fn().mockResolvedValue(undefined),
     memberNumberTaken: vi.fn().mockResolvedValue(false),
     recordIssue: vi.fn().mockResolvedValue(undefined),
     completeLink: vi.fn().mockResolvedValue(undefined),
@@ -68,6 +70,11 @@ describe("linking a membership", () => {
     expect(await run()).toBe("unavailable");
     expect(store.recordIssue).toHaveBeenCalledWith("m-1", "unavailable");
   });
+  it("tells the member honestly when their email is on another sign-in", async () => {
+    store.memberFor.mockResolvedValue(null);
+    expect(await run()).toBe("email_taken");
+    expect(sync.lookup).not.toHaveBeenCalled();
+  });
   it("still links when loading past visits fails", async () => {
     sync.attendance.mockRejectedValue(new AhpSyncUnavailable("down"));
     expect(await run()).toBe("linked");
@@ -77,5 +84,67 @@ describe("linking a membership", () => {
     expect(await run()).toBe("linked");
     expect(sync.lookup).not.toHaveBeenCalled();
     expect(await linkMembership({ userId: "user-1", email: "sam@example.test", store: store as unknown as LinkStore, sync: null })).toBe("not_configured");
+  });
+});
+
+describe("reception linking", () => {
+  const staffLink = (memberNumber = "1126") =>
+    staffLinkMembership({ memberId: "m-1", memberNumber, store: store as unknown as LinkStore, sync: sync as unknown as AhpSyncClient });
+
+  it("links by the checked member number and says whether the sign-in email matches it", async () => {
+    sync.lookup.mockResolvedValue({ state: "one", member: { memberNumber: "1126", firstName: null, status: "Active", memberClass: "staff" } });
+    expect(await staffLink("1126")).toEqual({ outcome: "linked", emailMatches: true });
+    expect(sync.link).toHaveBeenCalledWith("1126", true);
+    expect(store.completeLink).toHaveBeenCalledWith("m-1", expect.objectContaining({ memberNumber: "1126" }));
+  });
+  it("still links when the email points elsewhere, but flags it", async () => {
+    sync.lookup.mockResolvedValue({ state: "none" });
+    expect(await staffLink("1126")).toEqual({ outcome: "linked", emailMatches: false });
+  });
+  it("refuses unknown members, a different existing link and a number someone else holds", async () => {
+    store.memberById.mockResolvedValueOnce(null);
+    expect(await staffLink()).toEqual({ outcome: "member_not_found" });
+    store.memberById.mockResolvedValueOnce({ id: "m-1", status: "active", clubfitMemberId: "ASSE0009", email: "sam@example.test" });
+    expect(await staffLink("1126")).toEqual({ outcome: "already_linked" });
+    store.memberNumberTaken.mockResolvedValueOnce(true);
+    expect(await staffLink("1126")).toEqual({ outcome: "number_taken" });
+    expect(sync.link).not.toHaveBeenCalled();
+  });
+  it("answers linked again without a second link for the same number", async () => {
+    store.memberById.mockResolvedValue({ id: "m-1", status: "active", clubfitMemberId: "1126", email: "sam@example.test" });
+    expect((await staffLink("1126")).outcome).toBe("linked");
+    expect(sync.link).not.toHaveBeenCalled();
+    expect(store.completeLink).not.toHaveBeenCalled();
+  });
+  it("passes on ahp-sync's refusals and outages", async () => {
+    sync.link.mockResolvedValueOnce("not_current");
+    expect((await staffLink()).outcome).toBe("not_current");
+    sync.link.mockResolvedValueOnce("not_found");
+    expect((await staffLink()).outcome).toBe("not_found");
+    sync.lookup.mockRejectedValueOnce(new AhpSyncUnavailable("down"));
+    expect((await staffLink()).outcome).toBe("unavailable");
+  });
+});
+
+describe("undoing a link", () => {
+  const unlink = () => staffUnlinkMembership({ memberId: "m-1", requestId: "r-1", store: store as unknown as LinkStore, sync: sync as unknown as AhpSyncClient });
+  it("stops ahp-sync first, then clears the member's days and points", async () => {
+    store.memberById.mockResolvedValue({ id: "m-1", status: "active", clubfitMemberId: "1126", email: "sam@example.test" });
+    expect(await unlink()).toEqual({ outcome: "unlinked", previousMemberNumber: "1126" });
+    expect(sync.link).toHaveBeenCalledWith("1126", false);
+    expect(store.unlink).toHaveBeenCalledWith("m-1", "r-1");
+    expect(sync.link.mock.invocationCallOrder[0]).toBeLessThan(store.unlink.mock.invocationCallOrder[0]!);
+  });
+  it("changes nothing locally when ahp-sync can't be told", async () => {
+    store.memberById.mockResolvedValue({ id: "m-1", status: "active", clubfitMemberId: "1126", email: "sam@example.test" });
+    sync.link.mockRejectedValue(new AhpSyncUnavailable("down"));
+    expect(await unlink()).toEqual({ outcome: "unavailable" });
+    expect(store.unlink).not.toHaveBeenCalled();
+  });
+  it("is a no-op for a member who isn't linked, and reports unknown members", async () => {
+    expect(await unlink()).toEqual({ outcome: "unlinked" });
+    expect(sync.link).not.toHaveBeenCalled();
+    store.memberById.mockResolvedValue(null);
+    expect(await unlink()).toEqual({ outcome: "member_not_found" });
   });
 });

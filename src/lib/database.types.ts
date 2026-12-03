@@ -14,6 +14,31 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_requests: {
+        Row: {
+          action: string
+          created_at: string
+          member_id: string | null
+          request_id: string
+          response: Json | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          created_at?: string
+          member_id?: string | null
+          request_id: string
+          response?: Json | null
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          member_id?: string | null
+          request_id?: string
+          response?: Json | null
+        }
+        Relationships: []
+      }
       attendance_days: {
         Row: {
           kinds: string[]
@@ -322,6 +347,10 @@ export type Database = {
       apply_attendance_days: { Args: { p_events: Json }; Returns: Json }
       current_member_id: { Args: Record<PropertyKey, never>; Returns: string }
       my_points_balance: { Args: Record<PropertyKey, never>; Returns: number }
+      unlink_member: {
+        Args: { p_member_id: string; p_request_id: string }
+        Returns: Json
+      }
       take_rate_limit: {
         Args: { p_key: string; p_limit: number; p_window_seconds: number }
         Returns: boolean
