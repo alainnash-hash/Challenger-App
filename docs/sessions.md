@@ -1,5 +1,43 @@
 # Session history
 
+## 2026-12-03 — Paper water intro (Claude)
+
+- Nash found the tiled-pool intro cheap and chose Paper's Water shader with
+  these settings: colorBack #000f03, colorHighlight #ffffff, speed 1, scale 0.8,
+  size 1, highlights 0.07, layering 0.5, waves 0.3, fit contain, caustic 0.1,
+  edges 0.8 (the library's default preset on a deep green-black). Branch:
+  `claude/paper-water-intro`, stacked on `claude/tappable-water`, so it also
+  carries the tappable, angled water on the season card.
+- New package: `@paper-design/shaders-react` pinned to exactly 0.0.82 (released
+  2026-10-21; the newest, 0.0.84, was a day old), which brings
+  `@paper-design/shaders` 0.0.82. Checked before adding: Apache-2.0 licence, no
+  install scripts, no dependencies beyond its own core, no outside network calls
+  in the water shader, `npm audit` clean.
+- The library injects one `<style>` tag, which the strict script policy would
+  block. Its rules are in `globals.css` instead, and the app layout renders an
+  empty `<style data-paper-shader>` marker carrying the request nonce, so the
+  library finds it and injects nothing. A browser journey checks there is no
+  policy violation.
+- Intro: the float image is shown through the water shader full-screen; it
+  plays 3.2 seconds counted from when the shader code has arrived (never longer
+  than 7 seconds in total), a tap or Skip leaves at once, at most once a day,
+  never with reduced motion. Without WebGL 2 the float shows still on the dark
+  ground. The shader code loads only when the intro plays.
+- Verification: lint, typecheck, unit tests, 15 Chromium journeys and the
+  production build passed; inspected at 390px with no console or policy errors.
+  NOT checked on a real phone.
+- GHL test email arrived (Nash confirmed). Its sender showed as
+  "info=assethealthandperformance.com.au@live.assethealthandperformance.com.au
+  on behalf of Asset Health and Performance": the From address is on the main
+  domain but GHL sends through the `live` subdomain, so the sending service
+  rewrites the envelope sender and Outlook shows "on behalf of". Likely fix: a
+  From address on the `live` subdomain (for the app's emails via `emailFrom`,
+  or as GHL's default). That is Claude's explanation, not yet tested.
+
+### Needs Nash's decision
+
+- Later, as Nash asked: branded sign-in email template and the From address.
+
 ## 2026-12-03 — Tappable, angled water (Claude)
 
 - Nash asked, with Evan Wallace's WebGL water demo as reference, for the water to
