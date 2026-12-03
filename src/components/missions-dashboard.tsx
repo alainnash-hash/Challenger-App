@@ -26,14 +26,15 @@ export function MissionsDashboard({ data, state = "empty" }: {
         <Link href="/account" prefetch={false}>Open your account</Link>
       </div>}
       <MissionsTabs weekly={<>
-        <section className="missions-today" aria-labelledby="missions-workout-heading">
-          <p className="missions-today-label">MISSION FOR TODAY</p>
+        {/* Quiet until a coach-set workout exists; the mockup's lime card is for a real one. */}
+        <section className="missions-card" aria-labelledby="missions-workout-heading">
+          <p className="missions-eyebrow">MISSION FOR TODAY</p>
           <h2 id="missions-workout-heading">Your next workout</h2>
-          <p>Coach-set workouts will appear here.</p>
+          <p className="missions-muted">Coach-set workouts will appear here.</p>
         </section>
         <section className="missions-core" aria-labelledby="missions-core-heading">
           <div className="missions-core-top"><p>CORE · KEEPS YOUR STREAK</p>
-            <span aria-label={core ? undefined : "Weekly check-in count unavailable"}>{core ? `${numbers.format(core.completed)} / ${numbers.format(core.target)}` : "—"}</span>
+            <span role={core ? undefined : "img"} aria-label={core ? undefined : "Weekly check-in count unavailable"}>{core ? `${numbers.format(core.completed)} / ${numbers.format(core.target)}` : "—"}</span>
           </div>
           <h2 id="missions-core-heading">{core ? `Check in ${numbers.format(core.target)} times this week` : "Your weekly check-ins"}</h2>
           {core ? <div className="missions-progress" role="progressbar" aria-label="Weekly check-ins"

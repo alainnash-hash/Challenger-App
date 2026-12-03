@@ -2,7 +2,8 @@ import { createClient } from "@supabase/supabase-js";
 import { pathToFileURL } from "node:url";
 import { getPublicEnv } from "../src/lib/env.ts";
 
-const tables = [
+// migrations.test.ts fails when a migration adds a table that is missing here.
+export const tables = [
   "settings",
   "members",
   "checkins",

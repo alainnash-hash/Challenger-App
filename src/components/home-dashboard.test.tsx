@@ -25,6 +25,8 @@ describe("Home dashboard presentation", () => {
     expect(screen.queryByText(/free PT/)).toBeNull();
     expect(screen.queryByText("Try the recovery room")).toBeNull();
     expect(screen.getByRole("link", { name: "Open your account" }).getAttribute("href")).toBe("/account");
+    expect(screen.getByRole("link", { name: "Account" }).getAttribute("href")).toBe("/account");
+    expect(screen.getByRole("img", { name: "Weekly streak unavailable" })).toBeTruthy();
   });
   it("renders supplied values, local attendance and eligible missions", () => {
     render(<HomeDashboard data={fixture} />);

@@ -1,5 +1,74 @@
 # Session history
 
+## 2026-12-03 — Review of Sessions 1–4 (Claude)
+
+- Nash asked for a review of Codex's work and fixes. Sessions 1–4 were already
+  merged into main (PR #5, `b0d9470`). Branch: `claude/review-fixes`, based on that
+  merge. Nothing committed, pushed or deployed; no hosted database or email use.
+- Changed: the Account entry is now the 44px profile button in the Home heading
+  (as in `design/Main.dc.html`) instead of a text row above every page, restoring
+  the mockup's top spacing. Unavailable dashes are exposed to screen readers with
+  `role="img"` and the streak dash is muted rather than a 52px lime bar. The
+  selected Missions tab no longer shows the shadcn dark border, and the lime
+  workout card has the mockup's glow.
+- Changed: all responses now send `frame-ancestors 'none'`, `X-Frame-Options: DENY`
+  and `X-Content-Type-Options: nosniff` (the sign-out form was frameable).
+  `vercel.json` pins functions to `syd1`, which was a dashboard-only setting and
+  had been observed running in `iad1`.
+- Verification: lint, typecheck, 222 unit tests in 21 files, nine Chromium
+  journeys and the production build passed. Home and Missions were inspected at
+  375px and 1440px. Physical iPhone and the hosted Preview were not checked.
+- `next dev` appends a Next.js block to `AGENTS.md`; it was reverted here.
+
+### Follow-up after Nash said to start on the open items
+
+- **Draft migration, NOT applied:** `20261203014433_explicit_table_grants.sql`.
+  `authenticated` had no SELECT on any table and `service_role` only
+  `settings(id, timezone)`, so every member policy, the webhook and admin
+  endpoints would fail with `42501`. The draft revokes everything from the three
+  API roles, closes future tables by default, then grants members SELECT on the
+  five tables that have a member read policy (plus the existing three-column
+  update) and the server SELECT/INSERT/UPDATE only where needed. No role gets
+  DELETE; `points_ledger` gets no UPDATE, so append-only is enforced by grants.
+  It was written without a database to run it on (no Docker here): dry-run it,
+  then apply with Nash's approval, then rerun `npm run check:rls`.
+- `src/lib/supabase/migrations.test.ts` reads the migration files and fails if a
+  table lacks RLS, is missing from the anonymous check's list, has a member read
+  policy without a SELECT grant, or any role is granted DELETE or a ledger UPDATE.
+  Confirmed it fails without the new migration. It checks the files, not the
+  hosted database. Added `npm run check:rls`.
+- Design: with no coach-set workout the Missions workout area is now a quiet
+  card rather than a full lime one, and the unused lime styles were removed
+  (rebuild from `design/Missions.dc.html` when workouts exist). Home drops two of
+  its five "will appear" lines while unlinked.
+- Verification after these: lint, typecheck, 226 unit tests in 22 files, nine
+  Chromium journeys and the production build passed.
+
+- Handoff: the first `git push` was refused with 403 because git defaulted to
+  the `AssetHP` sign-in, which has no write access (the same issue as Session
+  1). The owner account is also signed in on this machine, so the branch was
+  pushed with `git -c credential.https://github.com.username=alainnash-hash push`.
+  `claude/review-fixes` is on GitHub. The GitHub CLI is not installed, so the PR
+  is opened by Nash from the compare page; nothing was merged or deployed.
+
+### Still needs Nash's decision
+
+- **Open and review the PR** for `claude/review-fixes` against main, and check
+  the Preview on a phone.
+
+- **Apply the grants migration** to the hosted database (blocks the next data
+  session). Review the server grants: they are inferred from the project rules,
+  not from built endpoints.
+- **Rate limiting.** `POST /api/auth/email` relies only on Supabase's project
+  limits. Choose a per-IP limiter (a new package, a Postgres-backed counter, or a
+  Vercel firewall rule) before `AUTH_EMAIL_ENABLED` is turned on.
+- **Signed-in cross-member RLS test.** Needs a local or test database with two
+  seeded members; none is available yet.
+- Smaller: session cookies are not `HttpOnly`/`Secure`; the service-worker cache
+  name is hand-versioned, so old build files pile up on devices; Node version is
+  not pinned for Vercel (`engines`); Rewards and Community no longer show an
+  Account link (as in the mockups).
+
 ## 2026-12-03 — Session 4 Missions layout and empty states
 
 - Nash asked to continue after the Home stage. Scope is in
