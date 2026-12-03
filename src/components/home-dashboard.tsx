@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Droplet, Target, UserRoundCheck } from "lucide-react";
+import { Droplet, Target, UserRound, UserRoundCheck } from "lucide-react";
 import { eligibleHomeMissions, homeDashboardSchema, missionProgressRatio } from "@/lib/domain/home";
 
 const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -24,6 +24,7 @@ export function HomeDashboard({ data, state = "empty" }: {
       <header className="page-heading">
         <Image src="/ahp-logo.png" alt="Asset Health & Performance" width={480} height={380} className="gym-logo" unoptimized priority />
         <h1>{progress?.displayName ? `Hi, ${progress.displayName}` : "Home"}</h1>
+        <Link className="profile-link" href="/account" prefetch={false} aria-label="Account"><UserRound size={20} aria-hidden="true" /></Link>
       </header>
 
       {!progress && (
@@ -42,7 +43,7 @@ export function HomeDashboard({ data, state = "empty" }: {
           <div>
             <dt>Weekly streak</dt>
             <dd className="home-streak">
-              <span className="home-streak-number" aria-label={progress ? undefined : "Weekly streak unavailable"}>{progress ? numbers.format(progress.weeklyStreak) : "—"}</span>
+              <span className="home-streak-number" role={progress ? undefined : "img"} aria-label={progress ? undefined : "Weekly streak unavailable"}>{progress ? numbers.format(progress.weeklyStreak) : "—"}</span>
               <span>{progress ? (progress.weeklyStreak === 1 ? "week in a row" : "weeks in a row") : "Not available yet"}</span>
             </dd>
           </div>

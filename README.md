@@ -107,7 +107,7 @@ suppress referrers; other auth pages keep same-origin POST Origin headers intact
 `/account` verifies the user through `getUser()` on the server; cookie contents or
 `getSession()` alone never grant access. Auth sign-in is not gym membership: the
 page only shows account status, and no member row is created or read. Home is a
-public, data-free layout with unavailable totals and an Account entry point;
+public, data-free layout with unavailable totals and a profile button to Account;
 Missions has the same data boundary, while Rewards and Community remain
 placeholders. Add the linked-member gate and reviewed database grants before
 introducing member data.

@@ -217,13 +217,22 @@ a:focus-visible {
   margin-bottom: 28px;
 }
 
-.account-access {
+.page-heading h1 { flex: 1; min-width: 0; }
+
+.profile-link {
   display: flex;
-  justify-content: flex-end;
-  margin-bottom: 8px;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--foreground);
 }
 
-.account-access a, .auth-back {
+.auth-back {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -268,6 +277,7 @@ a:focus-visible {
 .home-stats dt { color: var(--muted-foreground); font-size: 0.8125rem; margin-bottom: 4px; }
 .home-streak { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; row-gap: 4px; }
 .home-streak-number { font: 700 3.25rem/1 var(--font-space-grotesk), sans-serif; color: var(--primary); overflow-wrap: anywhere; max-width: 100%; }
+.home-streak-number[role="img"] { color: var(--muted-foreground); font-size: 1.75rem; font-weight: 600; }
 .home-streak > span:last-child { font-size: 0.9375rem; }
 .home-points { text-align: right; min-width: 0; }
 .home-points dd { font: 600 1.375rem/1.3 var(--font-space-grotesk), sans-serif; overflow-wrap: anywhere; }
@@ -305,12 +315,12 @@ a:focus-visible {
 .missions-access a { display: inline-flex; align-items: center; min-height: 44px; width: fit-content; color: var(--blue); }
 .missions-tabs { gap: 14px; min-width: 0; }
 .missions-tab-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; width: 100%; height: auto; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 4px; }
-.missions-tab-list [role="tab"] { min-height: 44px; height: auto; border-radius: 10px; font-size: 0.875rem; font-weight: 600; white-space: normal; color: var(--muted-foreground); }
+.missions-tab-list [role="tab"] { min-height: 44px; height: auto; border-color: transparent; border-radius: 10px; font-size: 0.875rem; font-weight: 600; white-space: normal; color: var(--muted-foreground); }
 .missions-tab-list [role="tab"][data-active] { background: var(--primary); color: var(--background); }
 .missions-panel { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .missions-panel[hidden] { display: none; }
 .missions-panel:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; }
-.missions-today { display: grid; gap: 14px; background: var(--primary); color: var(--background); border-radius: 24px; padding: 18px; }
+.missions-today { display: grid; gap: 14px; background: var(--primary); color: var(--background); border-radius: 24px; padding: 18px; box-shadow: 0 0 0 1px var(--primary), 0 10px 30px rgba(200, 240, 75, 0.18); }
 .missions-today-label { width: fit-content; background: var(--background); color: var(--primary); border-radius: 8px; padding: 5px 9px; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.08em; }
 .missions-today h2 { font: 700 1.6875rem/1.1 var(--font-space-grotesk), sans-serif; }
 .missions-today > p:last-child { font-size: 0.875rem; line-height: 1.5; }

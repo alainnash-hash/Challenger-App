@@ -1,5 +1,43 @@
 # Session history
 
+## 2026-12-03 — Review of Sessions 1–4 (Claude)
+
+- Nash asked for a review of Codex's work and fixes. Sessions 1–4 were already
+  merged into main (PR #5, `b0d9470`). Branch: `claude/review-fixes`, based on that
+  merge. Nothing committed, pushed or deployed; no hosted database or email use.
+- Changed: the Account entry is now the 44px profile button in the Home heading
+  (as in `design/Main.dc.html`) instead of a text row above every page, restoring
+  the mockup's top spacing. Unavailable dashes are exposed to screen readers with
+  `role="img"` and the streak dash is muted rather than a 52px lime bar. The
+  selected Missions tab no longer shows the shadcn dark border, and the lime
+  workout card has the mockup's glow.
+- Changed: all responses now send `frame-ancestors 'none'`, `X-Frame-Options: DENY`
+  and `X-Content-Type-Options: nosniff` (the sign-out form was frameable).
+  `vercel.json` pins functions to `syd1`, which was a dashboard-only setting and
+  had been observed running in `iad1`.
+- Verification: lint, typecheck, 222 unit tests in 21 files, nine Chromium
+  journeys and the production build passed. Home and Missions were inspected at
+  375px and 1440px. Physical iPhone and the hosted Preview were not checked.
+- `next dev` appends a Next.js block to `AGENTS.md`; it was reverted here.
+
+### Needs Nash's decision
+
+- **Database grants (blocks the next data session).** `authenticated` has no
+  SELECT on any table and `service_role` can read only `settings(id, timezone)`,
+  so every member policy, the webhook and admin endpoints would fail with `42501`.
+  Needs a reviewed migration with explicit least-privilege grants.
+- **Rate limiting.** `POST /api/auth/email` relies only on Supabase's project
+  limits. Needs a per-IP limit (package or Vercel firewall rule) before
+  `AUTH_EMAIL_ENABLED` is turned on.
+- **RLS check.** `scripts/check-rls.mjs` passes empty tables, has a hard-coded
+  table list, no signed-in cross-member test, and is not run by CI.
+- Smaller: session cookies are not `HttpOnly`/`Secure`; the service-worker cache
+  name is hand-versioned, so old build files pile up on devices; Node version is
+  not pinned for Vercel (`engines`); `points_ledger` is append-only by convention
+  only; Rewards and Community no longer show an Account link (as in the mockups).
+- Design: the empty Missions page leads with a full lime "MISSION FOR TODAY" card
+  that has no mission in it; Home repeats "will appear" five times.
+
 ## 2026-12-03 — Session 4 Missions layout and empty states
 
 - Nash asked to continue after the Home stage. Scope is in

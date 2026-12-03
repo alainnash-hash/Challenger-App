@@ -33,7 +33,7 @@ export function MissionsDashboard({ data, state = "empty" }: {
         </section>
         <section className="missions-core" aria-labelledby="missions-core-heading">
           <div className="missions-core-top"><p>CORE · KEEPS YOUR STREAK</p>
-            <span aria-label={core ? undefined : "Weekly check-in count unavailable"}>{core ? `${numbers.format(core.completed)} / ${numbers.format(core.target)}` : "—"}</span>
+            <span role={core ? undefined : "img"} aria-label={core ? undefined : "Weekly check-in count unavailable"}>{core ? `${numbers.format(core.completed)} / ${numbers.format(core.target)}` : "—"}</span>
           </div>
           <h2 id="missions-core-heading">{core ? `Check in ${numbers.format(core.target)} times this week` : "Your weekly check-ins"}</h2>
           {core ? <div className="missions-progress" role="progressbar" aria-label="Weekly check-ins"
