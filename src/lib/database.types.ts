@@ -275,6 +275,10 @@ export type Database = {
     }
     Functions: {
       current_member_id: { Args: never; Returns: string }
+      take_rate_limit: {
+        Args: { p_key: string; p_limit: number; p_window_seconds: number }
+        Returns: boolean
+      }
     }
     Enums: {
       checkin_zone: "front_door" | "recovery_room" | "class" | "other"

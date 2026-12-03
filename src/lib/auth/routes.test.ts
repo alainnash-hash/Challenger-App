@@ -1,8 +1,9 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({ createClient: vi.fn(), otp: vi.fn(), exchange: vi.fn(), signOut: vi.fn() }));
+const mocks = vi.hoisted(() => ({ createClient: vi.fn(), otp: vi.fn(), exchange: vi.fn(), signOut: vi.fn(), limit: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createClient: mocks.createClient }));
+vi.mock("@/lib/security/rate-limit", () => ({ takeRateLimit: mocks.limit, clientAddress: () => "203.0.113.7" }));
 import { POST as requestEmail } from "@/app/api/auth/email/route";
 import { GET as callback } from "@/app/auth/callback/route";
 import { POST as signOut } from "@/app/auth/sign-out/route";
@@ -18,6 +19,7 @@ beforeEach(() => {
   vi.stubEnv("AUTH_EMAIL_ENABLED", "true"); vi.stubEnv("AUTH_SITE_URL", origin);
   mocks.createClient.mockResolvedValue({ auth: { signInWithOtp: mocks.otp, exchangeCodeForSession: mocks.exchange, signOut: mocks.signOut } });
   mocks.otp.mockResolvedValue({ error: null });
+  mocks.limit.mockResolvedValue("ok");
 });
 afterEach(() => vi.unstubAllEnvs());
 
@@ -46,6 +48,30 @@ describe("requesting a magic link", () => {
     expect(await response.json()).toEqual({ ok: true });
     expect(mocks.otp).toHaveBeenCalledWith({ email: "member@example.test", options: { shouldCreateUser: true, emailRedirectTo: `${origin}/auth/callback` } });
     expect(response.headers.get("cache-control")).toBe("private, no-store");
+  });
+  it("counts the address and the recipient before requesting any email", async () => {
+    await requestEmail(emailRequest({ email: " MEMBER@EXAMPLE.TEST " }));
+    expect(mocks.limit.mock.calls).toEqual([
+      ["auth-email-address", "203.0.113.7", 20, 900],
+      ["auth-email-recipient", "member@example.test", 3, 900],
+    ]);
+  });
+  it.each([["ok", "limited"], ["limited", "ok"]])("refuses without contacting Auth once a limit is spent (%s/%s)", async (address, recipient) => {
+    mocks.limit.mockResolvedValueOnce(address).mockResolvedValueOnce(recipient);
+    const response = await requestEmail(emailRequest());
+    expect(response.status).toBe(429);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(mocks.createClient).not.toHaveBeenCalled();
+  });
+  it("fails closed when the limiter cannot answer", async () => {
+    mocks.limit.mockResolvedValueOnce("ok").mockResolvedValueOnce("unavailable");
+    expect((await requestEmail(emailRequest())).status).toBe(503);
+    expect(mocks.otp).not.toHaveBeenCalled();
+  });
+  it("does not spend the limit on rejected requests", async () => {
+    await requestEmail(emailRequest({ email: "invalid" }));
+    await requestEmail(emailRequest(undefined, "https://other.example.test"));
+    expect(mocks.limit).not.toHaveBeenCalled();
   });
   it("keeps account existence and provider messages private", async () => {
     mocks.otp.mockResolvedValue({ error: { status: 400, message: "fixture-private-account-details" } });

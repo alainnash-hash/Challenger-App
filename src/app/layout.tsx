@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Inter, Space_Grotesk } from "next/font/google";
+import { connection } from "next/server";
 import { SwRegister } from "@/components/sw-register";
 import "./globals.css";
 
@@ -33,7 +34,9 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
+  // Render per request so each page carries its own script nonce (see src/proxy.ts).
+  await connection();
   return (
     <html
       lang="en-AU"

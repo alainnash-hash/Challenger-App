@@ -25,7 +25,7 @@ beforeEach(() => {
 });
 
 describe("anonymous-access verification", () => {
-  it("uses public credentials, checks all seven tables and bounds every response", async () => {
+  it("uses public credentials, checks every table and bounds every response", async () => {
     const log = vi.fn();
 
     expect(await checkAnonymousAccess(url, publicKey, log)).toBe(true);
@@ -44,10 +44,11 @@ describe("anonymous-access verification", () => {
       "weekly_streaks",
       "membership_rules",
       "admin_audit",
+      "rate_limits",
     ]);
-    expect(mocks.limit).toHaveBeenCalledTimes(7);
+    expect(mocks.limit).toHaveBeenCalledTimes(8);
     expect(mocks.limit).toHaveBeenCalledWith(1);
-    expect(log).toHaveBeenCalledTimes(7);
+    expect(log).toHaveBeenCalledTimes(8);
   });
 
   it.each([401, 403])(
@@ -71,7 +72,7 @@ describe("anonymous-access verification", () => {
     const log = vi.fn();
 
     expect(await checkAnonymousAccess(url, publicKey, log)).toBe(false);
-    expect(mocks.from).toHaveBeenCalledTimes(7);
+    expect(mocks.from).toHaveBeenCalledTimes(8);
     expect(log.mock.calls.flat().join(" ")).not.toContain("fixture-value-not-for-logs");
   });
 
@@ -97,7 +98,7 @@ describe("anonymous-access verification", () => {
     const log = vi.fn();
 
     expect(await checkAnonymousAccess(url, publicKey, log)).toBe(false);
-    expect(mocks.from).toHaveBeenCalledTimes(7);
+    expect(mocks.from).toHaveBeenCalledTimes(8);
     expect(log.mock.calls.flat().join(" ")).not.toContain("fixture-sensitive-network-details");
   });
 });

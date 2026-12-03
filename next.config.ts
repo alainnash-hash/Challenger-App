@@ -4,7 +4,8 @@ const nextConfig: NextConfig = {
   // The health route uses the brief's force-dynamic route configuration.
   cacheComponents: false,
   partialPrefetching: false,
-  // No page may be framed: the account page's sign-out form would be clickjackable.
+  // Fixed headers for every response. Pages also get a per-request policy with a
+  // script nonce from src/proxy.ts, which replaces the Content-Security-Policy here.
   async headers() {
     return [{
       source: "/(.*)",
@@ -12,6 +13,9 @@ const nextConfig: NextConfig = {
         { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
         { key: "X-Frame-Options", value: "DENY" },
         { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+        { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+        { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
       ],
     }];
   },

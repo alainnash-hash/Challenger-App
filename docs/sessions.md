@@ -1,5 +1,61 @@
 # Session history
 
+## 2026-12-03 — Security hardening (Claude)
+
+- Nash asked that security be the priority because the app will hold member
+  emails and fitness data. Branch: `claude/security-hardening`, based on main
+  `6877ec4` (PR #6 merged). No hosted database, email or deployment was touched.
+- **Script policy.** `src/proxy.ts` now runs on every page and auth route and
+  sends a per-request Content Security Policy: scripts run only with that
+  request's nonce (`strict-dynamic`, no `unsafe-inline`/`unsafe-eval` in
+  production), the browser may connect only to this origin, and framing, plugins,
+  `<base>` and cross-origin form posts are refused. The root layout awaits
+  `connection()`, so every page is rendered per request (nonces need this; pages
+  are no longer prerendered). Inline `style` attributes stay allowed because
+  `next/image` and the progress bars use them.
+- **Cookies.** Session and PKCE cookies are now `HttpOnly`, `SameSite=Lax` and
+  `Secure` on HTTPS, so page scripts can never read a session token. The browser
+  Supabase client is therefore always anonymous; member data must be read on the
+  server.
+- **Headers.** All responses also send HSTS, `Cross-Origin-Opener-Policy:
+  same-origin` and a `Permissions-Policy` that turns off camera, microphone,
+  geolocation, payment and USB.
+- **Rate limiting.** `POST /api/auth/email` now counts each request against two
+  shared limits before any email is requested: 20 per 15 minutes per address
+  (a whole gym can share one Wi-Fi address) and 3 per 15 minutes per recipient.
+  Counters live in Postgres through `take_rate_limit()`, stored under a keyed
+  hash, never the address or email itself. If the limiter cannot answer, the
+  request is refused (fail closed). The limits are constants in the route, not
+  `settings` columns; say if you want staff to control them.
+- **Draft migration, NOT applied:** `20261203020931_rate_limits.sql` (table with
+  RLS, no policies and no grants; function callable only by `service_role`).
+  Written without a database to run it on. Until it is applied, sign-in email
+  requests return 503, which is safe while `AUTH_EMAIL_ENABLED` is off, and
+  `npm run check:rls` reports the missing `rate_limits` table as a failure.
+  `src/lib/database.types.ts` was edited by hand for the new function;
+  regenerate it with `npm run db:types` after applying.
+- Verification: lint, typecheck, 242 unit tests in 24 files, 11 Chromium
+  journeys and the production build passed. New journeys assert the policy
+  header, a different nonce per request, that the app's own scripts still run,
+  that injected markup cannot execute, and that the session cookie is
+  `HttpOnly`. The offline-shell journey failed once in the first full run and
+  passed in four later runs and a manual reproduction; treat it as a possible
+  timing flake and rerun if CI shows it.
+- Known effects: Vercel's Preview comment toolbar is blocked by the policy; every
+  page view now runs a server function.
+
+### Needs Nash's decision
+
+- **Apply both draft migrations** (`explicit_table_grants`, then `rate_limits`)
+  to the hosted database after a dry run, then run `npm run check:rls` and
+  `npm run db:types`.
+- **Accounts outside this repo:** turn on two-factor sign-in for GitHub, Vercel,
+  Supabase and Resend, and keep the Supabase secret key only in Vercel.
+- **Still open:** a signed-in member-versus-member database test (needs a test
+  database), service-worker cache versioning, Node version pin for Vercel,
+  and `shouldCreateUser: true` (anyone with an email address can create an
+  Auth user until member linking exists).
+
 ## 2026-12-03 — Review of Sessions 1–4 (Claude)
 
 - Nash asked for a review of Codex's work and fixes. Sessions 1–4 were already

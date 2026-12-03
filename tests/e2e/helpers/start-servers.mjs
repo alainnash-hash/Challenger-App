@@ -47,6 +47,10 @@ const auth = createServer(async (request, response) => {
     if (request.headers.apikey !== "fixture-secret-not-real") return json(response, 403, { code: "42501" });
     return json(response, 200, { timezone: "Australia/Sydney" });
   }
+  if (request.method === "POST" && url.pathname === "/rest/v1/rpc/take_rate_limit") {
+    if (request.headers.apikey !== "fixture-secret-not-real") return json(response, 403, { code: "42501" });
+    return json(response, 200, true);
+  }
   if (request.method === "POST" && url.pathname === "/auth/v1/otp") {
     let text = "";
     for await (const chunk of request) text += chunk;

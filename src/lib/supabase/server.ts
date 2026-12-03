@@ -1,18 +1,22 @@
 import "server-only";
 
 import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import type { Database } from "@/lib/database.types";
 import { getPublicEnv } from "@/lib/env";
+import { sessionCookieOptions } from "./cookies";
 
 export async function createClient() {
   const env = getPublicEnv();
   const cookieStore = await cookies();
+  // The platform sets this header itself; a visitor cannot downgrade someone else's cookies.
+  const https = (await headers()).get("x-forwarded-proto")?.split(",")[0]?.trim() === "https";
 
   return createServerClient<Database>(
     env.NEXT_PUBLIC_SUPABASE_URL,
     env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     {
+      cookieOptions: sessionCookieOptions(https),
       cookies: {
         getAll() {
           return cookieStore.getAll();

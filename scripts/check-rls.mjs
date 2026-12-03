@@ -11,6 +11,7 @@ export const tables = [
   "weekly_streaks",
   "membership_rules",
   "admin_audit",
+  "rate_limits",
 ];
 
 /**
@@ -73,7 +74,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     );
     console.log(passed
-      ? "PASS: all seven tables deny anonymous data access."
+      ? `PASS: all ${tables.length} tables deny anonymous data access.`
       : "FAIL: anonymous access was not proven safe.");
     process.exitCode = passed ? 0 : 1;
   } catch {
