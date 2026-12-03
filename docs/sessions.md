@@ -32,15 +32,35 @@
   signs in with the right one, refreshes and signs out) and the production build
   passed.
 
+### Migrations applied and test send (same day)
+
+- Nash approved applying the two draft migrations and one test send to
+  support@assethealthandperformance.com.au.
+- Hosted database: confirmed the linked project is the app's database, dry run
+  listed exactly `20261203014433_explicit_table_grants` and
+  `20261203020931_rate_limits`, applied both; a second dry run reports the remote
+  database up to date.
+- Checks after applying: `npm run check:rls` passes for all 8 tables (anonymous
+  access refused). The server role can read the settings timezone and count
+  members, can call `take_rate_limit`, and is refused deleting members, changing
+  or deleting points ledger rows, and reading `rate_limits` directly; anonymous
+  callers cannot call the rate limiter or read settings. `/api/health` returns
+  `{ ok: true, db: true }` against the migrated database. Signed-in member access
+  was not tested (no member accounts exist yet).
+- `src/lib/database.types.ts` regenerated from the live schema (it now includes
+  `rate_limits` and `take_rate_limit`); the hand edit matched.
+- Test send: ran this branch's production build locally with a one-off hook
+  secret and called the real hook route signed the way Supabase signs it. The
+  address is a GHL contact; the hook returned 200, meaning GHL accepted the
+  message. An unsigned request was refused with 401. The one-off secret was
+  deleted. Whether the email arrived, and how it looks, is for Nash to confirm.
+
 ### Needs Nash's decision
 
 - Supabase dashboard: add the Send Email hook (Authentication > Hooks) pointing
   at the production `/api/auth/hooks/send-email`, and put its secret in
   `SUPABASE_AUTH_HOOK_SECRET` in Vercel. Claude cannot change hosted settings.
-- One live test send to Nash's own address (it must be a GHL contact), with his
-  go-ahead, to confirm the send call before sign-in is switched on.
-- Still required before sign-in works: the two draft migrations (the rate
-  limiter refuses every request until `rate_limits` exists).
+- Confirm the test email arrived and looks right.
 
 ## 2026-12-03 — Pool intro with the inflatable logo (Claude)
 
