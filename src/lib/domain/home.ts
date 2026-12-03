@@ -20,6 +20,16 @@ export const homeDashboardSchema = z.object({
     recovery_access: z.boolean().default(false),
     included_coaching_per_week: count.default(0),
   }).default({ recovery_access: false, included_coaching_per_week: 0 }),
+  // A running seasonal program; absent when there is none or the member is not in it.
+  season: z.object({
+    label: z.string().trim().min(1).max(30),
+    name: z.string().trim().min(1).max(40),
+    week: z.number().int().positive().safe(),
+    weeks: z.number().int().positive().safe(),
+    sessions: count,
+    target: z.number().int().positive().safe(),
+    reward: z.string().trim().min(1).max(24),
+  }).strict().refine((season) => season.week <= season.weeks).optional(),
   bonusMissions: z.array(missionSchema).refine((missions) =>
     new Set(missions.map((mission) => mission.kind)).size === missions.length,
   ).default([]),

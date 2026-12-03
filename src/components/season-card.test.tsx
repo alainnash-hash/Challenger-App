@@ -1,0 +1,57 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+
+vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("NOT_FOUND"); } }));
+import SamplePage from "@/app/(app)/sample/page";
+import { HomeDashboard } from "./home-dashboard";
+
+afterEach(() => { cleanup(); vi.unstubAllEnvs(); });
+
+const base = {
+  weeklyStreak: 6, points: 1240, core: null,
+  season: { label: "Summer season", name: "Fixture Season", week: 3, weeks: 7, sessions: 5, target: 12, reward: "tee" },
+};
+
+describe("season card", () => {
+  it("shows supplied season progress and what is left to the reward", () => {
+    render(<HomeDashboard data={base} />);
+    expect(screen.getByRole("heading", { name: "Fixture Season" })).toBeTruthy();
+    expect(screen.getByText("Summer season · Week 3 of 7")).toBeTruthy();
+    expect(screen.getByText("5 of 12 sessions")).toBeTruthy();
+    expect(screen.getByText("7 to your tee")).toBeTruthy();
+    const bar = screen.getByRole("progressbar", { name: "Fixture Season sessions" });
+    expect(bar.getAttribute("aria-valuenow")).toBe("5");
+    expect(bar.getAttribute("aria-valuemax")).toBe("12");
+  });
+  it("keeps the real count past the target while the bar stays full", () => {
+    render(<HomeDashboard data={{ ...base, season: { ...base.season, sessions: 14 } }} />);
+    expect(screen.getByText("14 of 12 sessions")).toBeTruthy();
+    expect(screen.getByText("Your tee is earned")).toBeTruthy();
+    expect(screen.getByRole("progressbar", { name: "Fixture Season sessions" }).getAttribute("aria-valuenow")).toBe("12");
+  });
+  it("is absent without a season, and hidden while loading or unlinked", () => {
+    const { rerender } = render(<HomeDashboard data={{ ...base, season: undefined }} />);
+    expect(screen.queryByText(/Week \d+ of/)).toBeNull();
+    rerender(<HomeDashboard state="loading" data={base} />);
+    expect(screen.queryByRole("heading", { name: "Fixture Season" })).toBeNull();
+    rerender(<HomeDashboard />);
+    expect(screen.queryByRole("heading", { name: "Fixture Season" })).toBeNull();
+  });
+  it("discards the whole payload when the season is impossible", () => {
+    render(<HomeDashboard data={{ ...base, season: { ...base.season, week: 8 } }} />);
+    expect(screen.getByRole("alert").textContent).toContain("couldn’t load");
+    expect(screen.queryByText("1,240")).toBeNull();
+  });
+});
+
+describe("design-review sample page", () => {
+  it("is labelled as sample data outside production", () => {
+    render(<SamplePage />);
+    expect(screen.getByRole("note").textContent).toContain("Sample data");
+    expect(screen.getByRole("heading", { name: "Summer Survivor" })).toBeTruthy();
+  });
+  it("does not exist in production", () => {
+    vi.stubEnv("VERCEL_ENV", "production");
+    expect(() => render(<SamplePage />)).toThrow("NOT_FOUND");
+  });
+});

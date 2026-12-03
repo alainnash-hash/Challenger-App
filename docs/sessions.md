@@ -1,5 +1,39 @@
 # Session history
 
+## 2026-12-03 — Season card and more tilt (Claude)
+
+- Nash reviewed the motion on main: the tilt is "clean", and he wants it on the
+  Summer Survivor card and on some other cards. Branch:
+  `claude/season-card-tilt`, based on main `4fab950` (PRs #7 and #8 merged).
+- Built the season card from `design/Main.dc.html` (sand, coral, teal, the sun
+  drawing, week label, sessions bar) as a `TiltCard` with a white sheen. It is
+  driven by a new optional, validated `season` input on Home and renders only
+  when season data is supplied. The public Home still supplies none, so it does
+  not appear there. Its two buttons ("Choose tee", "View season") are left out
+  until those screens exist.
+- Tilt added to the other large cards: Home core mission, Missions workout,
+  monthly challenge and explorer path. Small rows keep press feedback only.
+- New page `/sample`: Home and Missions filled with the mockups' sample numbers,
+  under a "Sample data for design review" notice, so the filled states and their
+  motion can be judged on a Preview. It returns 404 when `VERCEL_ENV` is
+  `production` and reads or writes nothing.
+- No packages, migrations or environment names. No hosted data or email.
+- Verification: lint, typecheck, unit tests, Chromium journeys and the
+  production build passed (counts in the PR). The season card was inspected at
+  375px and 430px, flat and tilted, with no console or policy errors.
+- Nash confirmed two-factor sign-in is on for GitHub, Vercel, Supabase and Resend.
+- Commits no longer carry a Claude co-author line (Nash's standing instruction).
+
+### Needs Nash's decision
+
+- Still not applied: the two draft migrations (`explicit_table_grants`, then
+  `rate_limits`).
+- Sign-in email: Resend domain verification is still in progress. Supabase Auth
+  can use any SMTP provider, so a provider where the domain is already verified
+  is an alternative; this needs the DNS records checked first.
+- Season data: there is no seasons table or ahp-sync contract yet, so the card
+  cannot show real progress until that stage is defined.
+
 ## 2026-12-03 — Motion and polish (Claude)
 
 - Nash asked for a modern, smooth feel with card tilts and "not AI slop", and
