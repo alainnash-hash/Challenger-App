@@ -617,24 +617,41 @@ html[data-intro="seen"] .intro { display: none; }
 .community-reply-bubble { flex: 1; display: grid; gap: 2px; padding: 8px 10px; border-radius: 4px 14px 14px 14px; background: var(--raised); font-size: 0.8125rem; line-height: 1.4; }
 .community-reply-bubble > span:first-child { font-size: 0.75rem; }
 
-/* Lagoon touches in the dark app: the Home greeting sits on a band of water
-   that runs under the status bar and fades into the page; a card's ripples
-   are smaller than the full-screen ones. */
-.home-heading { position: relative; isolation: isolate; margin: calc(-28px - env(safe-area-inset-top)) -20px 4px; padding: calc(28px + env(safe-area-inset-top)) 20px 44px; overflow: clip; }
-.home-water { position: absolute; inset: 0; z-index: -1; -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent); mask-image: linear-gradient(to bottom, #000 45%, transparent); }
-.home-heading h1 { text-shadow: 0 1px 10px rgb(0 40 48 / 0.55); }
-.home-heading .profile-link { border-color: rgb(255 255 255 / 0.24); background: rgb(0 40 48 / 0.35); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
-@media (min-width: 48rem) {
-  .home-heading { border-radius: 0 0 28px 28px; }
-  .home-water { -webkit-mask-image: radial-gradient(ellipse 75% 120% at 50% 0%, #000 50%, transparent); mask-image: radial-gradient(ellipse 75% 120% at 50% 0%, #000 50%, transparent); }
-}
-:is(.season-water, .home-water, .missions-season-water) .underwater-ripple { width: 150px; height: 150px; margin: -75px 0 0 -75px; }
+/* Water inside the dark app is kept for Summer Survivor cards; a card's
+   ripples are smaller than the full-screen ones. */
+:is(.season-water, .missions-season-water) .underwater-ripple { width: 150px; height: 150px; margin: -75px 0 0 -75px; }
 .missions-season { position: relative; isolation: isolate; overflow: hidden; display: grid; gap: 4px; padding: 16px 18px; border-radius: 22px; color: #FFFFFF; background: var(--pool-base); }
 .missions-season > :not(.missions-season-water) { position: relative; }
 .missions-season-water { position: absolute; inset: 0; z-index: -1; }
 .missions-season-water::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(100deg, rgb(0 42 52 / 0.55), rgb(0 42 52 / 0.15)); }
 .missions-season h2 { font: 600 1.375rem/1.1 var(--font-space-grotesk), sans-serif; letter-spacing: -0.01em; }
 .missions-season-count { color: rgb(255 255 255 / 0.88); font-size: 0.8125rem; text-shadow: 0 1px 6px rgb(0 40 48 / 0.5); }
+
+/* Account: the dark app look. Badges not yet earned are shown dim and grey; earned ones will be in colour. */
+.account-page { display: grid; gap: 14px; }
+.account-signed-in { margin-top: -6px; color: var(--muted-foreground); font-size: 0.875rem; }
+.account-email { color: var(--foreground); font-weight: 600; overflow-wrap: anywhere; }
+.account-card { display: grid; gap: 8px; padding: 16px; border-radius: 22px; background: var(--card); border: 1px solid var(--border); }
+.account-card h2 { font: 600 1.0625rem/1.3 var(--font-space-grotesk), sans-serif; }
+.account-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.account-chip { flex-shrink: 0; padding: 4px 10px; border-radius: 999px; border: 1px solid rgb(255 236 200 / 0.35); background: rgb(255 236 200 / 0.08); color: #FFE9C8; font-size: 0.75rem; font-weight: 600; }
+.account-help { color: var(--muted-foreground); font-size: 0.8125rem; line-height: 1.5; }
+.account-retry { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; color: var(--primary); font-weight: 600; }
+.account-badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 14px 8px; margin: 6px 0 0; padding: 0; list-style: none; }
+.account-badges li { display: grid; justify-items: center; align-content: start; gap: 6px; color: var(--muted-foreground); font-size: 0.6875rem; line-height: 1.3; text-align: center; }
+.account-badges img { width: 52px; height: 52px; filter: grayscale(1); opacity: 0.4; }
+.account-sign-out { min-height: 48px; border-radius: 14px; font-weight: 600; }
+.account-back { justify-self: center; }
+
+/* Top bar: logo left, account right, on the same dark as the bottom bar; it
+   stays at the top while the page scrolls. */
+.app-bar { position: sticky; top: 0; z-index: 10; padding-top: env(safe-area-inset-top); background: #15171C; border-bottom: 1px solid var(--border); }
+.app-bar-inner { display: flex; justify-content: space-between; align-items: center; gap: 12px; max-width: 48rem; height: 64px; margin-inline: auto; padding: 0 20px; }
+.app-bar-logo { display: flex; align-items: center; min-height: 44px; }
+.app-bar-logo img { display: block; width: auto; height: 38px; }
+.app-bar-logo:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; border-radius: 6px; }
+.app-bar + .app-content, .app-bar + .intro + .app-content { padding-top: 22px; }
+.account-content { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
