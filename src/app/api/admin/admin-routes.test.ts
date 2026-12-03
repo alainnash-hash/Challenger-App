@@ -93,6 +93,26 @@ describe("admin link", () => {
     expect(response.status).toBe(status);
     expect(await response.json()).toEqual({ error: outcome });
   });
+  it("refuses a requestId reused for a different request (M1)", async () => {
+    mocks.claim.mockResolvedValue("conflict");
+    const response = await link(call("/api/admin/link", body));
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ error: "request_id_conflict" });
+    expect(mocks.link).not.toHaveBeenCalled();
+  });
+  it("never leaves a requestId stuck when something fails after the claim, an audit write included (H1)", async () => {
+    mocks.audit.mockRejectedValueOnce(new Error("audit insert failed"));
+    expect((await link(call("/api/admin/link", body))).status).toBe(503);
+    expect(mocks.finish).toHaveBeenCalledWith(requestId, { retry: true });
+    mocks.finish.mockClear();
+    mocks.link.mockRejectedValueOnce(new Error("timeout"));
+    expect((await link(call("/api/admin/link", body))).status).toBe(503);
+    expect(mocks.finish).toHaveBeenCalledWith(requestId, { retry: true });
+  });
+  it("hashes what was asked so a retry can be checked against the original", async () => {
+    await link(call("/api/admin/link", body));
+    expect(mocks.claim).toHaveBeenCalledWith(requestId, "link", memberId, expect.stringMatching(/^[0-9a-f]{64}$/));
+  });
   it("lets an outage be retried with the same requestId", async () => {
     mocks.link.mockResolvedValue({ outcome: "unavailable" });
     await link(call("/api/admin/link", body));

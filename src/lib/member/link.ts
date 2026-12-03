@@ -28,6 +28,10 @@ export type LinkStore = {
   pointRules(): Promise<PointRules>;
   applyDays(events: { member: string; date: string; kinds: string[]; seq: 0; points: number }[]): Promise<void>;
   markBackfilled(memberId: string): Promise<void>;
+  // Claims the number for this account before the gym is told; "taken" if another account holds it.
+  claimNumber(memberId: string, memberNumber: string): Promise<"claimed" | "taken">;
+  // Gives a claim back after a failed attempt (only while not yet linked).
+  releaseNumber(memberId: string, memberNumber: string): Promise<void>;
 };
 
 // Visits before this are not in ahp-sync (its scans start 27 May 2024).
@@ -50,6 +54,9 @@ export function backfillEvents(memberNumber: string, days: AttendanceDay[], rule
   return days.map((day) => ({ member: memberNumber, date: day.date, kinds: [...day.kinds], seq: 0 as const, points: pointsForDay(day.date, day.kinds, rules) }));
 }
 
+// Member numbers compare trimmed and case-insensitively (L5).
+const sameNumber = (a: string, b: string) => a.trim().toUpperCase() === b.trim().toUpperCase();
+
 export async function linkMembership({ userId, email, store, sync }: {
   userId: string;
   email: string;
@@ -71,15 +78,18 @@ export async function linkMembership({ userId, email, store, sync }: {
 
     const done = await finishLink({ memberId: member.id, memberNumber, firstName: found.member.firstName ?? null,
       who: { kind: "self", email, rewardsAccountId: member.id }, store, sync });
-    return done === "linked" ? "linked" : await fail(done === "not_found" ? "none" : "inactive");
+    if (done === "linked") return "linked";
+    return await fail(done === "taken" ? "several" : done === "not_found" ? "none" : "inactive");
   } catch (error) {
     if (error instanceof AhpSyncUnavailable) return await fail("unavailable");
     throw error;
   }
 }
 
-// The steps shared by self-linking and reception linking: tell ahp-sync, check
-// the membership is current, save it, then load past visits.
+// The steps shared by self-linking and reception linking. The number is
+// claimed for this Rewards account first (one atomic database update), so two
+// accounts racing for it can't both win, and every undo below only ever
+// touches a link this attempt made (review H2).
 async function finishLink({ memberId, memberNumber, firstName, who, store, sync }: {
   memberId: string;
   memberNumber: string;
@@ -87,21 +97,35 @@ async function finishLink({ memberId, memberNumber, firstName, who, store, sync 
   who: LinkContext;
   store: LinkStore;
   sync: AhpSyncClient;
-}): Promise<"linked" | "not_found" | "not_current"> {
-  const linked = await sync.link(memberNumber, true, who);
-  // ahp-sync re-checks a self-link's email; a mismatch is a reception case.
-  if (linked === "email_mismatch") return "not_found";
-  if (linked !== "ok") return linked;
-  const membership = await sync.membership(memberNumber);
-  if (!membership || !membership.current) {
-    await sync.link(memberNumber, false);
-    return "not_current";
+}): Promise<"linked" | "not_found" | "not_current" | "taken"> {
+  if (await store.claimNumber(memberId, memberNumber) === "taken") return "taken";
+  const release = () => store.releaseNumber(memberId, memberNumber).catch(() => undefined);
+  const undoGym = () => sync.link(memberNumber, false).catch(() => undefined);
+
+  let linked: Awaited<ReturnType<AhpSyncClient["link"]>>;
+  try {
+    linked = await sync.link(memberNumber, true, who);
+  } catch (error) {
+    await release();
+    throw error;
+  }
+  if (linked !== "ok") {
+    await release();
+    // ahp-sync re-checks a self-link's email; a mismatch is a reception case.
+    return linked === "email_mismatch" ? "not_found" : linked;
   }
   try {
-    await store.completeLink(memberId, { memberNumber, firstName, membership });
+    const membership = await sync.membership(memberNumber);
+    if (!membership || !membership.current) {
+      await undoGym();
+      await release();
+      return "not_current";
+    }
+    await store.completeLink(memberId, { memberNumber, firstName: firstName ?? membership.firstName ?? null, membership });
   } catch (error) {
-    // Saving failed after ahp-sync linked: undo there so the two stay in step.
-    await sync.link(memberNumber, false).catch(() => undefined);
+    // This attempt made the gym link (we hold the claim), so undoing it is safe.
+    await undoGym();
+    await release();
     throw error;
   }
 
@@ -143,15 +167,19 @@ export async function staffLinkMembership({ memberId, memberNumber, staffName, s
   if (!member) return { outcome: "member_not_found" };
   if (member.clubfitMemberId && member.clubfitMemberId !== memberNumber) return { outcome: "already_linked" };
   if (!member.clubfitMemberId && await store.memberNumberTaken(memberNumber, member.id)) return { outcome: "number_taken" };
-  try {
-    let emailMatches = false;
-    if (member.email) {
+  // A failed email check never blocks reception: it just can't confirm a match (L4).
+  let emailMatches = false;
+  if (member.email) {
+    try {
       const found = await sync.lookup(member.email);
-      emailMatches = found.state === "one" && found.member.memberNumber === memberNumber;
-    }
-    if (member.clubfitMemberId === memberNumber && member.status === "active") return { outcome: "linked", emailMatches };
-    return { outcome: await finishLink({ memberId: member.id, memberNumber, firstName: null,
-      who: { kind: "staff", staffName, rewardsAccountId: member.id }, store, sync }), emailMatches };
+      emailMatches = found.state === "one" && sameNumber(found.member.memberNumber, memberNumber);
+    } catch { emailMatches = false; }
+  }
+  if (member.clubfitMemberId === memberNumber && member.status === "active") return { outcome: "linked", emailMatches };
+  try {
+    const done = await finishLink({ memberId: member.id, memberNumber, firstName: null,
+      who: { kind: "staff", staffName, rewardsAccountId: member.id }, store, sync });
+    return { outcome: done === "taken" ? "number_taken" : done, emailMatches };
   } catch (error) {
     if (error instanceof AhpSyncUnavailable) return { outcome: "unavailable" };
     throw error;
@@ -172,8 +200,10 @@ export async function staffUnlinkMembership({ memberId, requestId, store, sync }
   const member = await store.memberById(memberId);
   if (!member) return { outcome: "member_not_found" };
   if (!member.clubfitMemberId) return { outcome: "unlinked" };
+  // Carry on only if the gym side agreed (or never had the link): review M3.
   try {
-    await sync.link(member.clubfitMemberId, false);
+    const result = await sync.link(member.clubfitMemberId, false);
+    if (result !== "ok" && result !== "not_found") return { outcome: "unavailable" };
   } catch (error) {
     if (error instanceof AhpSyncUnavailable) return { outcome: "unavailable" };
     throw error;

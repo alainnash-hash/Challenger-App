@@ -8,6 +8,8 @@ create table public.admin_requests (
   request_id uuid primary key,
   action text not null check (action in ('link', 'unlink')),
   member_id uuid,
+  -- Hash of what was asked, so a reused id with a different request is refused.
+  body_hash text,
   response jsonb,
   created_at timestamptz not null default now()
 );
@@ -65,6 +67,7 @@ begin
     membership_type = null,
     entitlements = '{}'::jsonb,
     entitlements_updated_at = null,
+    backfilled_at = null,
     link_issue = null,
     link_checked_at = now()
   where id = p_member_id;
@@ -80,6 +83,8 @@ grant execute on function public.unlink_member(uuid, uuid) to service_role;
 -- When a linked member's past visits were last loaded. Null means the load
 -- hasn't succeeded yet, so the app tries again (security review #4).
 alter table public.members add column backfilled_at timestamptz;
+-- Anyone already linked had their past visits loaded when they linked.
+update public.members set backfilled_at = now() where status = 'active' and clubfit_member_id is not null;
 
 -- Security review #3: an event for a member Rewards doesn't know yet was
 -- recorded as handled and then skipped, so it was lost for good. Now the

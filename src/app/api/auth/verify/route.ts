@@ -48,7 +48,7 @@ export async function POST(request: Request) {
     if (error || !data.session) return json({ error: "That code didn’t work. Check it, or request a new one." }, 400);
     // The code proved this inbox: remember it for linking. If this fails the
     // member is still signed in; linking will ask them to sign in again.
-    if (data.user) await recordVerifiedEmail(data.user.id, input.data.email).catch(() => undefined);
+    if (data.user?.email) await recordVerifiedEmail(data.user.id, data.user.email).catch(() => undefined);
     return json({ ok: true });
   } catch {
     return unavailable();

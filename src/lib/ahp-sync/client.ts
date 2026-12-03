@@ -32,6 +32,8 @@ const membershipSchema = z.object({
   memberClass,
   planKind: z.enum(["membership", "trial", "class_pack", "family", "staff"]),
   plan: z.string().max(160),
+  // Optional: lets a reception link (which has no email lookup) keep the name.
+  firstName: z.string().trim().max(80).nullable().optional(),
   recoveryAccess: z.boolean().nullable(),
   classAccess: z.boolean().nullable(),
   includedSessionsPerWeek: z.number().int().nonnegative().max(14).nullable(),
@@ -104,10 +106,12 @@ export function createAhpSyncClient(
         : { linkedBy: { kind: "staff", staffName: who.staffName }, rewardsAccountId: who.rewardsAccountId };
       const { status, body } = await call("/api/rewards/link", { method: "POST", body: { memberNumber, linked, ...extra } });
       if (status === 200) return "ok";
-      // Any 404 means the number can't be linked and any 409 that it isn't
-      // current: both are reception cases, never "try again later".
-      if (status === 404) return "not_found";
-      if (status === 409) return (body as { error?: unknown } | null)?.error === "email_mismatch" ? "email_mismatch" : "not_current";
+      // Only the agreed answers count; anything else (a misrouted URL, say) is
+      // an outage, never a final "not found" (review M5).
+      const code = (body as { error?: unknown } | null)?.error;
+      if (status === 404 && code === "not_found") return "not_found";
+      if (status === 409 && code === "not_current") return "not_current";
+      if (status === 409 && code === "email_mismatch") return "email_mismatch";
       throw new AhpSyncUnavailable(`link failed (${status})`);
     },
     async membership(memberNumber) {

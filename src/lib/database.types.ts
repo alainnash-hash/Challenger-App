@@ -17,6 +17,7 @@ export type Database = {
       admin_requests: {
         Row: {
           action: string
+          body_hash: string | null
           created_at: string
           member_id: string | null
           request_id: string
@@ -25,6 +26,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           action: string
+          body_hash?: string | null
           created_at?: string
           member_id?: string | null
           request_id: string
@@ -32,6 +34,7 @@ export type Database = {
         }
         Update: {
           action?: string
+          body_hash?: string | null
           created_at?: string
           member_id?: string | null
           request_id?: string

@@ -61,6 +61,20 @@ export function supabaseLinkStore(admin = createAdminClient()): LinkStore {
       if (!settings) throw new Error("Settings row missing");
       return { pointsStartDate: settings.points_start_date, checkin: settings.points_checkin, recovery: settings.points_recovery };
     },
+    async claimNumber(memberId, memberNumber) {
+      // One conditional update: the unique index on clubfit_member_id decides a race.
+      const claimed = await admin.from("members").update({ clubfit_member_id: memberNumber })
+        .eq("id", memberId).neq("status", "active").select("id");
+      if (claimed.error) {
+        if ((claimed.error as { code?: string }).code === "23505") return "taken";
+        throw claimed.error;
+      }
+      return (claimed.data ?? []).length > 0 ? "claimed" : "taken";
+    },
+    async releaseNumber(memberId, memberNumber) {
+      check(await admin.from("members").update({ clubfit_member_id: null })
+        .eq("id", memberId).eq("clubfit_member_id", memberNumber).neq("status", "active"));
+    },
     async markBackfilled(memberId) {
       check(await admin.from("members").update({ backfilled_at: new Date().toISOString() }).eq("id", memberId));
     },

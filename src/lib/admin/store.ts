@@ -14,23 +14,34 @@ export function adminStore(admin = createAdminClient()) {
     // first name the member typed themselves (their nickname); nothing else.
     async linkQueue(): Promise<QueueEntry[]> {
       const rows = check(await admin.from("members").select("id, email, nickname, link_issue, link_checked_at, created_at")
-        .neq("status", "active").not("link_issue", "is", null).order("link_checked_at", { ascending: false }).limit(200)) ?? [];
+        // Only cases reception can act on; a gym outage isn't one (L1).
+        .neq("status", "active").in("link_issue", ["none", "several", "inactive"]).order("link_checked_at", { ascending: false }).limit(200)) ?? [];
       return rows.map((row) => ({
         id: row.id, email: row.email, issue: row.link_issue as string, checkedAt: row.link_checked_at, createdAt: row.created_at,
         ...(row.nickname ? { firstName: row.nickname } : {}),
       }));
     },
     // Claims a request id. Returns the stored answer when it was already used,
-    // "pending" when the first try is still running, or null when it's new.
-    async claimRequest(requestId: string, action: "link" | "unlink", memberId: string): Promise<{ response: Json } | "pending" | null> {
-      const inserted = await admin.from("admin_requests").insert({ request_id: requestId, action, member_id: memberId });
+    // "conflict" when the id was used for a different request, "pending" while
+    // another attempt is running, or null when this caller should do the work.
+    // Retrying after an outage, or after an attempt that died (over 2 minutes
+    // with no answer), is a single conditional update, so only one caller wins.
+    async claimRequest(requestId: string, action: "link" | "unlink", memberId: string, bodyHash: string): Promise<{ response: Json } | "pending" | "conflict" | null> {
+      const inserted = await admin.from("admin_requests").insert({ request_id: requestId, action, member_id: memberId, body_hash: bodyHash });
       if (!inserted.error) return null;
       if ((inserted.error as { code?: string }).code !== "23505") throw inserted.error;
-      const existing = check(await admin.from("admin_requests").select("response").eq("request_id", requestId).single());
-      // An earlier try that hit an outage left { retry: true }: run it again.
-      const response = existing?.response as { retry?: boolean } | null | undefined;
-      if (response?.retry) return null;
-      return existing?.response ? { response: existing.response } : "pending";
+      const existing = check(await admin.from("admin_requests").select("action, member_id, body_hash, response, created_at").eq("request_id", requestId).single());
+      if (!existing) return "pending";
+      if (existing.action !== action || existing.member_id !== memberId || existing.body_hash !== bodyHash) return "conflict";
+      const response = existing.response as { retry?: boolean } | null;
+      if (response && !response.retry) return { response: existing.response as Json };
+      const now = new Date();
+      const reclaim = admin.from("admin_requests").update({ response: null, created_at: now.toISOString() }).eq("request_id", requestId);
+      const won = response?.retry
+        ? await reclaim.filter("response->>retry", "eq", "true").select("request_id")
+        : await reclaim.is("response", null).lt("created_at", new Date(now.getTime() - 120_000).toISOString()).select("request_id");
+      if (won.error) throw won.error;
+      return (won.data ?? []).length > 0 ? null : "pending";
     },
     async finishRequest(requestId: string, response: Json) {
       check(await admin.from("admin_requests").update({ response }).eq("request_id", requestId));

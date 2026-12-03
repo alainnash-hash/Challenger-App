@@ -1,5 +1,6 @@
 import "server-only";
 
+import { after } from "next/server";
 import { createAhpSyncClient } from "@/lib/ahp-sync/client";
 import { getServerEnv } from "@/lib/env.server";
 import { takeRateLimit } from "@/lib/security/rate-limit";
@@ -28,7 +29,11 @@ export async function getMemberProgress(now: number): Promise<MemberProgress> {
     }
 
     // Past visits didn't load when they linked: try again (at most every 10 minutes).
-    if (!member.backfilled_at && member.clubfit_member_id) await retryBackfill(member.id, member.clubfit_member_id);
+    // Runs after the page is sent, so Home never waits on it (M4).
+    if (!member.backfilled_at && member.clubfit_member_id) {
+      const { id, clubfit_member_id: number } = member;
+      after(() => retryBackfill(id, number));
+    }
 
     const [settings, days, balance] = await Promise.all([
       client.from("settings").select("timezone, core_checkins_per_week, points_start_date").single(),
