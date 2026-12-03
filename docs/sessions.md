@@ -1,5 +1,43 @@
 # Session history
 
+## 2026-12-03 — Motion and polish (Claude)
+
+- Nash asked for a modern, smooth feel with card tilts and "not AI slop", and
+  shared the proposal canvas as reference. That canvas is the source of the
+  mockups already in `design/` (same artboards, plus one new "Reward mockups"
+  board); it defines the look, not any motion. So colours, type, layout and copy
+  are unchanged and the motion is new. Branch: `claude/motion-polish`, stacked on
+  `claude/security-hardening` so it is tested under the strict script policy.
+- No packages added: CSS plus one small client component.
+- **One signature moment:** the Home streak card (`TiltCard`) leans toward the
+  pointer with a faint lime sheen and springs back. Mouse: on hover. Touch: while
+  a finger is pressed on it; vertical scrolling still works. The Missions core
+  card tilts more gently.
+- **Feedback to actions:** the lime tab pill slides between "This week" and
+  "Challenges" and the new panel follows from that side; buttons, links and
+  mission rows press down and spring back; the chosen bottom-nav icon lands.
+- **Arrival:** the blocks of each page settle in once, top to bottom. No
+  scroll-triggered effects and no per-card hover animations.
+- **Built for data, not visible yet:** the progress ring draws, the Missions bar
+  fills and check-in days land in order. The public pages have no member data,
+  so these only show once real progress exists.
+- `prefers-reduced-motion` turns all of it off, including the tilt.
+- Fixed while testing: both tab panels briefly stacked during a switch because
+  the outgoing panel waited for an animation; it now leaves at once. A blurred
+  translucent bottom bar was tried and dropped (the blur did not render and
+  text showed through), so the bar keeps the mockup's solid colour.
+- Verification: lint, typecheck, 242 unit tests, 11 Chromium journeys and the
+  production build passed. Tilt, the sliding pill and arrival were inspected in a
+  local browser at 375px and 1280px with no console or policy errors. Not checked
+  on a physical iPhone; motion timing is best judged on the phone Preview.
+
+### Needs Nash's decision
+
+- Merge order: `claude/security-hardening` first, then this branch.
+- Whether the amount of motion feels right on a phone (more, less, or tilt on
+  other cards). Animated page-to-page transitions were left out on purpose and
+  can be added if wanted.
+
 ## 2026-12-03 — Security hardening (Claude)
 
 - Nash asked that security be the priority because the app will hold member

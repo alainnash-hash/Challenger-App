@@ -7,12 +7,19 @@ test("Missions tabs support pointer and keyboard navigation without sample data"
   const weekly = page.getByRole("tab", { name: "This week", exact: true });
   const challenges = page.getByRole("tab", { name: "Challenges", exact: true });
   await expect(weekly).toHaveAttribute("aria-selected", "true");
-  await expect(weekly).toHaveCSS("background-color", "rgb(200, 240, 75)");
+  // The lime pill is one element that slides to the selected tab.
+  const pill = page.locator(".missions-tab-indicator");
+  const under = async (tab: typeof weekly) => {
+    const [a, b] = [await pill.boundingBox(), await tab.boundingBox()];
+    return !!a && !!b && Math.abs(a.x - b.x) < 2 && Math.abs(a.width - b.width) < 2;
+  };
+  await expect(pill).toHaveCSS("background-color", "rgb(200, 240, 75)");
+  await expect.poll(() => under(weekly)).toBe(true);
   await expect(page.getByLabel("Weekly check-in count unavailable")).toHaveText("—");
   await expect(page.getByRole("progressbar")).toHaveCount(0);
   await expect(page.getByText("Lower body strength A")).toHaveCount(0);
   await challenges.click();
-  await expect(challenges).toHaveCSS("background-color", "rgb(200, 240, 75)");
+  await expect.poll(() => under(challenges)).toBe(true);
   await expect(page.getByRole("tabpanel", { name: "Challenges" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Monthly challenge" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Your next workout" })).toHaveCount(0);
