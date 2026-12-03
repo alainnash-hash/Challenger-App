@@ -14,6 +14,37 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_audit: {
+        Row: {
+          action: string
+          created_at: string
+          details: NonNullable<Json>
+          id: string
+          staff_name: string
+          target_id: string | null
+          target_type: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: string
+          staff_name: string
+          target_id?: string | null
+          target_type?: string | null
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: string
+          staff_name?: string
+          target_id?: string | null
+          target_type?: string | null
+        }
+        Relationships: []
+      }
       admin_requests: {
         Row: {
           action: string
@@ -74,37 +105,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
-      }
-      admin_audit: {
-        Row: {
-          action: string
-          created_at: string
-          details: NonNullable<Json>
-          id: string
-          staff_name: string
-          target_id: string | null
-          target_type: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          action: string
-          created_at?: string
-          details?: NonNullable<Json>
-          id?: string
-          staff_name: string
-          target_id?: string | null
-          target_type?: string | null
-        }
-        Update: {
-          action?: string
-          created_at?: string
-          details?: NonNullable<Json>
-          id?: string
-          staff_name?: string
-          target_id?: string | null
-          target_type?: string | null
-        }
-        Relationships: []
       }
       members: {
         Row: {
@@ -357,19 +357,19 @@ export type Database = {
     }
     Functions: {
       apply_attendance_days: { Args: { p_events: Json }; Returns: Json }
-      current_member_id: { Args: Record<PropertyKey, never>; Returns: string }
-      my_points_balance: { Args: Record<PropertyKey, never>; Returns: number }
       claim_member_number: {
         Args: { p_member_id: string; p_number: string; p_token: string }
         Returns: Json
       }
-      unlink_member: {
-        Args: { p_member_id: string; p_request_id: string }
-        Returns: Json
-      }
+      current_member_id: { Args: Record<PropertyKey, never>; Returns: string }
+      my_points_balance: { Args: Record<PropertyKey, never>; Returns: number }
       take_rate_limit: {
         Args: { p_key: string; p_limit: number; p_window_seconds: number }
         Returns: boolean
+      }
+      unlink_member: {
+        Args: { p_member_id: string; p_request_id: string }
+        Returns: Json
       }
     }
     Enums: {
