@@ -68,6 +68,8 @@ begin
     entitlements = '{}'::jsonb,
     entitlements_updated_at = null,
     backfilled_at = null,
+    claim_token = null,
+    claimed_at = null,
     link_issue = null,
     link_checked_at = now()
   where id = p_member_id;
@@ -168,3 +170,60 @@ $$;
 
 revoke all on function public.apply_attendance_days(jsonb) from public, anon, authenticated;
 grant execute on function public.apply_attendance_days(jsonb) to service_role;
+
+-- Claiming a member number for one linking attempt (review N1-N3). Every
+-- attempt carries its own token; release, completion and any undo at the gym
+-- only act while that token still holds the claim, so two attempts on the same
+-- member can never undo each other's work. A pending claim older than five
+-- minutes is treated as abandoned and can be taken over (N2).
+alter table public.members add column claim_token uuid;
+alter table public.members add column claimed_at timestamptz;
+
+create or replace function public.claim_member_number(p_member_id uuid, p_number text, p_token uuid)
+returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_me record;
+  v_holder record;
+begin
+  if p_member_id is null or p_number is null or p_token is null then
+    raise exception 'invalid claim arguments';
+  end if;
+
+  select id, status, clubfit_member_id, claim_token, claimed_at into v_me
+    from public.members where id = p_member_id for update;
+  if not found then
+    return jsonb_build_object('result', 'member_not_found');
+  end if;
+  -- Already linked (or became linked meanwhile): nothing to claim (N3).
+  if v_me.status = 'active' then
+    return jsonb_build_object('result', 'not_claimable');
+  end if;
+  -- Another attempt on this member is still running.
+  if v_me.claim_token is not null and v_me.claimed_at > now() - interval '5 minutes' then
+    return jsonb_build_object('result', 'in_progress');
+  end if;
+
+  select id, status, claimed_at into v_holder
+    from public.members where clubfit_member_id = p_number and id <> p_member_id for update;
+  if found then
+    if v_holder.status = 'active' or v_holder.claimed_at > now() - interval '5 minutes' then
+      return jsonb_build_object('result', 'taken', 'holder', v_holder.id);
+    end if;
+    -- An abandoned pending claim: free the number.
+    update public.members set clubfit_member_id = null, claim_token = null, claimed_at = null
+      where id = v_holder.id and status <> 'active';
+  end if;
+
+  update public.members
+    set clubfit_member_id = p_number, claim_token = p_token, claimed_at = now()
+    where id = p_member_id;
+  return jsonb_build_object('result', 'claimed');
+exception when unique_violation then
+  return jsonb_build_object('result', 'taken');
+end
+$$;
+
+revoke all on function public.claim_member_number(uuid, text, uuid) from public, anon, authenticated;
+grant execute on function public.claim_member_number(uuid, text, uuid) to service_role;

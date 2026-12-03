@@ -3,7 +3,7 @@ import "server-only";
 import type { PointRules } from "@/lib/domain/attendance";
 import type { Json } from "@/lib/database.types";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { entitlementsFrom, type LinkStore, type MemberRow } from "./link";
+import { ClaimLost, entitlementsFrom, type LinkStore, type MemberRow } from "./link";
 
 // The database side of linking, with the server key. Every query is scoped to
 // one member row; the member never chooses which row is written.
@@ -42,9 +42,9 @@ export function supabaseLinkStore(admin = createAdminClient()): LinkStore {
       check(await admin.from("members").update({ link_issue: issue, link_checked_at: new Date().toISOString() })
         .eq("id", memberId).neq("status", "active"));
     },
-    async completeLink(memberId, { memberNumber, firstName, membership }) {
+    async completeLink(memberId, token, { memberNumber, firstName, membership }) {
       const now = new Date().toISOString();
-      check(await admin.from("members").update({
+      const done = check(await admin.from("members").update({
         clubfit_member_id: memberNumber,
         // Reception linking has no name from ahp-sync: keep the one we have.
         ...(firstName ? { first_name: firstName } : {}),
@@ -54,26 +54,36 @@ export function supabaseLinkStore(admin = createAdminClient()): LinkStore {
         entitlements_updated_at: now,
         link_issue: null,
         link_checked_at: now,
-      }).eq("id", memberId));
+        claim_token: null,
+        claimed_at: null,
+      }).eq("id", memberId).eq("claim_token", token).select("id"));
+      if ((done ?? []).length === 0) throw new ClaimLost("This linking attempt no longer holds the claim.");
     },
     async pointRules(): Promise<PointRules> {
       const settings = check(await admin.from("settings").select("points_checkin, points_recovery, points_start_date").single());
       if (!settings) throw new Error("Settings row missing");
       return { pointsStartDate: settings.points_start_date, checkin: settings.points_checkin, recovery: settings.points_recovery };
     },
-    async claimNumber(memberId, memberNumber) {
-      // One conditional update: the unique index on clubfit_member_id decides a race.
-      const claimed = await admin.from("members").update({ clubfit_member_id: memberNumber })
-        .eq("id", memberId).neq("status", "active").select("id");
-      if (claimed.error) {
-        if ((claimed.error as { code?: string }).code === "23505") return "taken";
-        throw claimed.error;
+    async claimNumber(memberId, memberNumber, token) {
+      const result = check(await admin.rpc("claim_member_number", { p_member_id: memberId, p_number: memberNumber, p_token: token }));
+      const parsed = result as { result?: string; holder?: string } | null;
+      switch (parsed?.result) {
+        case "claimed": return { result: "claimed" };
+        case "taken": return { result: "taken", ...(parsed.holder ? { holder: parsed.holder } : {}) };
+        case "in_progress": return { result: "in_progress" };
+        case "not_claimable": return { result: "not_claimable" };
+        case "member_not_found": return { result: "member_not_found" };
+        default: throw new Error("Unexpected claim result");
       }
-      return (claimed.data ?? []).length > 0 ? "claimed" : "taken";
     },
-    async releaseNumber(memberId, memberNumber) {
-      check(await admin.from("members").update({ clubfit_member_id: null })
-        .eq("id", memberId).eq("clubfit_member_id", memberNumber).neq("status", "active"));
+    async releaseNumber(memberId, token) {
+      const released = check(await admin.from("members").update({ clubfit_member_id: null, claim_token: null, claimed_at: null })
+        .eq("id", memberId).eq("claim_token", token).neq("status", "active").select("id"));
+      return (released ?? []).length > 0;
+    },
+    async holdsClaim(memberId, token) {
+      const row = check(await admin.from("members").select("id").eq("id", memberId).eq("claim_token", token).neq("status", "active").maybeSingle());
+      return Boolean(row);
     },
     async markBackfilled(memberId) {
       check(await admin.from("members").update({ backfilled_at: new Date().toISOString() }).eq("id", memberId));

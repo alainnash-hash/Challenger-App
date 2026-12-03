@@ -86,7 +86,7 @@ describe("admin link", () => {
     expect((await link(call("/api/admin/link", body))).status).toBe(409);
   });
   it.each([
-    ["member_not_found", 404], ["not_found", 404], ["already_linked", 409], ["number_taken", 409], ["not_current", 409], ["unavailable", 503],
+    ["member_not_found", 404], ["not_found", 404], ["already_linked", 409], ["number_taken", 409], ["not_current", 409], ["unavailable", 503], ["in_progress", 409], ["member_changed", 409],
   ] as const)("maps %s to %i with the agreed error name", async (outcome, status) => {
     mocks.link.mockResolvedValue({ outcome });
     const response = await link(call("/api/admin/link", body));
@@ -112,6 +112,10 @@ describe("admin link", () => {
   it("hashes what was asked so a retry can be checked against the original", async () => {
     await link(call("/api/admin/link", body));
     expect(mocks.claim).toHaveBeenCalledWith(requestId, "link", memberId, expect.stringMatching(/^[0-9a-f]{64}$/));
+  });
+  it("names the account holding a taken number", async () => {
+    mocks.link.mockResolvedValue({ outcome: "number_taken", holderMemberId: "m-2" });
+    expect(await (await link(call("/api/admin/link", body))).json()).toEqual({ error: "number_taken", holderMemberId: "m-2" });
   });
   it("lets an outage be retried with the same requestId", async () => {
     mocks.link.mockResolvedValue({ outcome: "unavailable" });

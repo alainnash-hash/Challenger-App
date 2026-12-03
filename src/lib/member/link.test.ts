@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { AhpSyncUnavailable, type AhpSyncClient, type Membership } from "@/lib/ahp-sync/client";
-import { linkMembership, staffLinkMembership, staffUnlinkMembership, type LinkStore } from "./link";
+import { ClaimLost, linkMembership, staffLinkMembership, staffUnlinkMembership, type LinkStore } from "./link";
 
 // Fakes only: synthetic member numbers and emails, no network or database.
 const membership: Membership = { memberNumber: "ASSE0001", status: "Active", current: true, memberClass: "customer", planKind: "membership",
@@ -22,8 +22,9 @@ beforeEach(() => {
     pointRules: vi.fn().mockResolvedValue({ pointsStartDate: "2026-12-10", checkin: 10, recovery: 15 }),
     applyDays: vi.fn().mockResolvedValue(undefined),
     markBackfilled: vi.fn().mockResolvedValue(undefined),
-    claimNumber: vi.fn().mockResolvedValue("claimed"),
-    releaseNumber: vi.fn().mockResolvedValue(undefined),
+    claimNumber: vi.fn().mockResolvedValue({ result: "claimed" }),
+    releaseNumber: vi.fn().mockResolvedValue(true),
+    holdsClaim: vi.fn().mockResolvedValue(true),
   };
   sync = {
     lookup: vi.fn().mockResolvedValue({ state: "one", member: { memberNumber: "ASSE0001", firstName: "Sam", status: "Active", memberClass: "customer" } }),
@@ -38,7 +39,7 @@ describe("linking a membership", () => {
     expect(await run()).toBe("linked");
     // ahp-sync re-checks the sign-in email for a self-link.
     expect(sync.link).toHaveBeenCalledWith("ASSE0001", true, { kind: "self", email: "sam@example.test", rewardsAccountId: "m-1" });
-    expect(store.completeLink).toHaveBeenCalledWith("m-1", { memberNumber: "ASSE0001", firstName: "Sam", membership });
+    expect(store.completeLink).toHaveBeenCalledWith("m-1", expect.any(String), { memberNumber: "ASSE0001", firstName: "Sam", membership });
     // Past visits count for streaks; points only from the start date.
     expect(store.applyDays).toHaveBeenCalledWith([
       { member: "ASSE0001", date: "2026-12-01", kinds: ["gym"], seq: 0, points: 0 },
@@ -94,10 +95,10 @@ describe("linking a membership", () => {
     store.completeLink.mockRejectedValue(new Error("database down"));
     await expect(run()).rejects.toThrow("database down");
     expect(sync.link).toHaveBeenLastCalledWith("ASSE0001", false);
-    expect(store.releaseNumber).toHaveBeenCalledWith("m-1", "ASSE0001");
+    expect(store.releaseNumber).toHaveBeenCalledWith("m-1", expect.any(String));
   });
   it("claims the number before telling the gym, and never undoes a link another account won (H2)", async () => {
-    store.claimNumber.mockResolvedValue("taken");
+    store.claimNumber.mockResolvedValue({ result: "taken" });
     expect(await run()).toBe("several");
     expect(sync.link).not.toHaveBeenCalled();
     expect(store.releaseNumber).not.toHaveBeenCalled();
@@ -105,7 +106,7 @@ describe("linking a membership", () => {
   it("gives the claim back when the gym refuses", async () => {
     sync.link.mockResolvedValue("not_current");
     expect(await run()).toBe("inactive");
-    expect(store.releaseNumber).toHaveBeenCalledWith("m-1", "ASSE0001");
+    expect(store.releaseNumber).toHaveBeenCalledWith("m-1", expect.any(String));
     expect(sync.link).toHaveBeenCalledTimes(1);
   });
   it("does nothing twice for a member already linked, and nothing at all before ahp-sync is set up", async () => {
@@ -124,7 +125,7 @@ describe("reception linking", () => {
     sync.lookup.mockResolvedValue({ state: "one", member: { memberNumber: "1126", firstName: null, status: "Active", memberClass: "staff" } });
     expect(await staffLink("1126")).toEqual({ outcome: "linked", emailMatches: true });
     expect(sync.link).toHaveBeenCalledWith("1126", true, { kind: "staff", staffName: "Reception One", rewardsAccountId: "m-1" });
-    expect(store.completeLink).toHaveBeenCalledWith("m-1", expect.objectContaining({ memberNumber: "1126" }));
+    expect(store.completeLink).toHaveBeenCalledWith("m-1", expect.any(String), expect.objectContaining({ memberNumber: "1126" }));
   });
   it("still links when the email points elsewhere, but flags it", async () => {
     sync.lookup.mockResolvedValue({ state: "none" });
@@ -168,14 +169,52 @@ describe("reception linking edge cases", () => {
     expect((await staffLink("ASSE0001")).emailMatches).toBe(true);
   });
   it("reports a number another account claimed first", async () => {
-    store.claimNumber.mockResolvedValue("taken");
+    store.claimNumber.mockResolvedValue({ result: "taken" });
     expect((await staffLink()).outcome).toBe("number_taken");
     expect(sync.link).not.toHaveBeenCalled();
   });
   it("keeps the name from ahp-sync's membership answer when reception links (L3)", async () => {
     sync.membership.mockResolvedValue({ ...membership, firstName: "Sam" });
     await staffLink();
-    expect(store.completeLink).toHaveBeenCalledWith("m-1", expect.objectContaining({ firstName: "Sam" }));
+    expect(store.completeLink).toHaveBeenCalledWith("m-1", expect.any(String), expect.objectContaining({ firstName: "Sam" }));
+  });
+});
+
+describe("one claim per attempt (review N1-N3)", () => {
+  const staffLink = () =>
+    staffLinkMembership({ memberId: "m-1", memberNumber: "1126", staffName: "Reception One", store: store as unknown as LinkStore, sync: sync as unknown as AhpSyncClient });
+  it("uses a fresh token for each attempt, and completes with the same one", async () => {
+    await run();
+    const token = store.claimNumber.mock.calls[0]![2];
+    expect(token).toMatch(/^[0-9a-f-]{36}$/);
+    expect(store.completeLink.mock.calls[0]![1]).toBe(token);
+  });
+  it("tells a member to try again while another attempt on them is running", async () => {
+    store.claimNumber.mockResolvedValue({ result: "in_progress" });
+    expect(await run()).toBe("unavailable");
+    expect(sync.link).not.toHaveBeenCalled();
+    expect(store.recordIssue).not.toHaveBeenCalled();
+    expect((await staffLink()).outcome).toBe("in_progress");
+  });
+  it("reports a member who became linked meanwhile as changed, not as a taken number", async () => {
+    store.claimNumber.mockResolvedValue({ result: "not_claimable" });
+    expect((await staffLink()).outcome).toBe("member_changed");
+  });
+  it("tells reception which account holds the number", async () => {
+    store.claimNumber.mockResolvedValue({ result: "taken", holder: "m-2" });
+    expect(await staffLink()).toMatchObject({ outcome: "number_taken", holderMemberId: "m-2" });
+  });
+  it("never undoes the gym link once the claim was taken over", async () => {
+    store.completeLink.mockRejectedValue(new ClaimLost("lost"));
+    await expect(run()).rejects.toBeInstanceOf(ClaimLost);
+    expect(sync.link).toHaveBeenCalledTimes(1);
+    expect(sync.link).toHaveBeenCalledWith("ASSE0001", true, expect.anything());
+  });
+  it("undoes the gym link only while this attempt still holds the claim", async () => {
+    sync.membership.mockResolvedValue({ ...membership, current: false });
+    store.holdsClaim.mockResolvedValue(false);
+    expect(await run()).toBe("inactive");
+    expect(sync.link).toHaveBeenCalledTimes(1);
   });
 });
 

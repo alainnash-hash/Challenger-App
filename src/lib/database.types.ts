@@ -110,6 +110,8 @@ export type Database = {
         Row: {
           auth_user_id: string | null
           backfilled_at: string | null
+          claim_token: string | null
+          claimed_at: string | null
           clubfit_member_id: string | null
           created_at: string
           email: string
@@ -130,6 +132,8 @@ export type Database = {
         Insert: {
           auth_user_id?: string | null
           backfilled_at?: string | null
+          claim_token?: string | null
+          claimed_at?: string | null
           clubfit_member_id?: string | null
           created_at?: string
           email: string
@@ -149,6 +153,8 @@ export type Database = {
         Update: {
           auth_user_id?: string | null
           backfilled_at?: string | null
+          claim_token?: string | null
+          claimed_at?: string | null
           clubfit_member_id?: string | null
           created_at?: string
           email?: string
@@ -353,6 +359,10 @@ export type Database = {
       apply_attendance_days: { Args: { p_events: Json }; Returns: Json }
       current_member_id: { Args: Record<PropertyKey, never>; Returns: string }
       my_points_balance: { Args: Record<PropertyKey, never>; Returns: number }
+      claim_member_number: {
+        Args: { p_member_id: string; p_number: string; p_token: string }
+        Returns: Json
+      }
       unlink_member: {
         Args: { p_member_id: string; p_request_id: string }
         Returns: Json

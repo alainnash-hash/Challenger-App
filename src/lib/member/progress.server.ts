@@ -32,7 +32,7 @@ export async function getMemberProgress(now: number): Promise<MemberProgress> {
     // Runs after the page is sent, so Home never waits on it (M4).
     if (!member.backfilled_at && member.clubfit_member_id) {
       const { id, clubfit_member_id: number } = member;
-      after(() => retryBackfill(id, number));
+      try { after(() => retryBackfill(id, number)); } catch { /* never let this affect Home (N4) */ }
     }
 
     const [settings, days, balance] = await Promise.all([

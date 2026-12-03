@@ -14,6 +14,7 @@ export const maxDuration = 60;
 
 const statusOf: Record<StaffLinkOutcome, number> = {
   linked: 200, member_not_found: 404, not_found: 404, already_linked: 409, number_taken: 409, not_current: 409, unavailable: 503,
+  in_progress: 409, member_changed: 409,
 };
 
 // Reception links a member by member number after checking who they are.
@@ -40,8 +41,9 @@ export async function POST(request: Request) {
       return reply(stored.body, stored.status);
     }
 
-    const { outcome, emailMatches } = await staffLinkMembership({ memberId, memberNumber, staffName: actor.name, store: supabaseLinkStore(), sync });
-    const body = outcome === "linked" ? { state: "linked", memberNumber, email_matches: emailMatches ?? false } : { error: outcome };
+    const { outcome, emailMatches, holderMemberId } = await staffLinkMembership({ memberId, memberNumber, staffName: actor.name, store: supabaseLinkStore(), sync });
+    const body = outcome === "linked" ? { state: "linked", memberNumber, email_matches: emailMatches ?? false }
+      : outcome === "number_taken" && holderMemberId ? { error: outcome, holderMemberId } : { error: outcome };
     const status = statusOf[outcome];
     await admin.audit(actor, "member.link", memberId, { requestId, memberNumber, outcome, emailMatches: emailMatches ?? null });
     // An outage isn't a final answer: the same requestId may try again.
