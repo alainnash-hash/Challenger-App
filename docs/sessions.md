@@ -20,23 +20,44 @@
   375px and 1440px. Physical iPhone and the hosted Preview were not checked.
 - `next dev` appends a Next.js block to `AGENTS.md`; it was reverted here.
 
-### Needs Nash's decision
+### Follow-up after Nash said to start on the open items
 
-- **Database grants (blocks the next data session).** `authenticated` has no
-  SELECT on any table and `service_role` can read only `settings(id, timezone)`,
-  so every member policy, the webhook and admin endpoints would fail with `42501`.
-  Needs a reviewed migration with explicit least-privilege grants.
+- **Draft migration, NOT applied:** `20261203014433_explicit_table_grants.sql`.
+  `authenticated` had no SELECT on any table and `service_role` only
+  `settings(id, timezone)`, so every member policy, the webhook and admin
+  endpoints would fail with `42501`. The draft revokes everything from the three
+  API roles, closes future tables by default, then grants members SELECT on the
+  five tables that have a member read policy (plus the existing three-column
+  update) and the server SELECT/INSERT/UPDATE only where needed. No role gets
+  DELETE; `points_ledger` gets no UPDATE, so append-only is enforced by grants.
+  It was written without a database to run it on (no Docker here): dry-run it,
+  then apply with Nash's approval, then rerun `npm run check:rls`.
+- `src/lib/supabase/migrations.test.ts` reads the migration files and fails if a
+  table lacks RLS, is missing from the anonymous check's list, has a member read
+  policy without a SELECT grant, or any role is granted DELETE or a ledger UPDATE.
+  Confirmed it fails without the new migration. It checks the files, not the
+  hosted database. Added `npm run check:rls`.
+- Design: with no coach-set workout the Missions workout area is now a quiet
+  card rather than a full lime one, and the unused lime styles were removed
+  (rebuild from `design/Missions.dc.html` when workouts exist). Home drops two of
+  its five "will appear" lines while unlinked.
+- Verification after these: lint, typecheck, 226 unit tests in 22 files, nine
+  Chromium journeys and the production build passed.
+
+### Still needs Nash's decision
+
+- **Apply the grants migration** to the hosted database (blocks the next data
+  session). Review the server grants: they are inferred from the project rules,
+  not from built endpoints.
 - **Rate limiting.** `POST /api/auth/email` relies only on Supabase's project
-  limits. Needs a per-IP limit (package or Vercel firewall rule) before
-  `AUTH_EMAIL_ENABLED` is turned on.
-- **RLS check.** `scripts/check-rls.mjs` passes empty tables, has a hard-coded
-  table list, no signed-in cross-member test, and is not run by CI.
+  limits. Choose a per-IP limiter (a new package, a Postgres-backed counter, or a
+  Vercel firewall rule) before `AUTH_EMAIL_ENABLED` is turned on.
+- **Signed-in cross-member RLS test.** Needs a local or test database with two
+  seeded members; none is available yet.
 - Smaller: session cookies are not `HttpOnly`/`Secure`; the service-worker cache
   name is hand-versioned, so old build files pile up on devices; Node version is
-  not pinned for Vercel (`engines`); `points_ledger` is append-only by convention
-  only; Rewards and Community no longer show an Account link (as in the mockups).
-- Design: the empty Missions page leads with a full lime "MISSION FOR TODAY" card
-  that has no mission in it; Home repeats "will appear" five times.
+  not pinned for Vercel (`engines`); Rewards and Community no longer show an
+  Account link (as in the mockups).
 
 ## 2026-12-03 — Session 4 Missions layout and empty states
 

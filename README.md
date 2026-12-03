@@ -130,8 +130,9 @@ are made by this Home stage.
 
 ## Missions layout
 
-Missions follows `design/Missions.dc.html` for the weekly/challenges tabs, lime
-workout area, core progress card and bonus/challenge sections. Both tabs work with
+Missions follows `design/Missions.dc.html` for the weekly/challenges tabs,
+workout area (a quiet card until a coach-set workout exists; the mockup's lime
+card is for a real one), core progress card and bonus/challenge sections. Both tabs work with
 pointer and keyboard navigation. The public route supplies no member data: core
 progress is unavailable and workouts/challenges show honest empty states.
 
@@ -173,7 +174,7 @@ committing; the brief's shell-redirection command may leave that file empty.
 Run the anonymous-access check separately:
 
 ```text
-node --env-file=.env.local scripts/check-rls.mjs
+npm run check:rls
 ```
 
 It uses only public configuration and no signed-in session. All seven tables must

@@ -320,10 +320,6 @@ a:focus-visible {
 .missions-panel { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .missions-panel[hidden] { display: none; }
 .missions-panel:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; }
-.missions-today { display: grid; gap: 14px; background: var(--primary); color: var(--background); border-radius: 24px; padding: 18px; box-shadow: 0 0 0 1px var(--primary), 0 10px 30px rgba(200, 240, 75, 0.18); }
-.missions-today-label { width: fit-content; background: var(--background); color: var(--primary); border-radius: 8px; padding: 5px 9px; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.08em; }
-.missions-today h2 { font: 700 1.6875rem/1.1 var(--font-space-grotesk), sans-serif; }
-.missions-today > p:last-child { font-size: 0.875rem; line-height: 1.5; }
 .missions-core { display: grid; gap: 10px; background: var(--card); border: 1px solid var(--primary); border-radius: 18px; padding: 14px 16px; }
 .missions-core-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .missions-core-top p { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; color: var(--primary); }

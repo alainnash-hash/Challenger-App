@@ -56,7 +56,7 @@ export function HomeDashboard({ data, state = "empty" }: {
           <ol className="home-history" aria-label="Recent weekly streak history">
             {progress.history.map((status, index) => <li key={index} data-status={status} aria-label={`Week ${index + 1}: ${historyLabels[status]}`} />)}
           </ol>
-        ) : <p className="home-muted">Your weekly streak history will appear here.</p>}
+        ) : progress && <p className="home-muted">Your weekly streak history will appear here.</p>}
         <div className="home-streak-note"><Target size={20} aria-hidden="true" /><p>Keep checking in to build your weekly streak.</p></div>
       </section>
 
@@ -77,7 +77,6 @@ export function HomeDashboard({ data, state = "empty" }: {
               <span aria-hidden="true">{day.slice(0, 1)}</span>
             </li>)}
           </ul>
-          {!core && <p className="home-muted">Your attendance will appear after your membership is linked.</p>}
         </div>
       </section>
 
