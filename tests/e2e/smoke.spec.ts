@@ -29,7 +29,9 @@ test("production service worker provides a styled offline shell", async ({ page,
   await expect(page.getByRole("heading", { name: "Missions", exact: true })).toBeVisible();
 
   const paths = await page.evaluate(async () => {
-    const cache = await caches.open("ahp-rewards-shell-v2");
+    const name = (await caches.keys()).find((key) => key.startsWith("ahp-rewards-shell-"));
+    if (!name) throw new Error("No offline shell cache found");
+    const cache = await caches.open(name);
     return (await cache.keys()).map((request) => new URL(request.url).pathname);
   });
   expect(paths).not.toContain("/missions");

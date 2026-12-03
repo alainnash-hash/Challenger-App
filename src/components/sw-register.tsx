@@ -8,7 +8,7 @@ export function SwRegister() {
       return;
     }
     // Offline support must not prevent the online app from working if registration fails.
-    navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+    navigator.serviceWorker.register(`/sw.js?v=${encodeURIComponent(process.env.NEXT_PUBLIC_BUILD_ID ?? "local")}`).catch(() => undefined);
   }, []);
 
   return null;
