@@ -3,7 +3,10 @@ import { defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: "./tests/e2e",
   workers: 1,
-  use: { baseURL: "http://127.0.0.1:3100" },
+  use: {
+    baseURL: "http://127.0.0.1:3100",
+    storageState: { cookies: [], origins: [{ origin: "http://127.0.0.1:3100", localStorage: [{ name: "ahp-intro", value: new Date().toDateString() }] }] },
+  },
   projects: [{
     name: "chromium",
     use: { browserName: "chromium", viewport: { width: 375, height: 812 } },
