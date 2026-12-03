@@ -10,7 +10,8 @@
   family and staff included; physio and coaching named, shown to the member only;
   PT and coaching are one kind; all attended days count; past visits count for
   streaks, points "from december" (`settings.points_start_date` = 2026-12-01);
-  Silver includes 0 sessions a week.
+  Silver includes the Recovery Room but 0 included coaching sessions a week
+  (Nash, 4 Dec: "no free coaching for silver").
 - Built: `POST /api/webhooks/ahp-sync` (signature, rate limit, 256 KB, ≤500
   events, points per day, one database call); `POST /api/account/link` with the
   Account page's "Link my membership" and a message for each reception case;
