@@ -263,6 +263,8 @@ a:focus-visible {
 .auth-copy { margin-top: 12px; }
 .auth-help { font-size: 0.875rem; }
 .auth-error { color: var(--coral); line-height: 1.6; margin-block: 12px; }
+.auth-code-input { font: 600 1.5rem/1 var(--font-space-grotesk), sans-serif; letter-spacing: 0.35em; text-align: center; }
+.auth-actions { display: grid; gap: 8px; }
 
 .home-dashboard { display: flex; flex-direction: column; gap: 16px; }
 .home-dashboard h1, .home-dashboard h2, .home-mission-copy { overflow-wrap: anywhere; }

@@ -66,7 +66,7 @@ by `npm run start` to test offline support on localhost.
 Unit tests use synthetic configuration and mocked API calls. All browser tests
 now use a loopback-only fake Supabase provider, including its settings fixture.
 The actual SDK exercises PKCE cookies, callback, verification, refresh and sign-out;
-this does not verify Resend SMTP or hosted Auth settings. The test harness rejects
+this does not verify GHL delivery or hosted Auth settings. The test harness rejects
 builds containing hosted Supabase URLs and supplies synthetic configuration before
 building because Next inlines public variables into server bundles too.
 
@@ -75,34 +75,45 @@ real configuration: the test build contains the local fixture URL. Tests never
 require real credentials or import gym members. A live read-only health check and
 the separate anonymous RLS checker remain owner verification steps.
 
-## Email sign-in setup (owner action)
+## Sign-in setup (owner action)
 
-Keep `AUTH_EMAIL_ENABLED` empty/false until Resend SMTP is ready. The form shows
-an unavailable state and the server rejects email requests before creating a
-Supabase client. There is no fake sign-in or production test bypass.
+Members sign in with a 6-digit code sent by email. Supabase Auth creates the code
+and hands it to this app's send-email hook (`/api/auth/hooks/send-email`), which
+delivers it through GoHighLevel from the gym's existing sending domain. No SMTP
+or Resend account is used (decided 2026-12-03). Only people who are already GHL
+contacts with that email address receive a code; others get nothing, no contact
+is created, and the sign-in page answers the same way for both.
 
-Before enabling delivery in a chosen environment:
+Keep `AUTH_EMAIL_ENABLED` empty/false until the steps below are done. The form
+shows an unavailable state and the server refuses requests before contacting
+Supabase. There is no fake sign-in or production test bypass.
 
-1. Configure Resend SMTP in Supabase Auth using the approved gym subdomain sender.
-   No SMTP settings or email templates are changed by this branch.
-2. Set Supabase Auth's Site URL and exact redirect allowlist entries for the real
-   production/preview origins and `/auth/callback`. Keep magic-link email templates
-   using the default confirmation URL for this PKCE flow.
-3. Set `AUTH_SITE_URL` to that environment's exact origin (HTTPS, no path/query),
-   then explicitly set `AUTH_EMAIL_ENABLED` to true and create a new deployment.
-   A branch Preview must use its own configured origin; POSTs from other origins
-   are rejected. HTTP is accepted only for localhost/loopback development.
-4. With the owner's authorized test address, request a link and open it in the
-   same browser that requested it. Test expiry/reuse, refresh and sign-out before
-   considering production email ready. Cross-browser/iPhone PWA cookie behavior
-   needs a real device check; synthetic browser tests do not establish it.
+1. In GHL, create a Private Integration token with the scopes
+   `contacts.readonly` and `conversations/message.write`. Put it in
+   `GHL_API_KEY`, and the sub-account's location ID in `GHL_LOCATION_ID`
+   (`.env.local` and Vercel; never in the repo).
+2. In Supabase, open Authentication > Hooks, add a **Send Email** hook of type
+   HTTPS pointing to `https://<production domain>/api/auth/hooks/send-email`,
+   generate its secret, and put that secret (it starts with `v1,whsec_`) in
+   `SUPABASE_AUTH_HOOK_SECRET`. Keep the Email provider enabled. While the hook
+   is on, Supabase does not use SMTP. Set the email OTP expiry as short as is
+   practical (10 minutes suggested) if the project exposes that setting.
+3. Apply the rate-limit migration (`20261203020931_rate_limits.sql`); without it
+   both sign-in endpoints refuse every request.
+4. Set `AUTH_SITE_URL` to the environment's exact origin (HTTPS, no path/query),
+   then set `AUTH_EMAIL_ENABLED` to true and redeploy. Requests from other
+   origins are rejected; HTTP is accepted only for local development.
+5. With the owner's own address (which must be a GHL contact), request a code,
+   enter it, then test a wrong code, an expired code, sign-out and a second
+   device. iPhone home-screen app behaviour needs a real device check.
 
-The email endpoint validates a bounded JSON body, checks Origin and forwards to
-Supabase Auth's persistent project/email rate limits. It maps rate-limit and
-availability failures to safe messages and avoids revealing account existence.
-The callback uses fixed relative destinations so proxy-normalized hosts cannot
-change the cookie origin. Auth responses are private/no-store. Callback responses
-suppress referrers; other auth pages keep same-origin POST Origin headers intact.
+Limits: requesting a code is capped at 3 per email and 20 per network per 15
+minutes; checking a code at 5 per email and 30 per network per 15 minutes, which
+stops anyone guessing a 6-digit code. Supabase Auth applies its own limits too.
+The hook accepts only requests signed with the hook secret (Standard Webhooks,
+5-minute window), never logs the address or code, and reports delivery failures
+to Supabase so the member sees "unavailable" rather than waiting. GHL's API
+documents email but not SMS, so codes go by email only for now.
 
 `/account` verifies the user through `getUser()` on the server; cookie contents or
 `getSession()` alone never grant access. Auth sign-in is not gym membership: the

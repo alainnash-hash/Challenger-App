@@ -4,6 +4,11 @@ export const signInEmailSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email().max(254)),
 }).strict();
 
+export const signInCodeSchema = z.object({
+  email: z.string().trim().toLowerCase().pipe(z.email().max(254)),
+  code: z.string().regex(/^\d{6}$/),
+}).strict();
+
 export const callbackCodeSchema = z.string().min(1).max(2048);
 
 export const authSiteSchema = z.string().trim().pipe(z.url()).refine((value) => {

@@ -1,32 +1,46 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { signInEmailSchema } from "@/lib/domain/auth";
+import { signInCodeSchema, signInEmailSchema } from "@/lib/domain/auth";
 
+// Two steps: email address, then the 6-digit code that arrives by email. The
+// code is typed into this page, so sign-in finishes in the app the member is
+// using, not in whichever browser their email app opens.
 export function SignInForm({ enabled }: { enabled: boolean }) {
+  const router = useRouter();
   const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
+  const [sentTo, setSentTo] = useState("");
   const [pending, setPending] = useState(false);
-  const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!enabled || pending) return;
-    const input = signInEmailSchema.safeParse({ email });
+  async function post(path: string, body: unknown) {
+    return fetch(path, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      credentials: "same-origin", body: JSON.stringify(body),
+    });
+  }
+
+  async function requestCode(address: string) {
+    const input = signInEmailSchema.safeParse({ email: address });
     if (!input.success) { setError("Enter a valid email address."); return; }
     setPending(true);
     setError("");
+    setNotice("");
     try {
-      const response = await fetch("/api/auth/email", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        credentials: "same-origin", body: JSON.stringify(input.data),
-      });
-      if (response.ok) { setEmail(""); setSent(true); }
-      else if (response.status === 429) setError("Please wait before requesting another sign-in link.");
-      else setError("Email sign-in is unavailable. Please try again later.");
+      const response = await post("/api/auth/email", input.data);
+      if (response.ok) {
+        if (sentTo) setNotice("A new code is on its way.");
+        setSentTo(input.data.email);
+        setEmail("");
+        setCode("");
+      } else if (response.status === 429) setError("Please wait before requesting another code.");
+      else setError("Sign-in is unavailable. Please try again later.");
     } catch {
       setError("We couldn’t connect. Check your connection and try again.");
     } finally {
@@ -34,28 +48,67 @@ export function SignInForm({ enabled }: { enabled: boolean }) {
     }
   }
 
-  if (sent) return (
-    <section className="auth-card" aria-labelledby="check-email-heading">
+  async function submitEmail(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!enabled || pending) return;
+    await requestCode(email);
+  }
+
+  async function submitCode(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) return;
+    const input = signInCodeSchema.safeParse({ email: sentTo, code: code.replace(/\s/g, "") });
+    if (!input.success) { setError("Enter the 6-digit code from your email."); return; }
+    setPending(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await post("/api/auth/verify", input.data);
+      // The session cookies are already set, so the account page renders signed in.
+      if (response.ok) { router.replace("/account"); return; }
+      const reason = response.status === 400 ? "That code didn’t work. Check it, or request a new one."
+        : response.status === 429 ? "Too many tries. Request a new code in 15 minutes."
+        : "Sign-in is unavailable. Please try again later.";
+      setError(reason);
+    } catch {
+      setError("We couldn’t connect. Check your connection and try again.");
+    }
+    setPending(false);
+  }
+
+  if (sentTo) return (
+    <form className="auth-card" onSubmit={submitCode} aria-busy={pending} aria-labelledby="enter-code-heading">
       <div role="status" aria-live="polite">
-        <h2 id="check-email-heading" className="auth-subheading">Check your email</h2>
-        <p className="auth-copy">If this address can receive a sign-in link, it’s on its way.</p>
-        <p className="auth-copy">Open the link in this browser to finish signing in.</p>
+        <h2 id="enter-code-heading" className="auth-subheading">Enter your code</h2>
+        <p className="auth-copy">If this address is registered with the gym, a 6-digit code is on its way to it.</p>
+        {notice && <p className="auth-copy">{notice}</p>}
       </div>
-      <Button type="button" variant="outline" className="auth-button" onClick={() => { setSent(false); setError(""); }}>Use another email</Button>
-    </section>
+      <Label htmlFor="sign-in-code">6-digit code</Label>
+      <Input id="sign-in-code" name="code" type="text" inputMode="numeric" autoComplete="one-time-code"
+        pattern="[0-9 ]*" maxLength={7} required value={code} onChange={(event) => setCode(event.target.value)}
+        aria-invalid={Boolean(error)} aria-describedby={error ? "sign-in-code-error" : undefined}
+        className="auth-input auth-code-input" disabled={pending} autoFocus />
+      {error && <p id="sign-in-code-error" role="alert" className="auth-error">{error}</p>}
+      <Button type="submit" className="auth-button" disabled={pending}>{pending ? "Checking…" : "Sign in"}</Button>
+      <div className="auth-actions">
+        <Button type="button" variant="outline" className="auth-button" disabled={pending} onClick={() => requestCode(sentTo)}>Send a new code</Button>
+        <Button type="button" variant="ghost" className="auth-button" disabled={pending}
+          onClick={() => { setSentTo(""); setCode(""); setError(""); setNotice(""); }}>Use another email</Button>
+      </div>
+    </form>
   );
 
   return (
-    <form className="auth-card" onSubmit={submit} aria-busy={pending}>
+    <form className="auth-card" onSubmit={submitEmail} aria-busy={pending}>
       <Label htmlFor="sign-in-email">Email address</Label>
       <Input id="sign-in-email" name="email" type="email" inputMode="email" autoComplete="email"
         required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)}
         aria-invalid={Boolean(error)} aria-describedby={error ? "sign-in-help sign-in-error" : "sign-in-help"}
         className="auth-input" disabled={!enabled || pending} />
-      <p id="sign-in-help" className="auth-help">We’ll email you a sign-in link. No password needed.</p>
-      {!enabled && <p role="status" className="auth-copy">Email sign-in isn’t available yet. Please try again later.</p>}
+      <p id="sign-in-help" className="auth-help">Use the email address the gym has for you. We’ll email you a 6-digit code. No password needed.</p>
+      {!enabled && <p role="status" className="auth-copy">Sign-in isn’t available yet. Please try again later.</p>}
       {error && <p id="sign-in-error" role="alert" className="auth-error">{error}</p>}
-      <Button type="submit" className="auth-button" disabled={!enabled || pending}>{pending ? "Sending…" : "Email me a sign-in link"}</Button>
+      <Button type="submit" className="auth-button" disabled={!enabled || pending}>{pending ? "Sending…" : "Email me a code"}</Button>
     </form>
   );
 }
