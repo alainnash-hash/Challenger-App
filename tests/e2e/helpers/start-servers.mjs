@@ -30,6 +30,7 @@ const issued = Math.floor(Date.now() / 1000);
 const payload = `${encode({ alg: "HS256", typ: "JWT" })}.${encode({ sub: user.id, aud: "authenticated", role: "authenticated", email: user.email, iat: issued, exp: issued + 3600 })}`;
 const token = `${payload}.${createHmac("sha256", "fixture-signing-key-not-a-real-secret").update(payload).digest("base64url")}`;
 let challenge;
+let codeIssued = false;
 let consumed = true;
 let revoked = false;
 let refreshes = 0;
@@ -60,7 +61,20 @@ const auth = createServer(async (request, response) => {
     }
     challenge = body.code_challenge;
     consumed = false;
+    codeIssued = true;
     return json(response, 200, {});
+  }
+  // Email code check. The fixture's code is 123456, valid once per request.
+  if (request.method === "POST" && url.pathname === "/auth/v1/verify") {
+    let text = "";
+    for await (const chunk of request) text += chunk;
+    const body = JSON.parse(text);
+    if (!codeIssued || body.type !== "email" || body.email !== user.email || body.token !== "123456") {
+      return json(response, 403, { code: 403, error_code: "otp_expired", msg: "Fixture code is invalid or has expired." });
+    }
+    codeIssued = false;
+    revoked = false;
+    return json(response, 200, { access_token: token, refresh_token: "fixture-refresh-token", expires_in: 3600, token_type: "bearer", user });
   }
   if (request.method === "POST" && url.pathname === "/auth/v1/token" && url.searchParams.get("grant_type") === "pkce") {
     let text = "";

@@ -10,10 +10,11 @@ admin API endpoints for it.
 ## Stack (do not change without asking)
 - Next.js (App Router, TypeScript strict, `src/`), Tailwind CSS, shadcn/ui, Zod
 - Installable PWA: web manifest, icons, service worker (offline shell only). Mobile-first; also works on desktop
-- Supabase: Postgres, Auth (email magic link only), Storage, RLS. Region Sydney (ap-southeast-2)
+- Supabase: Postgres, Auth (6-digit email code only), Storage, RLS. Region Sydney (ap-southeast-2)
 - Schema changes only through Supabase CLI migrations in `supabase/migrations/`. Never edit the schema in the dashboard
 - Hosting: Vercel, functions region `syd1`. Scheduled jobs use Vercel Cron
-- Email: Resend SMTP for Supabase Auth, from a subdomain of assethealthandperformance.com.au
+- Sign-in codes: Supabase Auth email OTP, delivered through GoHighLevel by the Supabase Send Email hook
+  (Nash's decision, 2026-12-03; replaces Resend SMTP). Only existing GHL contacts receive a code
 - Tests: Vitest for all pure domain logic; Playwright for one happy-path journey per feature
 
 ## Data boundaries (critical)

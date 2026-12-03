@@ -1,21 +1,23 @@
 import { expect, test } from "@playwright/test";
 
 // This app instance uses a loopback-only fake Auth provider, never real email.
-test("PKCE request, session refresh and sign-out through the real SDK", async ({ page, context, request }) => {
+test("email code sign-in, session refresh and sign-out through the real SDK", async ({ page, context, request }) => {
   await page.goto("/join");
   await page.getByLabel("Email address").fill("member@example.test");
-  await page.getByRole("button", { name: "Email me a sign-in link" }).click();
-  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  await page.getByRole("button", { name: "Email me a code" }).click();
+  await expect(page.getByRole("heading", { name: "Enter your code" })).toBeVisible();
 
-  const verifierCookies = await context.cookies();
-  expect(verifierCookies.some((cookie) => cookie.name.includes("code-verifier"))).toBe(true);
-  const callbackResponse = page.waitForResponse((response) => response.url().includes("/auth/callback?code="));
-  const callback = await page.goto("/auth/callback?code=fixture-pkce-code");
-  expect((await callbackResponse).headers()["referrer-policy"]).toBe("no-referrer");
+  // A wrong code is refused and the member can try again.
+  await page.getByLabel("6-digit code").fill("000000");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "didn’t work" })).toBeVisible();
+  const checked = page.waitForResponse((response) => response.url().endsWith("/api/auth/verify"));
+  await page.getByLabel("6-digit code").fill("123456");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  expect((await checked).headers()["cache-control"]).toContain("no-store");
   await expect(page).toHaveURL("/account");
   await expect(page.getByRole("heading", { name: "You’re signed in" })).toBeVisible();
   await expect(page.getByText(/Gym membership linking is coming next/)).toBeVisible();
-  expect(callback?.headers()["cache-control"]).toContain("no-store");
   await page.reload();
   await expect(page.getByRole("heading", { name: "You’re signed in" })).toBeVisible();
 

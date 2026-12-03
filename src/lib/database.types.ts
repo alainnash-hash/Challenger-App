@@ -18,16 +18,17 @@ export type Database = {
         Row: {
           action: string
           created_at: string
-          details: Json
+          details: NonNullable<Json>
           id: string
           staff_name: string
           target_id: string | null
           target_type: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: string
           staff_name: string
           target_id?: string | null
@@ -36,7 +37,7 @@ export type Database = {
         Update: {
           action?: string
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: string
           staff_name?: string
           target_id?: string | null
@@ -54,6 +55,7 @@ export type Database = {
           occurred_at: string
           zone: Database["public"]["Enums"]["checkin_zone"]
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           event_id: string
@@ -88,7 +90,7 @@ export type Database = {
           clubfit_member_id: string | null
           created_at: string
           email: string
-          entitlements: Json
+          entitlements: NonNullable<Json>
           entitlements_updated_at: string | null
           first_name: string | null
           id: string
@@ -99,12 +101,13 @@ export type Database = {
           status: Database["public"]["Enums"]["member_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           auth_user_id?: string | null
           clubfit_member_id?: string | null
           created_at?: string
           email: string
-          entitlements?: Json
+          entitlements?: NonNullable<Json>
           entitlements_updated_at?: string | null
           first_name?: string | null
           id?: string
@@ -120,7 +123,7 @@ export type Database = {
           clubfit_member_id?: string | null
           created_at?: string
           email?: string
-          entitlements?: Json
+          entitlements?: NonNullable<Json>
           entitlements_updated_at?: string | null
           first_name?: string | null
           id?: string
@@ -142,6 +145,7 @@ export type Database = {
           show_recovery_missions: boolean
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           coaching_offer?: string
           membership_type: string
@@ -170,6 +174,7 @@ export type Database = {
           source_id: string
           source_type: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -198,6 +203,25 @@ export type Database = {
           },
         ]
       }
+      rate_limits: {
+        Row: {
+          count: number
+          key: string
+          window_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          count?: number
+          key: string
+          window_start: string
+        }
+        Update: {
+          count?: number
+          key?: string
+          window_start?: string
+        }
+        Relationships: []
+      }
       settings: {
         Row: {
           core_checkins_per_week: number
@@ -211,6 +235,7 @@ export type Database = {
           timezone: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           core_checkins_per_week?: number
           gym_name?: string
@@ -245,6 +270,7 @@ export type Database = {
           updated_at: string
           week_start: string
         }
+        ComputedFields: never
         Insert: {
           core_met?: boolean
           holiday_protected?: boolean
@@ -274,7 +300,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      current_member_id: { Args: never; Returns: string }
+      current_member_id: { Args: Record<PropertyKey, never>; Returns: string }
       take_rate_limit: {
         Args: { p_key: string; p_limit: number; p_window_seconds: number }
         Returns: boolean
