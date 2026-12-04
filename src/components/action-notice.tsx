@@ -6,6 +6,7 @@ const messages: Record<string, { text: string; tone: "good" | "info" }> = {
   workout_done: { text: "Workout done. Nice work!", tone: "good" },
   claimed: { text: "Thanks for sharing: +10 points", tone: "good" },
   posted: { text: "Posted to Community", tone: "good" },
+  replied: { text: "Comment posted", tone: "good" },
   logged: { text: "Away workout logged. It counts as a session.", tone: "good" },
   on: { text: "Holiday mode is on for this week", tone: "good" },
   off: { text: "Holiday mode is off", tone: "info" },

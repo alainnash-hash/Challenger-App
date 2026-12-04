@@ -20,7 +20,8 @@ export function RewardsDashboard({ data, state = "empty" }: { data?: unknown; st
   return (
     <div className="rewards-dashboard" aria-busy={state === "loading"}>
       <header className="rewards-heading">
-        <h1>Rewards</h1>
+        {/* The nav bar already says where you are (Nash, 4 Dec): the title is for screen readers only. */}
+        <h1 className="sr-only">Rewards</h1>
         <p className="rewards-balance" aria-label={rewards ? `${numbers.format(rewards.points)} points` : "Points unavailable"}>
           <span aria-hidden="true" className="rewards-balance-dot" />
           <span aria-hidden="true">{rewards ? `${numbers.format(rewards.points)} pts` : "— pts"}</span>

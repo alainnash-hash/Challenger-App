@@ -66,6 +66,7 @@ export function SignInForm({ enabled }: { enabled: boolean }) {
       // The session cookies are already set, so the account page renders signed in.
       // A full page load, so nothing a previous member left in the app's page
       // cache can show after signing in on a shared phone (Jimmy, 4 Dec).
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load is the point here
       if (response.ok) { window.location.assign("/account"); return; }
       const reason = response.status === 400 ? "That code didn’t work. Check it, or request a new one."
         : response.status === 429 ? "Too many tries. Request a new code in 15 minutes."

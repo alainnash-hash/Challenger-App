@@ -97,7 +97,7 @@ describe("Community", () => {
     expect(screen.getByRole("textbox", { name: "Share something with the gym" }).getAttribute("maxlength")).toBe("500");
     const fives = screen.getAllByRole("button", { name: /High-five|Remove your high-five/ });
     expect(fives[0]!.getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getAllByRole("button", { name: "Delete" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Delete your post" })).toHaveLength(1);
     expect(screen.getByText("Week mission · Your summer training song")).toBeTruthy();
   });
   it("tags the post box with this week's mission", () => {

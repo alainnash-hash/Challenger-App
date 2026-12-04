@@ -52,6 +52,7 @@ export const adminUnlinkSchema = z.object({
 const write = { actor: actorSchema, requestId: z.uuid() };
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 export const adminHideSchema = z.object({ postId: z.uuid(), reason: z.string().trim().min(1).max(200), ...write }).strict();
+export const adminHideReplySchema = z.object({ replyId: z.uuid(), reason: z.string().trim().min(1).max(200), ...write }).strict();
 export const adminMissionSchema = z.object({
   weekStart: day,
   title: z.string().trim().min(1).max(80),

@@ -59,6 +59,13 @@ describe("member actions", () => {
     expect(mocks.rpc).toHaveBeenCalledWith("complete_workout", { p_workout: mission });
     expect(response.headers.get("location")).toBe("/missions?survivor=workout_done");
   });
+  it("posts a comment (up to 300 characters) and says so", async () => {
+    mocks.rpc.mockResolvedValue({ data: { result: "replied", id: "r1" }, error: null });
+    const response = await runMemberAction(post({ post: mission, body: " Me too! " }), "community", "reply");
+    expect(mocks.rpc).toHaveBeenCalledWith("community_reply", { p_post: mission, p_body: "Me too!" });
+    expect(response.headers.get("location")).toBe("/community?survivor=replied");
+    expect((await runMemberAction(post({ post: mission, body: "x".repeat(301) }), "community", "reply")).headers.get("location")).toBe("/community?survivor=invalid");
+  });
   it("only knows the listed actions", async () => {
     expect((await runMemberAction(post({}), "survivor", "toString")).status).toBe(404);
     expect((await runMemberAction(post({}), "community", "drop")).status).toBe(404);

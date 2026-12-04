@@ -35,7 +35,8 @@ export function MissionsDashboard({ data, state = "empty" }: {
 
   return (
     <div className="missions-dashboard" aria-busy={state === "loading"}>
-      <header className="missions-heading"><h1>Missions</h1><p>Resets Monday</p></header>
+      {/* The nav bar already says where you are (Nash, 4 Dec): the title is for screen readers only. */}
+      <h1 className="sr-only">Missions</h1>
       {!progress && <div className="missions-access">
         {unavailable ? <p role="alert">We couldn’t load your missions. Please try again.</p>
           : state === "loading" ? <p role="status">Loading your missions…</p>

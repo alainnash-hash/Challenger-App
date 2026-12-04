@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   env: vi.fn(), limit: vi.fn(), claim: vi.fn(), finish: vi.fn(), audit: vi.fn(),
-  postForHide: vi.fn(), hidePost: vi.fn(), missions: vi.fn(), saveMission: vi.fn(), archiveMission: vi.fn(),
+  postForHide: vi.fn(), hidePost: vi.fn(), replyForHide: vi.fn(), hideReply: vi.fn(), missions: vi.fn(), saveMission: vi.fn(), archiveMission: vi.fn(),
   createWorkout: vi.fn(), workouts: vi.fn(), archiveWorkout: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
@@ -11,11 +11,12 @@ vi.mock("@/lib/security/rate-limit", () => ({ clientAddress: () => "203.0.113.7"
 vi.mock("@/lib/admin/store", () => ({
   adminStore: () => ({
     claimRequest: mocks.claim, finishRequest: mocks.finish, audit: mocks.audit, gymTimeZone: async () => "Australia/Melbourne",
-    postForHide: mocks.postForHide, hidePost: mocks.hidePost, missions: mocks.missions, saveMission: mocks.saveMission,
+    postForHide: mocks.postForHide, hidePost: mocks.hidePost, replyForHide: mocks.replyForHide, hideReply: mocks.hideReply, missions: mocks.missions, saveMission: mocks.saveMission,
     archiveMission: mocks.archiveMission, createWorkout: mocks.createWorkout, workouts: mocks.workouts, archiveWorkout: mocks.archiveWorkout,
   }),
 }));
 import { POST as hide } from "./community/hide/route";
+import { POST as hideReply } from "./community/hide-reply/route";
 import { GET as listMissions, POST as createMission } from "./missions/route";
 import { PATCH as editMission } from "./missions/[id]/route";
 import { POST as archiveMission } from "./missions/[id]/archive/route";
@@ -76,6 +77,26 @@ describe("hide a Community post", () => {
     mocks.postForHide.mockRejectedValue(new Error("down"));
     expect((await hide(call("/api/admin/community/hide", body))).status).toBe(503);
     expect(mocks.finish).toHaveBeenCalledWith(requestId, { retry: true });
+  });
+});
+
+describe("hide a Community comment", () => {
+  const body = { replyId: id, reason: "Rude", actor, requestId };
+  it("hides it and audits the reason against its author", async () => {
+    mocks.replyForHide.mockResolvedValue({ memberId: "m-author", hidden: false });
+    mocks.hideReply.mockResolvedValue("hidden");
+    const response = await hideReply(call("/api/admin/community/hide-reply", body));
+    expect([response.status, await response.json()]).toEqual([200, { state: "hidden" }]);
+    expect(mocks.audit).toHaveBeenCalledWith(actor, "community.hide_reply", "m-author", { requestId, replyId: id, reason: "Rude" });
+    expect(mocks.claim).toHaveBeenCalledWith(requestId, "hide_reply", null, expect.any(String));
+  });
+  it("404 for no such comment, 409 when already hidden, 400 without a reason", async () => {
+    mocks.replyForHide.mockResolvedValueOnce(null);
+    expect((await hideReply(call("/api/admin/community/hide-reply", body))).status).toBe(404);
+    mocks.replyForHide.mockResolvedValueOnce({ memberId: "m-author", hidden: true });
+    expect((await hideReply(call("/api/admin/community/hide-reply", body))).status).toBe(409);
+    expect((await hideReply(call("/api/admin/community/hide-reply", { ...body, reason: " " }))).status).toBe(400);
+    expect(mocks.hideReply).not.toHaveBeenCalled();
   });
 });
 
