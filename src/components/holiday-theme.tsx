@@ -33,10 +33,12 @@ export function HolidayThemeSync({ until }: { until: string | null }) {
 
 export const reducedMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// Light that grows out of the card (going on) or shrinks back into it (going
-// back to the gym). Phones lagged when the whole page was redrawn (Nash, 4 Dec:
-// "the flip lags"), so this is one small soft glow, scaled up on the GPU, under
-// the card and over everything else; the look changes while it covers the page.
+// The new look grows out of the card: light going on holiday, the usual dark
+// going back to the gym. Phones lagged when the whole page was redrawn (Nash,
+// 4 Dec: "the flip lags"), so this is one small soft glow, scaled up on the
+// GPU. It stays under the card, the top bar and the tabs (Nash: "it covers
+// everything including the nav bar"); the page's look changes while the glow
+// covers it, then the glow fades, and the bars ease into their new colours.
 const GLOW = 200;
 export function revealHolidayTheme(from: HTMLElement | null, until: string | null) {
   if (!from || reducedMotion() || typeof from.animate !== "function") {
@@ -50,6 +52,7 @@ export function revealHolidayTheme(from: HTMLElement | null, until: string | nul
   const scale = (2.6 * Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))) / GLOW;
   const glow = document.createElement("div");
   glow.className = "holiday-glow";
+  glow.dataset.to = until ? "light" : "dark";
   glow.setAttribute("aria-hidden", "true");
   glow.style.left = `${x - GLOW / 2}px`;
   glow.style.top = `${y - GLOW / 2}px`;
@@ -58,17 +61,10 @@ export function revealHolidayTheme(from: HTMLElement | null, until: string | nul
   const done = () => { glow.remove(); delete from.dataset.lifted; };
   const small = "scale(0.05)", large = `scale(${scale})`;
 
-  if (until) {
-    glow.animate([{ transform: small }, { transform: large }], { duration: 620, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" })
-      .finished.then(() => {
-        applyHolidayTheme(until);
-        return glow.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: "ease-out", fill: "forwards" }).finished;
-      }).catch(() => applyHolidayTheme(until)).finally(done);
-  } else {
-    // Covers the light page with the same light, turns the page dark underneath, then shrinks into the card.
-    glow.style.transform = large;
-    applyHolidayTheme(null);
-    glow.animate([{ transform: large }, { transform: small }], { duration: 560, easing: "cubic-bezier(0.64, 0, 0.78, 0)", fill: "forwards" })
-      .finished.catch(() => {}).finally(done);
-  }
+  // Both ways the same: grow, change the look underneath, fade.
+  glow.animate([{ transform: small }, { transform: large }], { duration: 620, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" })
+    .finished.then(() => {
+      applyHolidayTheme(until);
+      return glow.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, easing: "ease-out", fill: "forwards" }).finished;
+    }).catch(() => applyHolidayTheme(until)).finally(done);
 }

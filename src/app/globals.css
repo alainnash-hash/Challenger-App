@@ -903,11 +903,15 @@ html[data-holiday] .tilt-card { --sheen-color: rgb(255 255 255 / 0.5); }
 html[data-holiday] .app-shell :focus-visible { outline-color: var(--foreground); }
 html[data-holiday] .season-card :focus-visible, html[data-holiday] .holiday-pass :focus-visible { outline-color: #FFFFFF; }
 
-/* The light growing out of the card: one small soft glow, scaled on the GPU
-   (holiday-theme.tsx), over the page but under the card while it runs. */
-.holiday-glow { position: fixed; z-index: 30; width: 200px; height: 200px; border-radius: 50%; pointer-events: none; will-change: transform;
+/* The new look growing out of the card: one small soft glow, scaled on the GPU
+   (holiday-theme.tsx). Over the page, but under the card, the top bar and the
+   tabs (z-index 10), so the bars never get covered (Nash, 4 Dec). */
+.holiday-glow { position: fixed; z-index: 5; width: 200px; height: 200px; border-radius: 50%; pointer-events: none; will-change: transform, opacity;
   background: radial-gradient(circle, #EEF4F6 0 52%, rgb(238 244 246 / 0.85) 62%, rgb(238 244 246 / 0) 70%); transform: scale(0.05); }
-.holiday-card[data-lifted] { position: relative; z-index: 31; }
+.holiday-glow[data-to="dark"] { background: radial-gradient(circle, #0E0F12 0 52%, rgb(14 15 18 / 0.85) 62%, rgb(14 15 18 / 0) 70%); }
+.holiday-card[data-lifted] { position: relative; z-index: 6; }
+/* The bars ease into the new look instead of snapping. */
+.app-bar, .bottom-nav, .bottom-nav-link { transition: background-color 450ms ease, border-color 450ms ease, color 450ms ease, box-shadow 450ms ease; }
 
 /* Share last week as a story image. */
 .recap-share { display: grid; gap: 8px; }
