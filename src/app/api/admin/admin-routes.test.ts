@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   env: vi.fn(), limit: vi.fn(), sync: vi.fn(), link: vi.fn(), unlink: vi.fn(),
-  queue: vi.fn(), claim: vi.fn(), finish: vi.fn(), audit: vi.fn(),
+  queue: vi.fn(), claim: vi.fn(), finish: vi.fn(), audit: vi.fn(), linked: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/env.server", () => ({ getServerEnv: mocks.env }));
@@ -11,9 +11,10 @@ vi.mock("@/lib/ahp-sync/client", () => ({ createAhpSyncClient: mocks.sync }));
 vi.mock("@/lib/member/store", () => ({ supabaseLinkStore: () => ({}) }));
 vi.mock("@/lib/member/link", () => ({ staffLinkMembership: mocks.link, staffUnlinkMembership: mocks.unlink }));
 vi.mock("@/lib/admin/store", () => ({
-  adminStore: () => ({ linkQueue: mocks.queue, claimRequest: mocks.claim, finishRequest: mocks.finish, audit: mocks.audit }),
+  adminStore: () => ({ linkQueue: mocks.queue, claimRequest: mocks.claim, finishRequest: mocks.finish, audit: mocks.audit, linkedMember: mocks.linked }),
 }));
 import { GET as queue } from "./link-queue/route";
+import { GET as member } from "./member/route";
 import { POST as link } from "./link/route";
 import { POST as unlink } from "./unlink/route";
 
@@ -64,6 +65,49 @@ describe("admin API access", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect((await response.json()).members[0]).toEqual({ id: memberId, email: "sam@example.test", issue: "several", checkedAt: null, createdAt: "2026-12-03T08:00:00Z" });
+  });
+});
+
+describe("admin member lookup by gym number", () => {
+  const found = { id: memberId, emailMasked: "s***@example.test", linkedAt: "2026-12-04T00:05:00.000Z" };
+  it("returns the linked account, masked, no-store", async () => {
+    mocks.linked.mockResolvedValue(found);
+    const response = await member(call("/api/admin/member?memberNumber=ASSE3129"));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(await response.json()).toEqual(found);
+    expect(mocks.audit).not.toHaveBeenCalled();
+  });
+  it("trims and upper-cases the number before looking", async () => {
+    mocks.linked.mockResolvedValue(found);
+    await member(call("/api/admin/member?memberNumber=%20asse3129%20"));
+    expect(mocks.linked).toHaveBeenCalledWith("ASSE3129");
+  });
+  it("says not_linked when no active account holds it", async () => {
+    mocks.linked.mockResolvedValue(null);
+    const response = await member(call("/api/admin/member?memberNumber=1126"));
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ error: "not_linked" });
+  });
+  it("never guesses when two accounts hold it", async () => {
+    mocks.linked.mockResolvedValue("several");
+    expect((await member(call("/api/admin/member?memberNumber=1126"))).status).toBe(409);
+  });
+  it.each(["", "ASSE%253129", "A%2525", "x".repeat(33), "ASSE_3129"])("refuses a malformed number %j without looking", async (value) => {
+    expect((await member(call("/api/admin/member?memberNumber=" + value))).status).toBe(400);
+    expect((await member(call("/api/admin/member"))).status).toBe(400);
+    expect(mocks.linked).not.toHaveBeenCalled();
+  });
+  it("uses the same guard as the rest of the admin API", async () => {
+    expect((await member(call("/api/admin/member?memberNumber=1126", undefined, { origin: "https://rewards.example.test" }))).status).toBe(403);
+    expect((await member(call("/api/admin/member?memberNumber=1126", undefined, { authorization: "Bearer wrong-key-0123456789abcdef0123456789" }))).status).toBe(401);
+    mocks.limit.mockResolvedValueOnce("limited");
+    expect((await member(call("/api/admin/member?memberNumber=1126"))).status).toBe(429);
+    expect(mocks.linked).not.toHaveBeenCalled();
+  });
+  it("fails closed when the database is down", async () => {
+    mocks.linked.mockRejectedValue(new Error("down"));
+    expect((await member(call("/api/admin/member?memberNumber=1126"))).status).toBe(503);
   });
 });
 

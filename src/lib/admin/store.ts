@@ -6,6 +6,15 @@ import { createAdminClient } from "@/lib/supabase/admin";
 // Database side of the staff dashboard's admin API, with the server key.
 export type QueueEntry = { id: string; email: string; firstName?: string; issue: string; checkedAt: string | null; createdAt: string };
 export type Actor = { staffId: string; name: string };
+export type LinkedMember = { id: string; emailMasked: string; linkedAt: string | null };
+
+// "sam@example.test" → "s***@example.test": enough for reception to recognise
+// the account, never the whole address.
+export function maskEmail(email: string): string {
+  const at = email.lastIndexOf("@");
+  if (at <= 0) return "***";
+  return `${email[0]}***${email.slice(at)}`;
+}
 
 export function adminStore(admin = createAdminClient()) {
   const check = <T>({ data, error }: { data: T; error: unknown }) => { if (error) throw error; return data; };
@@ -20,6 +29,21 @@ export function adminStore(admin = createAdminClient()) {
         id: row.id, email: row.email, issue: row.link_issue as string, checkedAt: row.link_checked_at, createdAt: row.created_at,
         ...(row.nickname ? { firstName: row.nickname } : {}),
       }));
+    },
+    // The active Rewards account linked to a gym member number, so reception
+    // can undo a wrong link knowing only the number. The number is already
+    // checked to be letters, digits and dashes, so ilike has no wildcards in
+    // it: it is a case-insensitive exact match. "several" if more than one
+    // account somehow holds it (claim_member_number should prevent that).
+    async linkedMember(memberNumber: string): Promise<LinkedMember | "several" | null> {
+      const rows = check(await admin.from("members").select("id, email, entitlements_updated_at")
+        .eq("status", "active").ilike("clubfit_member_id", memberNumber).limit(2)) ?? [];
+      if (rows.length > 1) return "several";
+      const row = rows[0];
+      // "Linked or last refreshed": completeLink writes the membership snapshot
+      // as it links, and a future membership refresh would move it. A real
+      // linked_at column comes with the next migration (Jimmy, 4 Dec).
+      return row ? { id: row.id, emailMasked: maskEmail(row.email), linkedAt: row.entitlements_updated_at } : null;
     },
     // Claims a request id. Returns the stored answer when it was already used,
     // "conflict" when the id was used for a different request, "pending" while
