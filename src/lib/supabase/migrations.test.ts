@@ -38,11 +38,49 @@ describe("database migrations", () => {
     const policies = live(names(/create policy "[^"]+" on public\.(\w+)\s+for select to authenticated/g));
     const readable = live(grantsTo("authenticated").filter((grant) => /\bselect\b/.test(grant.privileges)).map((grant) => grant.table));
     expect(policies.length).toBeGreaterThan(0);
-    expect(readable.sort()).toEqual([...new Set(policies)].sort());
+    // A table can be granted twice (a later migration narrows a table grant to columns).
+    expect([...new Set(readable)].sort()).toEqual([...new Set(policies)].sort());
   });
   it("never let any role change or remove ledger rows, or delete from any table", () => {
     const all = [...grantsTo("authenticated"), ...grantsTo("service_role"), ...grantsTo("anon")];
     expect(all.filter((grant) => /\b(delete|truncate|all)\b/.test(grant.privileges))).toEqual([]);
     expect(all.filter((grant) => grant.table === "points_ledger" && /\bupdate\b/.test(grant.privileges))).toEqual([]);
+  });
+});
+
+// The story-share review migration (the real behaviour is proved against the migration
+// in PGlite outside the repo; these catch a text-level slip at review time).
+describe("story-share review migration", () => {
+  const review = readFileSync(path.join(dir, "20261205180000_share_review.sql"), "utf8").replace(/--.*$/gm, "").toLowerCase();
+  const functions = ["admin_share_claims(text, int)", "admin_share_new_count()", "admin_share_review(uuid, text, text, text, uuid)"];
+  it("makes each staff function service_role-only, security definer, with an empty search_path", () => {
+    for (const signature of functions) {
+      expect(review, signature).toContain(`revoke all on function public.${signature} from public, anon, authenticated;`);
+      expect(review, signature).toContain(`grant execute on function public.${signature} to service_role;`);
+      expect(review, signature).not.toMatch(new RegExp(`grant execute on function public\\.${signature.replace(/[()]/g, "\\$&")} to [^;]*(authenticated|anon|public)`));
+    }
+    expect(review.match(/security definer set search_path = ''/g)?.length).toBe(functions.length);
+  });
+  it("keeps members to the columns they could read before (no table-wide select on share_claims)", () => {
+    expect(review).toContain("revoke select on public.share_claims from authenticated;");
+    expect(review).toContain("grant select (member_id, week_start, created_at) on public.share_claims to authenticated;");
+    expect(review).not.toMatch(/grant select on public\.share_claims to authenticated/);
+  });
+  it("lists share_review among the admin_requests actions, keeping every earlier one", () => {
+    const actions = (review.match(/admin_requests_action_check\s+check \(action in \(([^)]*)\)\)/)?.[1] ?? "").match(/'(\w+)'/g) ?? [];
+    expect(actions).toEqual(["'link'", "'unlink'", "'hide_post'", "'hide_reply'", "'mission_create'", "'mission_update'", "'mission_archive'",
+      "'workout_create'", "'workout_archive'", "'bonus_points'", "'share_review'"]);
+  });
+  it("adds the review columns with their limits, and starts existing claims as seen", () => {
+    expect(review).toContain("review_state text not null default 'new'");
+    expect(review).toContain("check (review_state in ('new', 'seen', 'reversed'))");
+    expect(review).toContain("char_length(reviewed_by) <= 80");
+    expect(review).toContain("char_length(review_note) <= 200");
+    expect(review).toContain("add constraint share_claims_id_key unique (id)");
+    expect(review).toContain("update public.share_claims set review_state = 'seen';");
+  });
+  it("reverses through one negative ledger row keyed by the claim id (the ledger's unique key makes it once)", () => {
+    expect(review).toContain("'share_reversed', v_claim.id::text");
+    expect(review).toContain("'story share removed by staff'");
   });
 });
