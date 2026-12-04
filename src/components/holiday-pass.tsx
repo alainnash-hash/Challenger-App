@@ -25,21 +25,19 @@ export function HolidayPass({ holiday }: { holiday: Holiday }) {
   const [seen, setSeen] = useState(holiday.on);
   if (seen !== holiday.on) { setSeen(holiday.on); setOn(holiday.on); }
 
+  // The card flips while the light grows (both at once, so nothing waits).
   function flipTo(next: boolean) {
     const node = card.current;
-    const until = next ? holiday.to ?? null : null;
-    if (!node || reducedMotion() || typeof node.animate !== "function") {
-      revealHolidayTheme(node, until, () => flushSync(() => setOn(next)));
-      return;
-    }
+    revealHolidayTheme(node, next ? holiday.to ?? null : null);
+    if (!node || reducedMotion() || typeof node.animate !== "function") { setOn(next); return; }
     const out = node.animate([{ transform: "perspective(1000px) rotateY(0deg)" }, { transform: "perspective(1000px) rotateY(90deg)" }],
-      { duration: 220, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" });
-    out.finished.then(() => revealHolidayTheme(node, until, () => {
+      { duration: 160, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" });
+    out.finished.then(() => {
       flushSync(() => setOn(next));
       node.animate([{ transform: "perspective(1000px) rotateY(-90deg)" }, { transform: "perspective(1000px) rotateY(0deg)" }],
-        { duration: 520, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" });
+        { duration: 420, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" });
       out.cancel();
-    })).catch(() => { flushSync(() => setOn(next)); });
+    }).catch(() => setOn(next));
   }
   const left = Math.max(holiday.weeksMax - holiday.weeksUsed, 0);
   return (
@@ -93,7 +91,7 @@ function Pass({ holiday, onFlip }: { holiday: Holiday; onFlip: (next: boolean) =
             </ActionForm>
           ) : <p className="holiday-pass-note">All {holiday.awayMax} away workouts logged this week.</p>}
         <div className="holiday-pass-back">
-          <SlideSwitch on label="Back to the gym" compact onFlip={onFlip} />
+          <SlideSwitch on label="Slide back to the gym" onFlip={onFlip} />
           {holiday.awayThisWeek > 0 && <p>Your away workouts still count. This week stays one of your holiday weeks.</p>}
         </div>
       </div>
@@ -101,22 +99,25 @@ function Pass({ holiday, onFlip }: { holiday: Holiday; onFlip: (next: boolean) =
   );
 }
 
-// A switch you can slide. Released past 85% of the way, or tapped, it submits
-// the form; dragged less, it springs back. The compact one is tap only.
+// A switch you slide (Nash, 4 Dec: a tap must not change it). Released past
+// 85% of the way, it submits the form; dragged less, it springs back; a tap
+// only nudges the thumb to show it slides. Enter or Space still switch it, so
+// keyboards and screen readers can use it (their clicks have no pointer).
 // onFlip turns the card at once; refused (a limit, offline…), it turns back
 // and the notice says why.
-function SlideSwitch({ on, label, compact = false, onFlip }: {
-  on: boolean; label: string; compact?: boolean; onFlip: (next: boolean) => void;
-}) {
+function SlideSwitch({ on, label, onFlip }: { on: boolean; label: string; onFlip: (next: boolean) => void }) {
   const form = useRef<HTMLFormElement>(null);
   const track = useRef<HTMLButtonElement>(null);
+  const thumb = useRef<HTMLSpanElement>(null);
   const [offset, setOffset] = useState(0);
   const drag = useRef<{ start: number; max: number; moved: boolean } | null>(null);
-  // A drag ends in a click too; that click must not toggle again.
-  const dragged = useRef(false);
 
+  function nudge() {
+    thumb.current?.animate?.([{ transform: "translateX(0)" }, { transform: "translateX(28px)" }, { transform: "translateX(0)" }],
+      { duration: 420, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" });
+  }
   function down(event: PointerEvent<HTMLButtonElement>) {
-    if (compact || !track.current) return;
+    if (!track.current) return;
     const max = track.current.clientWidth - 52;
     drag.current = { start: event.clientX, max, moved: false };
     track.current.setPointerCapture(event.pointerId);
@@ -131,21 +132,21 @@ function SlideSwitch({ on, label, compact = false, onFlip }: {
     const current = drag.current;
     drag.current = null;
     if (!current) return;
-    dragged.current = current.moved;
     if (current.moved && offset >= current.max * 0.85) form.current?.requestSubmit();
     else setOffset(0);
   }
 
   return (
-    <ActionForm ref={form} action="/api/survivor/holiday" className="holiday-switch-form" quiet={["on", "off"]}
+    <ActionForm ref={form} action="/api/survivor/holiday" className="holiday-switch-form" quiet={["on", "off"]} settleMs={900}
       onStart={() => onFlip(!on)} onDone={(outcome) => { if (outcome !== (on ? "off" : "on")) onFlip(on); }}>
       <input type="hidden" name="on" value={on ? "0" : "1"} />
       <button ref={track} type="submit" role="switch" aria-checked={on} aria-label={on ? "Holiday mode, on. Turn off" : "Holiday mode, off. Turn on"}
-        className="holiday-switch" data-compact={compact || undefined} data-on={on || undefined}
+        className="holiday-switch" data-on={on || undefined}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { drag.current = null; setOffset(0); }}
-        onClick={(event) => { if (dragged.current) { event.preventDefault(); dragged.current = false; } }}>
+        // A pointer click (tap or mouse, detail > 0) never submits: only a full slide does.
+        onClick={(event) => { if (event.detail > 0) { event.preventDefault(); if (offset === 0) nudge(); } }}>
         <span className="holiday-switch-label" aria-hidden="true">{label}</span>
-        <span className="holiday-switch-thumb" aria-hidden="true" style={offset ? { transform: `translateX(${offset}px)`, transition: "none" } : undefined}>
+        <span ref={thumb} className="holiday-switch-thumb" aria-hidden="true" style={offset ? { transform: `translateX(${offset}px)`, transition: "none" } : undefined}>
           {on ? <Dumbbell size={18} /> : <Plane size={18} />}
         </span>
       </button>

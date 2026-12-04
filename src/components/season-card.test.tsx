@@ -10,7 +10,7 @@ afterEach(() => { cleanup(); vi.unstubAllEnvs(); });
 
 const base = {
   weeklyStreak: 6, points: 1240, core: null,
-  season: { label: "Summer season", name: "Fixture Season", week: 3, weeks: 7, sessions: 5, target: 12, reward: "tee" },
+  season: { label: "Summer season", name: "Fixture Season", week: 3, weeks: 7, sessions: 5, target: 21, reward: "Survivor singlet" },
 };
 
 describe("season card", () => {
@@ -18,17 +18,17 @@ describe("season card", () => {
     render(<HomeDashboard data={base} />);
     expect(screen.getByRole("heading", { name: "Fixture Season" })).toBeTruthy();
     expect(screen.getByText("Summer season · Week 3 of 7")).toBeTruthy();
-    expect(screen.getByText("5 of 12 sessions")).toBeTruthy();
-    expect(screen.getByText("7 sessions to your tee")).toBeTruthy();
+    expect(screen.getByText("5 of 21 sessions")).toBeTruthy();
+    expect(screen.getByText("16 sessions to your Survivor singlet")).toBeTruthy();
     const bar = screen.getByRole("progressbar", { name: "Fixture Season sessions" });
     expect(bar.getAttribute("aria-valuenow")).toBe("5");
-    expect(bar.getAttribute("aria-valuemax")).toBe("12");
+    expect(bar.getAttribute("aria-valuemax")).toBe("21");
   });
   it("keeps the real count past the target while the bar stays full", () => {
-    render(<HomeDashboard data={{ ...base, season: { ...base.season, sessions: 14 } }} />);
-    expect(screen.getByText("14 of 12 sessions")).toBeTruthy();
-    expect(screen.getByText("Your tee is earned")).toBeTruthy();
-    expect(screen.getByRole("progressbar", { name: "Fixture Season sessions" }).getAttribute("aria-valuenow")).toBe("12");
+    render(<HomeDashboard data={{ ...base, season: { ...base.season, sessions: 23 } }} />);
+    expect(screen.getByText("23 of 21 sessions")).toBeTruthy();
+    expect(screen.getByText("Your Survivor singlet is earned")).toBeTruthy();
+    expect(screen.getByRole("progressbar", { name: "Fixture Season sessions" }).getAttribute("aria-valuenow")).toBe("21");
   });
   it("is absent without a season, and hidden while loading or unlinked", () => {
     const { rerender } = render(<HomeDashboard data={{ ...base, season: undefined }} />);

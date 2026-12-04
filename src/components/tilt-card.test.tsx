@@ -11,15 +11,15 @@ function orientation(beta: number, gamma: number) {
 }
 
 describe("tilting with the phone", () => {
-  it("on an iPhone, asks with a tap, then follows the phone from the angle it's held at", async () => {
+  it("on an iPhone, the first tap on the card asks (no button), then it follows the phone from the angle it's held at", async () => {
     const requestPermission = vi.fn().mockResolvedValue("granted");
     vi.stubGlobal("DeviceOrientationEvent", Object.assign(function DeviceOrientationEvent() {}, { requestPermission }));
     render(<TiltCard device aria-label="Summer Survivor">card</TiltCard>);
-    const ask = screen.getByRole("button", { name: "Tilt the card with your phone" });
-    await act(async () => { fireEvent.click(ask); });
-    expect(requestPermission).toHaveBeenCalledOnce();
-    expect(screen.queryByRole("button", { name: "Tilt the card with your phone" })).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
     const card = screen.getByRole("region", { name: "Summer Survivor" });
+    await act(async () => { fireEvent.click(card); });
+    await act(async () => { fireEvent.click(card); });
+    expect(requestPermission).toHaveBeenCalledOnce();
     await act(async () => {
       window.dispatchEvent(orientation(45, 0));
       window.dispatchEvent(orientation(55, 10));

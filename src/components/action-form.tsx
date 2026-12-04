@@ -13,12 +13,15 @@ export type ActionDetail = { outcome: string };
 
 // onStart: runs as the request leaves (the holiday card flips then).
 // quiet: outcomes the screen already shows, so the notice stays out of the way.
-export function ActionForm({ action, onStart, onDone, quiet = [], resetOnSuccess = false, children, ...props }: Omit<ComponentProps<"form">, "action" | "method" | "onSubmit"> & {
+// settleMs: wait this long from the start before refreshing the page's data,
+// so a running animation isn't interrupted (the holiday flip).
+export function ActionForm({ action, onStart, onDone, quiet = [], resetOnSuccess = false, settleMs = 0, children, ...props }: Omit<ComponentProps<"form">, "action" | "method" | "onSubmit"> & {
   action: string;
   onStart?: () => void;
   onDone?: (outcome: string) => void;
   quiet?: string[];
   resetOnSuccess?: boolean;
+  settleMs?: number;
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -28,6 +31,7 @@ export function ActionForm({ action, onStart, onDone, quiet = [], resetOnSuccess
     if (pending) return;
     const form = event.currentTarget;
     const body = new FormData(form);
+    const settled = new Promise((resolve) => setTimeout(resolve, settleMs));
     setPending(true);
     onStart?.();
     let outcome = "unavailable";
@@ -43,6 +47,7 @@ export function ActionForm({ action, onStart, onDone, quiet = [], resetOnSuccess
     if (resetOnSuccess && !["invalid", "unavailable", "limited"].includes(outcome)) form.reset();
     onDone?.(outcome);
     if (!quiet.includes(outcome)) window.dispatchEvent(new CustomEvent<ActionDetail>(actionEvent, { detail: { outcome } }));
+    if (settleMs > 0) await settled;
     router.refresh();
   }
 

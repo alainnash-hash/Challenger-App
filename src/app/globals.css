@@ -717,12 +717,6 @@ html[data-intro="seen"] .intro { display: none; }
 .auth-button:focus-visible, .account-next:focus-visible, [role="tab"]:focus-visible, .page-error-retry:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 3px; }
 .page-error-retry { justify-self: start; min-height: 44px; padding: 0 18px; border: 0; border-radius: 14px; background: var(--primary); color: var(--background); font-weight: 600; }
 
-/* iPhones only allow the card to follow the phone after a tap: this asks once. */
-.tilt-ask { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border: 0; border-radius: 16px;
-  background: rgb(0 0 0 / 0.28); color: #FFFFFF; font-size: 0.75rem; font-weight: 600; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-.tilt-ask:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; }
-.season-card > .tilt-ask { position: absolute; top: 14px; right: 14px; z-index: 2; }
-
 /* Holiday mode (Nash, 4 Dec): slide to go on holiday; the card becomes a
    boarding pass for the week, sunset over the ocean, with a stamp per away workout. */
 .holiday-off { display: grid; gap: 12px; padding: 18px; border-radius: 22px; background: var(--card); border: 1px solid var(--border); }
@@ -735,9 +729,8 @@ html[data-intro="seen"] .intro { display: none; }
 .holiday-switch-label { padding-left: 40px; }
 .holiday-switch-thumb { position: absolute; left: 4px; top: 4px; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%;
   background: linear-gradient(145deg, #FFB36B, #FF6F61); color: #2A1E2E; box-shadow: 0 4px 14px rgb(255 111 97 / 0.45); transition: transform 260ms var(--ease-out); }
-.holiday-switch[data-compact] { width: auto; height: 40px; margin-top: 4px; padding: 0 14px 0 48px; justify-self: start; background: rgb(0 0 0 / 0.25); color: #FFFFFF; font-size: 0.8125rem; cursor: pointer; }
-.holiday-switch[data-compact] .holiday-switch-label { padding-left: 0; }
-.holiday-switch[data-compact] .holiday-switch-thumb { width: 32px; height: 32px; }
+/* On the pass: the same slider, back to the gym, in the pass's own colours. */
+.holiday-switch[data-on] { background: rgb(0 0 0 / 0.28); color: #FFFFFF; }
 
 .holiday-pass { position: relative; overflow: hidden; border-radius: 22px; color: #FFFFFF;
   background: linear-gradient(170deg, #FF9F68 0%, #FF6B6B 30%, #C8507A 52%, #2C6E9E 78%, #164B72 100%); box-shadow: 0 14px 34px rgb(22 75 114 / 0.35); }
@@ -910,6 +903,12 @@ html[data-holiday] .tilt-card { --sheen-color: rgb(255 255 255 / 0.5); }
 html[data-holiday] .app-shell :focus-visible { outline-color: var(--foreground); }
 html[data-holiday] .season-card :focus-visible, html[data-holiday] .holiday-pass :focus-visible { outline-color: #FFFFFF; }
 
-/* The light growing out of the card (holiday-theme.tsx drives the circle). */
-:root[data-holiday-going]::view-transition-old(root), :root[data-holiday-going]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-:root[data-holiday-going="off"]::view-transition-old(root) { z-index: 2; }
+/* The light growing out of the card: one small soft glow, scaled on the GPU
+   (holiday-theme.tsx), over the page but under the card while it runs. */
+.holiday-glow { position: fixed; z-index: 30; width: 200px; height: 200px; border-radius: 50%; pointer-events: none; will-change: transform;
+  background: radial-gradient(circle, #EEF4F6 0 52%, rgb(238 244 246 / 0.85) 62%, rgb(238 244 246 / 0) 70%); transform: scale(0.05); }
+.holiday-card[data-lifted] { position: relative; z-index: 31; }
+
+/* Share last week as a story image. */
+.recap-share { display: grid; gap: 8px; }
+.recap-share .survivor-button { gap: 8px; justify-self: start; }
