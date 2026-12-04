@@ -1044,6 +1044,33 @@ export type Database = {
           },
         ]
       }
+      workout_starts: {
+        Row: {
+          member_id: string
+          started_at: string
+          workout: string
+        }
+        ComputedFields: never
+        Insert: {
+          member_id: string
+          started_at?: string
+          workout: string
+        }
+        Update: {
+          member_id?: string
+          started_at?: string
+          workout?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workout_starts_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: true
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       workouts: {
         Row: {
           archived_at: string | null
@@ -1170,6 +1197,17 @@ export type Database = {
       apply_membership_changes: { Args: { p_events: Json }; Returns: Json }
       award_season_prizes: { Args: Record<PropertyKey, never>; Returns: Json }
       award_week_bonus: { Args: { p_week_start: string }; Returns: Json }
+      away_refusal: {
+        Args: {
+          p_member: string
+          p_season: Omit<
+            Database["public"]["Tables"]["seasons"]["Row"],
+            Database["public"]["Tables"]["seasons"]["ComputedFields"]
+          >
+          p_today: string
+        }
+        Returns: string
+      }
       claim_member_number: {
         Args: { p_member_id: string; p_number: string; p_token: string }
         Returns: Json
@@ -1378,11 +1416,20 @@ export type Database = {
         Returns: string
       }
       set_singlet_size: { Args: { p_size: string }; Returns: Json }
+      survivor_cancel_workout: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       survivor_claim_share: { Args: Record<PropertyKey, never>; Returns: Json }
+      survivor_finish_workout: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       survivor_join: { Args: Record<PropertyKey, never>; Returns: Json }
       survivor_log_away: { Args: { p_workout: string }; Returns: Json }
       survivor_mark_gym_mission: { Args: { p_mission: string }; Returns: Json }
       survivor_set_holiday: { Args: { p_on: boolean }; Returns: Json }
+      survivor_start_workout: { Args: { p_workout: string }; Returns: Json }
       take_rate_limit: {
         Args: { p_key: string; p_limit: number; p_window_seconds: number }
         Returns: boolean
