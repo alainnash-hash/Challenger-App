@@ -36,10 +36,6 @@ const actions: Record<string, Record<string, Action>> = {
       const on = field(form, "on");
       return on === "1" || on === "0" ? { p_on: on === "1" } : null;
     } },
-    away: { fn: "survivor_log_away", back: "/missions", args: (form) => {
-      const workout = z.enum(["run", "walk", "swim", "ride", "home", "other"]).safeParse(field(form, "workout"));
-      return workout.success ? { p_workout: workout.data } : null;
-    } },
     // Timed away workouts (migration 20261205200000): the server holds the start
     // time; finishing counts only after 20 minutes (Nash, 4 Dec).
     "workout-start": { fn: "survivor_start_workout", back: "/", args: (form) => {
