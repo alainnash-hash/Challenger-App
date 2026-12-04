@@ -27,7 +27,8 @@ export const homeDashboardSchema = z.object({
   season: z.object({
     label: z.string().trim().min(1).max(30),
     name: z.string().trim().min(1).max(40),
-    week: z.number().int().positive().safe(),
+    // 0 during a pre-season.
+    week: z.number().int().nonnegative().safe(),
     weeks: z.number().int().positive().safe(),
     sessions: count,
     target: z.number().int().positive().safe(),
