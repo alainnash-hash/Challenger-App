@@ -12,7 +12,8 @@ export type SurvivorRows = {
     id: string; name: string; label: string; opens_on: string | null; starts_on: string; ends_on: string; target_sessions: number;
     reward_text: string | null; away_per_week: number; holiday_weeks_max: number; mission_points: number; share_points: number;
   };
-  missions: { id: string; week: number; title: string; body: string; place: "app" | "gym"; alt_title: string | null; alt_body: string | null; unlocks_on: string }[];
+  // Live missions only (archived ones are left out when read). points: the mission's own, else the season's.
+  missions: { id: string; week: number; title: string; body: string; place: "app" | "gym"; alt_title: string | null; alt_body: string | null; unlocks_on: string; points?: number | null }[];
   joined: boolean;
   days: { local_date: string; kinds: string[] }[];
   away: { local_date: string }[];
@@ -61,7 +62,7 @@ export function survivorProgress(rows: SurvivorRows, today: string): Survivor {
     title: useAlt ? thisWeekMission.alt_title! : thisWeekMission.title,
     body: useAlt ? thisWeekMission.alt_body ?? thisWeekMission.body : thisWeekMission.body,
     place: thisWeekMission.place,
-    points: season.mission_points,
+    points: thisWeekMission.points ?? season.mission_points,
     done: rows.completions.some((done) => done.mission_id === thisWeekMission.id),
   } : null;
 

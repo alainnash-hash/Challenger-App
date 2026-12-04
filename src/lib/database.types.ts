@@ -492,11 +492,13 @@ export type Database = {
       }
       season_missions: {
         Row: {
+          archived_at: string | null
           alt_body: string | null
           alt_title: string | null
           body: string
           id: string
           place: string
+          points: number | null
           season_id: string
           title: string
           unlocks_on: string
@@ -504,22 +506,26 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          archived_at?: string | null
           alt_body?: string | null
           alt_title?: string | null
           body: string
           id?: string
           place: string
+          points: number | null
           season_id: string
           title: string
           unlocks_on: string
           week: number
         }
         Update: {
+          archived_at?: string | null
           alt_body?: string | null
           alt_title?: string | null
           body?: string
           id?: string
           place?: string
+          points?: number | null
           season_id?: string
           title?: string
           unlocks_on?: string
@@ -703,11 +709,100 @@ export type Database = {
           },
         ]
       }
+      workout_assignments: {
+        Row: {
+          completed_at: string | null
+          member_id: string
+          workout_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          member_id: string
+          workout_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          member_id?: string
+          workout_id?: string
+        }
+        Relationships: []
+      }
+      workout_exercises: {
+        Row: {
+          detail: string | null
+          name: string
+          position: number
+          workout_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          detail?: string | null
+          name: string
+          position: number
+          workout_id: string
+        }
+        Update: {
+          detail?: string | null
+          name?: string
+          position?: number
+          workout_id?: string
+        }
+        Relationships: []
+      }
+      workouts: {
+        Row: {
+          archived_at: string | null
+          coach_name: string
+          created_at: string
+          created_by: string
+          due_on: string
+          id: string
+          note: string | null
+          points: number
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          coach_name: string
+          created_at?: string
+          created_by: string
+          due_on: string
+          id?: string
+          note?: string | null
+          points: number
+          title: string
+        }
+        Update: {
+          archived_at?: string | null
+          coach_name?: string
+          created_at?: string
+          created_by?: string
+          due_on?: string
+          id?: string
+          note?: string | null
+          points?: number
+          title?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      admin_mission_archive: { Args: { p_id: string }; Returns: Json }
+      admin_mission_save: {
+        Args: { p_body: string; p_id: string | null; p_place: string; p_points: number; p_title: string; p_week_start: string }
+        Returns: Json
+      }
+      admin_workout_archive: { Args: { p_id: string }; Returns: Json }
+      admin_workout_create: {
+        Args: { p_coach: string; p_due: string; p_exercises: Json; p_member_numbers: string[] | null; p_note: string | null; p_points: number; p_staff: string; p_title: string }
+        Returns: Json
+      }
+      complete_workout: { Args: { p_workout: string }; Returns: Json }
       apply_attendance_days: { Args: { p_events: Json }; Returns: Json }
       apply_membership_changes: { Args: { p_events: Json }; Returns: Json }
       claim_member_number: {

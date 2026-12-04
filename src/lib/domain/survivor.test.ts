@@ -68,6 +68,11 @@ describe("Summer Survivor progress", () => {
     // Before the pre-season opens, nothing is running yet.
     expect(survivorProgress(pre, "2026-12-03")).toMatchObject({ running: false, week: 1 });
   });
+  it("uses a mission's own points when it has them", () => {
+    const rows = { ...base, missions: base.missions.map((mission) => (mission.week === 2 ? { ...mission, points: 75 } : mission)) };
+    expect(survivorProgress(rows, "2026-12-15").mission?.points).toBe(75);
+    expect(survivorProgress(rows, "2026-12-08").mission?.points).toBe(40);
+  });
   it("after the end: week stays 7 and nothing is running", () => {
     expect(survivorProgress(base, "2027-02-02")).toMatchObject({ week: 7, running: false, mission: null });
   });

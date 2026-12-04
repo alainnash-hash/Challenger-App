@@ -23,6 +23,9 @@ export const tables = [
   "mission_completions",
   "share_claims",
   "high_fives",
+  "workouts",
+  "workout_exercises",
+  "workout_assignments",
 ];
 
 /**
