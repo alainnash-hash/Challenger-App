@@ -1,0 +1,55 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
+import { CommunityBoard } from "./community-board";
+import type { Board } from "@/lib/member/leaderboard.server";
+
+afterEach(cleanup);
+
+// Synthetic names.
+const others = ["Jess", "Rico", "Mia"].map((name, index) => ({ rank: index + 1, name, initial: name[0]!, sessions: 5 - index, me: false }));
+const board = (optedIn: boolean, me = { rank: 14 as number | null, name: "Sam", initial: "S", sessions: 1, me: true }): Board => ({
+  optedIn,
+  week: { start: "2026-12-14", end: "2026-12-20", preseason: false },
+  weekRows: [...others, me],
+  seasonRows: [{ ...others[0]!, sessions: 12 }, { ...me, rank: 20, sessions: 3 }],
+  winners: { weekStart: "2026-12-07", rows: [{ rank: 1, name: "Jess", initial: "J", points: 100, me: false }] },
+});
+
+describe("Community board", () => {
+  it("opens on the season's running total, with the top 3 on a podium and your own place", () => {
+    render(<CommunityBoard board={board(false)} />);
+    expect(screen.getByRole("button", { name: "Season" }).getAttribute("aria-pressed")).toBe("true");
+    const podium = screen.getByRole("list", { name: "Top 3" });
+    expect(podium.textContent).toContain("Jess");
+    expect(screen.getByLabelText("20th")).toBeTruthy();
+  });
+  it("a hidden member sees their place and a way to show themselves", () => {
+    render(<CommunityBoard board={board(false)} />);
+    expect(screen.getByText(/You’re hidden\. Only you see your place \(20th\)/)).toBeTruthy();
+    const show = screen.getByRole("button", { name: "Show me on the board" });
+    expect(show.closest("form")?.getAttribute("action")).toBe("/api/community/board");
+    expect((show.closest("form")?.querySelector("input[name=show]") as HTMLInputElement).value).toBe("1");
+  });
+  it("a shown member can hide again, and This week swaps the list", () => {
+    render(<CommunityBoard board={board(true)} />);
+    expect(screen.getByText("Everyone can see you on the board as Sam.")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Hide me" }).closest("form")?.querySelector("input[name=show]") as HTMLInputElement).value).toBe("0");
+    fireEvent.click(screen.getByRole("button", { name: "This week" }));
+    expect(screen.getByRole("button", { name: "This week" }).getAttribute("aria-pressed")).toBe("true");
+    // This week: Jess, Rico and Mia on the podium, you at 14th.
+    expect(screen.getByRole("list", { name: "Top 3" }).textContent).toContain("Mia");
+    expect(screen.getByLabelText("14th")).toBeTruthy();
+  });
+  it("shows last week's winners with their bonus", () => {
+    render(<CommunityBoard board={board(true)} />);
+    const winners = screen.getByRole("region", { name: "Last week’s winners" });
+    expect(winners.textContent).toContain("Jess");
+    expect(winners.textContent).toContain("+100");
+  });
+  it("someone not in Survivor is told how to get on the board", () => {
+    render(<CommunityBoard board={{ ...board(false), weekRows: others, seasonRows: others }} />);
+    expect(screen.getByText("Join Summer Survivor on Home to get on the board.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Show me on the board" })).toBeNull();
+  });
+});

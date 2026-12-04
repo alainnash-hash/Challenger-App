@@ -23,6 +23,8 @@ const messages: Record<string, { text: string; tone: "good" | "info" }> = {
   in_use: { text: "Holiday mode stays on: you’ve logged an away workout this week", tone: "info" },
   holiday_off: { text: "Turn on holiday mode first", tone: "info" },
   on_holiday: { text: "You’re in holiday mode. Switch it off on Home to log gym missions and workouts.", tone: "info" },
+  board_on: { text: "You’re on the board", tone: "good" },
+  board_off: { text: "You’re hidden from the board", tone: "info" },
   not_joined: { text: "Join Survivor first", tone: "info" },
   not_running: { text: "Summer Survivor starts Monday 7 December", tone: "info" },
   not_this_week: { text: "That mission isn’t this week’s", tone: "info" },

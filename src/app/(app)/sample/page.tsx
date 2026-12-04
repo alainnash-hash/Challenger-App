@@ -2,7 +2,10 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { requestTime } from "@/lib/request-time";
 import { ActionNotice } from "@/components/action-notice";
+import { CommunityBoard } from "@/components/community-board";
 import { CommunityFeed } from "@/components/community-feed";
+import { CommunityTabs } from "@/components/community-tabs";
+import type { Board } from "@/lib/member/leaderboard.server";
 import { HomeDashboard } from "@/components/home-dashboard";
 import { MissionsDashboard } from "@/components/missions-dashboard";
 import { RewardsDashboard } from "@/components/rewards-dashboard";
@@ -71,12 +74,31 @@ function sampleSeason(holiday: string | string[] | undefined) {
   };
 }
 
+// The board with made-up names: ?board=shown puts "you" on it, otherwise you're hidden (14th).
+function sampleBoard(shown: boolean): Board {
+  const names = ["Jess", "Rico", "Mia", "Dana", "Coach Dan", "Priya", "Tom", "Lena", "Sam", "Ollie"];
+  const weekRows = names.map((name, index) => ({ rank: index < 2 ? 1 : index + 1, name, initial: name[0]!, sessions: Math.max(6 - Math.floor(index / 2), 1), me: false }));
+  const me = { rank: shown ? 4 : 14, name: "Nash", initial: "N", sessions: shown ? 5 : 2, me: true };
+  return {
+    optedIn: shown,
+    week: { start: "2026-12-14", end: "2026-12-20", preseason: false },
+    weekRows: shown ? [...weekRows.slice(0, 3), me, ...weekRows.slice(4)] : [...weekRows, me],
+    seasonRows: [...weekRows.map((row) => ({ ...row, sessions: row.sessions * 2 })), { ...me, rank: shown ? 6 : 17, sessions: shown ? 8 : 3 }],
+    winners: { weekStart: "2026-12-07", rows: [
+      { rank: 1, name: "Jess", initial: "J", points: 100, me: false },
+      { rank: 2, name: "Rico", initial: "R", points: 60, me: false },
+      { rank: 3, name: "Nash", initial: "N", points: 30, me: true },
+    ] },
+  };
+}
+
 export default async function SamplePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   if (process.env.VERCEL_ENV === "production") notFound();
   // Rendered per request, so "now" is the time of this visit.
   await connection();
   const now = requestTime();
-  const season = sampleSeason((await searchParams).holiday);
+  const params = await searchParams;
+  const season = sampleSeason(params.holiday);
 
   return (
     <>
@@ -88,7 +110,8 @@ export default async function SamplePage({ searchParams }: { searchParams: Promi
       <hr className="sample-divider" />
       <RewardsDashboard data={sampleRewards} />
       <hr className="sample-divider" />
-      <CommunityFeed data={sampleCommunity(now)} now={now} />
+      <CommunityTabs feed={<CommunityFeed data={sampleCommunity(now)} now={now} />} board={<CommunityBoard board={sampleBoard(params.board === "shown")} />}
+        initial={params.tab === "board" ? "board" : "feed"} />
     </>
   );
 }

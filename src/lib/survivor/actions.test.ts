@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ getUser: vi.fn(), rpc: vi.fn(), limit: vi.fn() }));
+const mocks = vi.hoisted(() => ({ getUser: vi.fn(), rpc: vi.fn(), limit: vi.fn(), update: vi.fn(), eqs: [] as [string, unknown][], updated: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth/env", () => ({ getAuthEnv: () => ({ siteUrl: "https://rewards.example.test", emailEnabled: true }) }));
 vi.mock("@/lib/security/rate-limit", () => ({ takeRateLimit: mocks.limit }));
-vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser: mocks.getUser }, rpc: mocks.rpc }) }));
+// A tiny stand-in for from("members").update(...).eq(...).eq(...).select(...).
+const query = { eq: (column: string, value: unknown) => { mocks.eqs.push([column, value]); return query; }, select: () => mocks.updated() };
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser: mocks.getUser }, rpc: mocks.rpc,
+  from: () => ({ update: (values: unknown) => { mocks.update(values); return query; } }) }) }));
 import { runMemberAction } from "./actions";
 
 // Synthetic ids; Supabase is mocked.
@@ -21,6 +24,25 @@ beforeEach(() => {
   mocks.getUser.mockResolvedValue({ data: { user: { id: "user-1" } }, error: null });
   mocks.limit.mockResolvedValue("ok");
   mocks.rpc.mockResolvedValue({ data: { result: "done" }, error: null });
+  mocks.eqs.length = 0;
+});
+
+describe("leaderboard opt-in", () => {
+  it("shows or hides only the signed-in member's own row", async () => {
+    mocks.updated.mockResolvedValue({ data: [{ id: "m1" }], error: null });
+    expect(await (await runMemberAction(json({ show: "1" }), "community", "board")).json()).toEqual({ outcome: "board_on" });
+    expect(mocks.update).toHaveBeenCalledWith({ show_on_leaderboard: true });
+    expect(mocks.eqs).toEqual([["auth_user_id", "user-1"], ["status", "active"]]);
+    expect((await runMemberAction(post({ show: "0" }), "community", "board")).headers.get("location")).toBe("/community?survivor=board_off");
+    expect(mocks.update).toHaveBeenLastCalledWith({ show_on_leaderboard: false });
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+  it("refuses anything but 1 or 0, and says not linked with no active row", async () => {
+    expect((await runMemberAction(post({ show: "yes" }), "community", "board")).headers.get("location")).toBe("/community?survivor=invalid");
+    expect(mocks.update).not.toHaveBeenCalled();
+    mocks.updated.mockResolvedValue({ data: [], error: null });
+    expect((await runMemberAction(post({ show: "1" }), "community", "board")).headers.get("location")).toBe("/community?survivor=not_linked");
+  });
 });
 
 describe("member actions", () => {

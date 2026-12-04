@@ -916,3 +916,64 @@ html[data-holiday] .season-card :focus-visible, html[data-holiday] .holiday-pass
 /* Share last week as a story image. */
 .recap-share { display: grid; gap: 8px; }
 .recap-share .survivor-button { gap: 8px; justify-self: start; }
+
+/* The Summer Survivor board on Community. Rank numbers set the rhythm; your
+   own row is a soft lime band, never an edge bar. */
+.board { display: grid; gap: 14px; }
+.board-card, .board-winners { display: grid; gap: 14px; padding: 18px; border-radius: 22px; background: var(--card); border: 1px solid var(--border); }
+.board-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.board-views { display: inline-grid; grid-template-columns: repeat(2, auto); gap: 4px; padding: 4px; border-radius: 12px; background: var(--raised); }
+.board-views button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 9px; background: transparent; color: var(--muted-foreground); font-size: 0.8125rem; font-weight: 600; }
+.board-views button[aria-pressed="true"] { background: var(--card); color: var(--foreground); }
+.board-views button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.board-when { color: var(--muted-foreground); font-size: 0.8125rem; }
+.board-list, .board-winners ol { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.board-list li, .board-winners li { display: grid; grid-template-columns: 2rem 36px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 52px; padding: 6px 8px; border-radius: 14px; }
+.board-winners li { grid-template-columns: 36px minmax(0, 1fr) auto; }
+.board-list li[data-me], .board-winners li[data-me] { background: rgb(200 240 75 / 0.08); }
+/* A quiet "···" centred above your row when you're further down the board. */
+.board-list li[data-gap] { margin-top: 22px; }
+.board-list li[data-gap]::before { content: "···"; position: absolute; left: 50%; top: -20px; transform: translateX(-50%); color: var(--muted-foreground); letter-spacing: 0.2em; line-height: 1; }
+.board-list li { position: relative; }
+.board-rank { font: 700 1.25rem/1 var(--font-space-grotesk), sans-serif; text-align: center; font-variant-numeric: tabular-nums; color: var(--muted-foreground); }
+.board-list li:nth-child(-n + 3) .board-rank { color: var(--foreground); }
+.board-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.board-you { color: var(--primary); font-weight: 600; }
+.board-sessions { font: 700 1.125rem/1 var(--font-space-grotesk), sans-serif; font-variant-numeric: tabular-nums; }
+.board-sessions small { color: var(--muted-foreground); font: 500 0.75rem/1 var(--font-sans, inherit); }
+.board-empty { color: var(--muted-foreground); font-size: 0.875rem; line-height: 1.5; }
+.board-note { color: var(--muted-foreground); font-size: 0.75rem; line-height: 1.5; }
+.board-winners-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.board-winners h3 { display: flex; align-items: center; gap: 8px; font: var(--type-card); }
+.board-winners h3 svg { color: var(--primary); }
+.board-medal { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; font-weight: 700; background: var(--raised); color: var(--foreground); }
+.board-medal[data-rank="1"] { background: var(--primary); color: var(--background); }
+.board-points { color: var(--primary); font: 700 1rem/1 var(--font-space-grotesk), sans-serif; }
+.board-optin { display: grid; gap: 10px; padding: 16px 18px; border-radius: 18px; background: var(--card); border: 1px solid var(--border); font-size: 0.875rem; line-height: 1.5; color: var(--muted-foreground); }
+.board-optin .survivor-button { justify-self: start; }
+
+/* The podium (Nash, 4 Dec, after his reference; our colours): 2nd, 1st, 3rd,
+   1st tallest under a crown. Each place has its colour on the ring and the
+   step: Asset lime, pool aqua, sunset coral. Steps sit side by side with a
+   lighter top face, a big place number, and fade down into the card. */
+.board-podium { --step-1: #C8F04B; --step-2: #4FD1D9; --step-3: #FF8A65;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 0; margin: 8px -4px 0; padding: 0; list-style: none; }
+.board-podium li { --step: var(--step-2); display: grid; justify-items: center; gap: 6px; min-width: 0; text-align: center; }
+.board-podium li[data-step="1"] { --step: var(--step-1); }
+.board-podium li[data-step="3"] { --step: var(--step-3); }
+.board-podium-crown { color: var(--step-1); margin-bottom: -4px; filter: drop-shadow(0 4px 10px rgb(200 240 75 / 0.35)); }
+.board-podium-avatar { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--raised); color: var(--foreground);
+  font: 700 1.125rem/1 var(--font-space-grotesk), sans-serif; box-shadow: 0 0 0 3px var(--card), 0 0 0 5px var(--step); }
+.board-podium li[data-step="1"] .board-podium-avatar { width: 68px; height: 68px; font-size: 1.375rem; }
+.board-podium-name { max-width: 100%; padding: 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: 0.9375rem; }
+.board-podium-sessions { padding: 3px 10px; border-radius: 999px; background: var(--raised); color: var(--muted-foreground); font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.board-podium-step { position: relative; display: grid; place-items: start center; width: 100%; margin-top: 18px; padding-top: 14px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--step) 85%, transparent) 0%, color-mix(in srgb, var(--step) 35%, transparent) 55%, transparent 100%); }
+/* The top face: a lighter band that narrows toward the back, for depth. */
+.board-podium-step::before { content: ""; position: absolute; left: 0; right: 0; top: -14px; height: 14px;
+  background: color-mix(in srgb, var(--step) 55%, white); clip-path: polygon(7% 0, 93% 0, 100% 100%, 0 100%); }
+.board-podium-step > span { font: 700 2.5rem/1 var(--font-space-grotesk), sans-serif; color: rgb(255 255 255 / 0.92); text-shadow: 0 2px 10px rgb(0 0 0 / 0.25); }
+.board-podium li[data-step="1"] .board-podium-step { height: 128px; }
+.board-podium li[data-step="1"] .board-podium-step > span { font-size: 3.25rem; color: #0E0F12; text-shadow: none; }
+.board-podium li[data-step="2"] .board-podium-step { height: 96px; }
+.board-podium li[data-step="3"] .board-podium-step { height: 78px; }
