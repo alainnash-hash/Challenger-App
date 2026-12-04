@@ -773,6 +773,13 @@ export type Database = {
         }
         Relationships: []
       }
+      security_events: {
+        Row: { at: string; counts: number[] | null; country: string | null; detail: string | null; id: number; ip_hash: string | null; kind: string; subject: string | null }
+        ComputedFields: never
+        Insert: { at?: string; counts?: number[] | null; country?: string | null; detail?: string | null; id?: never; ip_hash?: string | null; kind: string; subject?: string | null }
+        Update: { at?: string; counts?: number[] | null; country?: string | null; detail?: string | null; id?: never; ip_hash?: string | null; kind?: string; subject?: string | null }
+        Relationships: []
+      }
       settings: {
         Row: {
           core_checkins_per_week: number
@@ -1335,6 +1342,10 @@ export type Database = {
           sessions: number
         }[]
       }
+      record_security_event: {
+        Args: { p_counts: number[] | null; p_country: string | null; p_detail: string | null; p_ip_hash: string | null; p_kind: string; p_subject: string | null; p_user: string | null }
+        Returns: undefined
+      }
       running_season: {
         Args: { p_today: string }
         Returns: {
@@ -1415,6 +1426,8 @@ export type Database = {
         }
         Returns: string
       }
+      security_grants_report: { Args: Record<PropertyKey, never>; Returns: Json }
+      security_signals: { Args: { p_known: string[]; p_limit: number; p_since: string }; Returns: Json }
       set_singlet_size: { Args: { p_size: string }; Returns: Json }
       survivor_cancel_workout: {
         Args: Record<PropertyKey, never>
