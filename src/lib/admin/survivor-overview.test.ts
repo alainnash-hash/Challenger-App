@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest";
+import { survivorOverview, type OverviewRows } from "./survivor-overview";
+
+// Synthetic members and numbers.
+const season = { id: "s1", name: "Summer Survivor", opens_on: "2026-12-04", starts_on: "2026-12-07", ends_on: "2027-01-25", target_sessions: 12 };
+const base: OverviewRows = {
+  season,
+  members: [{ id: "a", memberNumber: "T-0001", joinedAt: "2026-12-04T01:00:00.000Z" }, { id: "b", memberNumber: "T-0002", joinedAt: "2026-12-04T02:00:00.000Z" }],
+  days: [
+    { member_id: "a", local_date: "2026-12-04", kinds: ["gym"] },
+    { member_id: "a", local_date: "2026-12-08", kinds: ["physio"] },
+    { member_id: "a", local_date: "2026-12-09", kinds: [] },
+    { member_id: "b", local_date: "2026-12-03", kinds: ["gym"] },
+  ],
+  away: [{ member_id: "b", local_date: "2026-12-10" }],
+  completions: [{ member_id: "a", mission_id: "gym3", completed_on: "2026-12-10" }, { member_id: "a", mission_id: "app1", completed_on: "2026-12-05" }],
+  gymMissionIds: ["gym3"],
+  holidayWeeks: [{ member_id: "b", week_start: "2026-12-07" }],
+};
+
+describe("Survivor overview for staff", () => {
+  it("counts each member's own and public sessions, missions and last session day", () => {
+    const overview = survivorOverview(base, "2026-12-11");
+    expect(overview.members[0]).toEqual({
+      memberNumber: "T-0001", joinedAt: "2026-12-04T01:00:00.000Z", sessions: 3, publicSessions: 2, target: 12,
+      onTrack: true, holiday: false, missionsDone: 2, lastSessionDay: "2026-12-10",
+    });
+    // The 3 Dec visit is before the season opened.
+    expect(overview.members[1]).toMatchObject({ memberNumber: "T-0002", sessions: 1, publicSessions: 1, holiday: true, missionsDone: 0 });
+    expect(overview).toMatchObject({ joined: 2, holidayNow: 1, reached: 0, season: { week: 1, startsOn: "2026-12-07", opensOn: "2026-12-04", target: 12 } });
+  });
+  it("on track: sessions at least the share of the target for the days already past", () => {
+    // 53 days from 4 Dec to 25 Jan; by 25 Dec, 21 days have passed: round(12 x 21 / 53) = 5.
+    const overview = survivorOverview(base, "2026-12-25");
+    expect(overview.members.map((member) => member.onTrack)).toEqual([false, false]);
+    // On the opening day nobody is behind.
+    expect(survivorOverview(base, "2026-12-04").members.every((member) => member.onTrack)).toBe(true);
+  });
+  it("pre-season: week 0, and the holiday week is the short one; null before it opens", () => {
+    const overview = survivorOverview({ ...base, holidayWeeks: [{ member_id: "a", week_start: "2026-12-04" }] }, "2026-12-05");
+    expect(overview.season?.week).toBe(0);
+    expect(overview.holidayNow).toBe(1);
+    expect(survivorOverview(base, "2026-12-03").season?.week).toBeNull();
+    expect(survivorOverview({ ...base, season: { ...season, opens_on: null } }, "2026-12-08").season).not.toHaveProperty("opensOn");
+  });
+  it("no season: season null and no members", () => {
+    expect(survivorOverview({ ...base, season: null }, "2026-12-05")).toEqual({ season: null, joined: 0, onTrack: 0, reached: 0, holidayNow: 0, members: [] });
+  });
+  it("never returns names, emails or kinds", () => {
+    const text = JSON.stringify(survivorOverview(base, "2026-12-11"));
+    expect(text).not.toMatch(/physio|gym"|@|kinds/);
+  });
+});
