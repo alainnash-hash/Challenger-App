@@ -73,6 +73,11 @@ describe("Summer Survivor progress", () => {
     expect(survivorProgress(rows, "2026-12-15").mission?.points).toBe(75);
     expect(survivorProgress(rows, "2026-12-08").mission?.points).toBe(40);
   });
+  it("pre-season days show while it runs, then don't count from week 1", () => {
+    const pre = { ...base, season: { ...base.season, opens_on: "2026-12-04" }, days: [{ local_date: "2026-12-04", kinds: ["gym"] }, { local_date: "2026-12-08", kinds: ["gym"] }] };
+    expect(survivorProgress(pre, "2026-12-05").sessions).toBe(1);
+    expect(survivorProgress(pre, "2026-12-09").sessions).toBe(1);
+  });
   it("after the end: week stays 7 and nothing is running", () => {
     expect(survivorProgress(base, "2027-02-02")).toMatchObject({ week: 7, running: false, mission: null });
   });

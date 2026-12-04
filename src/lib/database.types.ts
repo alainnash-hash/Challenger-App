@@ -507,17 +507,20 @@ export type Database = {
           joined_at: string
           member_id: string
           season_id: string
+          singlet_size: string | null
         }
         ComputedFields: never
         Insert: {
           joined_at?: string
           member_id: string
           season_id: string
+          singlet_size?: string | null
         }
         Update: {
           joined_at?: string
           member_id?: string
           season_id?: string
+          singlet_size?: string | null
         }
         Relationships: [
           {
@@ -587,9 +590,50 @@ export type Database = {
           },
         ]
       }
+      season_winners: {
+        Row: {
+          awarded_at: string
+          member_id: string
+          rank: number
+          season_id: string
+          sessions: number
+        }
+        ComputedFields: never
+        Insert: {
+          awarded_at?: string
+          member_id: string
+          rank: number
+          season_id: string
+          sessions: number
+        }
+        Update: {
+          awarded_at?: string
+          member_id?: string
+          rank?: number
+          season_id?: string
+          sessions?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "season_winners_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "season_winners_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       seasons: {
         Row: {
           away_per_week: number
+          bonus_points: number[]
           ends_on: string
           holiday_weeks_max: number
           id: string
@@ -597,16 +641,25 @@ export type Database = {
           mission_points: number
           name: string
           opens_on: string | null
+          prize_text: string | null
           reward_text: string | null
           share_points: number
           slug: string
           starts_on: string
           target_sessions: number
           season_opens: string | null
+          season_standings: {
+            member_id: string
+            mission_points: number
+            opted_in: boolean
+            reached: string
+            sessions: number
+          } | null
         }
-        ComputedFields: "season_opens"
+        ComputedFields: "season_opens" | "season_standings"
         Insert: {
           away_per_week: number
+          bonus_points?: number[]
           ends_on: string
           holiday_weeks_max: number
           id?: string
@@ -614,6 +667,7 @@ export type Database = {
           mission_points: number
           name: string
           opens_on?: string | null
+          prize_text?: string | null
           reward_text?: string | null
           share_points: number
           slug: string
@@ -622,6 +676,7 @@ export type Database = {
         }
         Update: {
           away_per_week?: number
+          bonus_points?: number[]
           ends_on?: string
           holiday_weeks_max?: number
           id?: string
@@ -629,6 +684,7 @@ export type Database = {
           mission_points?: number
           name?: string
           opens_on?: string | null
+          prize_text?: string | null
           reward_text?: string | null
           share_points?: number
           slug?: string
@@ -722,6 +778,79 @@ export type Database = {
           received_at?: string
         }
         Relationships: []
+      }
+      week_awards: {
+        Row: {
+          awarded_at: string
+          season_id: string
+          week_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          awarded_at?: string
+          season_id: string
+          week_start: string
+        }
+        Update: {
+          awarded_at?: string
+          season_id?: string
+          week_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "week_awards_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      week_winners: {
+        Row: {
+          awarded_at: string
+          member_id: string
+          points: number
+          rank: number
+          season_id: string
+          sessions: number
+          week_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          awarded_at?: string
+          member_id: string
+          points: number
+          rank: number
+          season_id: string
+          sessions: number
+          week_start: string
+        }
+        Update: {
+          awarded_at?: string
+          member_id?: string
+          points?: number
+          rank?: number
+          season_id?: string
+          sessions?: number
+          week_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "week_winners_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "week_winners_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       weekly_streaks: {
         Row: {
@@ -874,6 +1003,29 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_season_standings: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          display_name: string
+          member_number: string
+          opted_in: boolean
+          prize_rank: number
+          rank: number
+          sessions: number
+        }[]
+      }
+      admin_set_bonus_points: { Args: { p_points: number[] }; Returns: Json }
+      admin_week_standings: {
+        Args: { p_week_start: string }
+        Returns: {
+          display_name: string
+          member_number: string
+          opted_in: boolean
+          prize_rank: number
+          rank: number
+          sessions: number
+        }[]
+      }
       admin_workout_archive: { Args: { p_id: string }; Returns: Json }
       admin_workout_create: {
         Args: {
@@ -891,6 +1043,8 @@ export type Database = {
       }
       apply_attendance_days: { Args: { p_events: Json }; Returns: Json }
       apply_membership_changes: { Args: { p_events: Json }; Returns: Json }
+      award_season_prizes: { Args: Record<PropertyKey, never>; Returns: Json }
+      award_week_bonus: { Args: { p_week_start: string }; Returns: Json }
       claim_member_number: {
         Args: { p_member_id: string; p_number: string; p_token: string }
         Returns: Json
@@ -933,6 +1087,37 @@ export type Database = {
       complete_workout: { Args: { p_workout: string }; Returns: Json }
       current_member_id: { Args: Record<PropertyKey, never>; Returns: string }
       gym_today: { Args: Record<PropertyKey, never>; Returns: string }
+      last_week_winners: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          initial: string
+          me: boolean
+          name: string
+          points: number
+          rank: number
+          week_start: string
+        }[]
+      }
+      leaderboard_season: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          initial: string
+          me: boolean
+          name: string
+          rank: number
+          sessions: number
+        }[]
+      }
+      leaderboard_week: {
+        Args: { p_week_start: string }
+        Returns: {
+          initial: string
+          me: boolean
+          name: string
+          rank: number
+          sessions: number
+        }[]
+      }
       member_current: { Args: { p_member: string }; Returns: boolean }
       mission_points: {
         Args: {
@@ -948,10 +1133,38 @@ export type Database = {
         Returns: number
       }
       my_points_balance: { Args: Record<PropertyKey, never>; Returns: number }
+      own_season_sessions: {
+        Args: {
+          p_member: string
+          p_season: Omit<
+            Database["public"]["Tables"]["seasons"]["Row"],
+            Database["public"]["Tables"]["seasons"]["ComputedFields"]
+          >
+        }
+        Returns: number
+      }
+      range_standings: {
+        Args: {
+          p_from: string
+          p_season: Omit<
+            Database["public"]["Tables"]["seasons"]["Row"],
+            Database["public"]["Tables"]["seasons"]["ComputedFields"]
+          >
+          p_to: string
+        }
+        Returns: {
+          member_id: string
+          mission_points: number
+          opted_in: boolean
+          reached: string
+          sessions: number
+        }[]
+      }
       running_season: {
         Args: { p_today: string }
         Returns: {
           away_per_week: number
+          bonus_points: number[]
           ends_on: string
           holiday_weeks_max: number
           id: string
@@ -959,6 +1172,7 @@ export type Database = {
           mission_points: number
           name: string
           opens_on: string | null
+          prize_text: string | null
           reward_text: string | null
           share_points: number
           slug: string
@@ -991,6 +1205,21 @@ export type Database = {
         }
         Returns: string
       }
+      season_standings: {
+        Args: {
+          p_season: Omit<
+            Database["public"]["Tables"]["seasons"]["Row"],
+            Database["public"]["Tables"]["seasons"]["ComputedFields"]
+          >
+        }
+        Returns: {
+          member_id: string
+          mission_points: number
+          opted_in: boolean
+          reached: string
+          sessions: number
+        }[]
+      }
       season_week_end: {
         Args: {
           p_season: Omit<
@@ -1011,6 +1240,7 @@ export type Database = {
         }
         Returns: string
       }
+      set_singlet_size: { Args: { p_size: string }; Returns: Json }
       survivor_claim_share: { Args: Record<PropertyKey, never>; Returns: Json }
       survivor_join: { Args: Record<PropertyKey, never>; Returns: Json }
       survivor_log_away: { Args: { p_workout: string }; Returns: Json }
@@ -1023,6 +1253,22 @@ export type Database = {
       unlink_member: {
         Args: { p_member_id: string; p_request_id: string }
         Returns: Json
+      }
+      week_standings: {
+        Args: {
+          p_season: Omit<
+            Database["public"]["Tables"]["seasons"]["Row"],
+            Database["public"]["Tables"]["seasons"]["ComputedFields"]
+          >
+          p_week_start: string
+        }
+        Returns: {
+          member_id: string
+          mission_points: number
+          opted_in: boolean
+          reached: string
+          sessions: number
+        }[]
       }
     }
     Enums: {

@@ -49,7 +49,11 @@ export function survivorProgress(rows: SurvivorRows, today: string): Survivor {
 
   const gymMissions = new Set(rows.missions.filter((mission) => mission.place === "gym").map((mission) => mission.id));
   // Only days that have happened count.
-  const counts = (date: string) => inSeason(date) && date <= today;
+  // The pre-season is for testing (Nash, 4 Dec): its days show while it runs,
+  // but from week 1 the count starts again on starts_on, like the singlet and
+  // the rankings in the database.
+  const countFrom = today >= season.starts_on ? season.starts_on : opens;
+  const counts = (date: string) => inSeason(date) && date >= countFrom && date <= today;
   const sessionDays = new Set<string>();
   for (const day of rows.days) if (day.kinds.length > 0 && counts(day.local_date)) sessionDays.add(day.local_date);
   for (const away of rows.away) if (counts(away.local_date)) sessionDays.add(away.local_date);

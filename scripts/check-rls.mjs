@@ -27,6 +27,9 @@ export const tables = [
   "workout_exercises",
   "workout_assignments",
   "community_replies",
+  "week_winners",
+  "week_awards",
+  "season_winners",
 ];
 
 /**
