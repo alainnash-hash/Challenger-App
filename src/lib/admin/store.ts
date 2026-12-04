@@ -17,6 +17,8 @@ export function maskEmail(email: string): string {
   return `${email[0]}***${email.slice(at)}`;
 }
 
+const resultOf = (data: unknown) => (data && typeof data === "object" && typeof (data as { result?: unknown }).result === "string" ? (data as { result: string }).result : "unavailable");
+
 export function adminStore(admin = createAdminClient()) {
   const check = <T>({ data, error }: { data: T; error: unknown }) => { if (error) throw error; return data; };
   return {
@@ -96,6 +98,65 @@ export function adminStore(admin = createAdminClient()) {
         };
       });
     },
+    // Who wrote a post and whether it is already hidden; null when there is no such post.
+    async postForHide(postId: string): Promise<{ memberId: string; hidden: boolean } | null> {
+      const row = check(await admin.from("community_posts").select("member_id, hidden_at").eq("id", postId).maybeSingle());
+      return row ? { memberId: row.member_id, hidden: row.hidden_at !== null } : null;
+    },
+    async hidePost(postId: string, staffName: string): Promise<string> {
+      return resultOf(check(await admin.rpc("community_hide_post", { p_post: postId, p_staff: staffName })));
+    },
+    // The running (or next) season's live missions, with how many members did each.
+    async missions(today: string) {
+      const season = check(await admin.from("seasons").select("id, name, opens_on, starts_on, ends_on, target_sessions, mission_points")
+        .gte("ends_on", today).order("starts_on").limit(1).maybeSingle());
+      if (!season) return null;
+      const missions = check(await admin.from("season_missions").select("id, unlocks_on, title, body, place, points")
+        .eq("season_id", season.id).is("archived_at", null).order("unlocks_on")) ?? [];
+      const done = missions.length === 0 ? [] : check(await admin.from("mission_completions").select("mission_id")
+        .in("mission_id", missions.map((mission) => mission.id)).limit(100000)) ?? [];
+      const counts = new Map<string, number>();
+      for (const row of done) counts.set(row.mission_id, (counts.get(row.mission_id) ?? 0) + 1);
+      return {
+        season,
+        missions: missions.map((mission) => {
+          const completions = counts.get(mission.id) ?? 0;
+          return {
+            id: mission.id, weekStart: mission.unlocks_on, title: mission.title, description: mission.body,
+            place: mission.place as "app" | "gym", points: mission.points ?? season.mission_points, completions, editable: completions === 0,
+          };
+        }),
+      };
+    },
+    async saveMission(id: string | null, mission: { weekStart: string; title: string; description: string; place: "app" | "gym"; points: number }) {
+      const data = check(await admin.rpc("admin_mission_save", {
+        p_id: id, p_week_start: mission.weekStart, p_title: mission.title, p_body: mission.description, p_place: mission.place, p_points: mission.points,
+      })) as { result?: string; id?: string } | null;
+      return { result: data?.result ?? "unavailable", id: data?.id };
+    },
+    async archiveMission(id: string): Promise<string> {
+      return resultOf(check(await admin.rpc("admin_mission_archive", { p_id: id })));
+    },
+    async createWorkout(workout: { title: string; coachName: string; note: string | null; dueOn: string; points: number; exercises: { name: string; detail?: string }[]; memberNumbers: string[] | null; staffName: string }) {
+      const data = check(await admin.rpc("admin_workout_create", {
+        p_title: workout.title, p_coach: workout.coachName, p_note: workout.note, p_due: workout.dueOn, p_points: workout.points,
+        p_exercises: workout.exercises as unknown as Json, p_member_numbers: workout.memberNumbers, p_staff: workout.staffName,
+      })) as { result?: string; id?: string; assigned?: number; not_found?: string[] } | null;
+      return { result: data?.result ?? "unavailable", id: data?.id, assigned: data?.assigned ?? 0, notFound: data?.not_found ?? [] };
+    },
+    // Live workouts for the dashboard list: titles and counts only, never the coach's note.
+    async workouts() {
+      const rows = check(await admin.from("workouts").select("id, title, coach_name, due_on, points, workout_assignments(completed_at)")
+        .is("archived_at", null).order("due_on", { ascending: false }).limit(200)) ?? [];
+      return rows.map((row) => {
+        const assignments = (row.workout_assignments as unknown as { completed_at: string | null }[] | null) ?? [];
+        return { id: row.id, title: row.title, coachName: row.coach_name, dueOn: row.due_on, points: row.points,
+          assigned: assignments.length, completed: assignments.filter((assignment) => assignment.completed_at !== null).length };
+      });
+    },
+    async archiveWorkout(id: string): Promise<string> {
+      return resultOf(check(await admin.rpc("admin_workout_archive", { p_id: id })));
+    },
     async gymTimeZone(): Promise<string> {
       const settings = check(await admin.from("settings").select("timezone").single());
       return settings?.timezone ?? "Australia/Melbourne";
@@ -105,7 +166,7 @@ export function adminStore(admin = createAdminClient()) {
     // another attempt is running, or null when this caller should do the work.
     // Retrying after an outage, or after an attempt that died (over 2 minutes
     // with no answer), is a single conditional update, so only one caller wins.
-    async claimRequest(requestId: string, action: "link" | "unlink", memberId: string, bodyHash: string): Promise<{ response: Json } | "pending" | "conflict" | null> {
+    async claimRequest(requestId: string, action: string, memberId: string | null, bodyHash: string): Promise<{ response: Json } | "pending" | "conflict" | null> {
       const inserted = await admin.from("admin_requests").insert({ request_id: requestId, action, member_id: memberId, body_hash: bodyHash });
       if (!inserted.error) return null;
       if ((inserted.error as { code?: string }).code !== "23505") throw inserted.error;
@@ -125,9 +186,9 @@ export function adminStore(admin = createAdminClient()) {
     async finishRequest(requestId: string, response: Json) {
       check(await admin.from("admin_requests").update({ response }).eq("request_id", requestId));
     },
-    async audit(actor: Actor, action: string, memberId: string, details: Record<string, unknown>) {
+    async audit(actor: Actor, action: string, memberId: string | null, details: Record<string, unknown>) {
       check(await admin.from("admin_audit").insert({
-        staff_name: actor.name, action, target_type: "member", target_id: memberId,
+        staff_name: actor.name, action, target_type: memberId ? "member" : null, target_id: memberId,
         details: { staffId: actor.staffId, ...details } as NonNullable<Json>,
       }));
     },

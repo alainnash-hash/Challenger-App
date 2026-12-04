@@ -34,7 +34,7 @@ export async function readAdminJson(request: Request): Promise<unknown> {
   try { return JSON.parse(text); } catch { return undefined; }
 }
 
-const actorSchema = z.object({ staffId: z.uuid(), name: z.string().trim().min(1).max(80) }).strict();
+export const actorSchema = z.object({ staffId: z.uuid(), name: z.string().trim().min(1).max(80) }).strict();
 export const adminLinkSchema = z.object({
   memberId: z.uuid(),
   memberNumber: memberNumberSchema,
@@ -46,4 +46,28 @@ export const adminUnlinkSchema = z.object({
   actor: actorSchema,
   requestId: z.uuid(),
   reason: z.string().trim().min(1).max(200),
+}).strict();
+
+// Phase 3 (shapes agreed with Jimmy, 4 Dec).
+const write = { actor: actorSchema, requestId: z.uuid() };
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+export const adminHideSchema = z.object({ postId: z.uuid(), reason: z.string().trim().min(1).max(200), ...write }).strict();
+export const adminMissionSchema = z.object({
+  weekStart: day,
+  title: z.string().trim().min(1).max(80),
+  description: z.string().trim().min(1).max(500),
+  place: z.enum(["app", "gym"]),
+  points: z.number().int().min(1).max(200),
+  ...write,
+}).strict();
+export const adminArchiveSchema = z.object(write).strict();
+export const adminWorkoutSchema = z.object({
+  title: z.string().trim().min(1).max(80),
+  coachName: z.string().trim().min(1).max(80),
+  note: z.string().trim().max(500).optional(),
+  dueOn: day,
+  points: z.number().int().min(0).max(300),
+  exercises: z.array(z.object({ name: z.string().trim().min(1).max(80), detail: z.string().trim().max(120).optional() }).strict()).min(1).max(20),
+  assignTo: z.union([z.object({ memberNumbers: z.array(memberNumberSchema).min(1).max(1000) }).strict(), z.object({ all: z.literal(true) }).strict()]),
+  ...write,
 }).strict();
