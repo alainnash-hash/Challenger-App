@@ -698,6 +698,12 @@ html[data-intro="seen"] .intro { display: none; }
 .auth-button:focus-visible, .account-next:focus-visible, [role="tab"]:focus-visible, .page-error-retry:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 3px; }
 .page-error-retry { justify-self: start; min-height: 44px; padding: 0 18px; border: 0; border-radius: 14px; background: var(--primary); color: var(--background); font-weight: 600; }
 
+/* iPhones only allow the card to follow the phone after a tap: this asks once. */
+.tilt-ask { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border: 0; border-radius: 16px;
+  background: rgb(0 0 0 / 0.28); color: #FFFFFF; font-size: 0.75rem; font-weight: 600; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.tilt-ask:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; }
+.season-card > .tilt-ask { position: absolute; top: 14px; right: 14px; z-index: 2; }
+
 /* Holiday mode (Nash, 4 Dec): slide to go on holiday; the card becomes a
    boarding pass for the week, sunset over the ocean, with a stamp per away workout. */
 .holiday-off { display: grid; gap: 12px; padding: 18px; border-radius: 22px; background: var(--card); border: 1px solid var(--border); }
