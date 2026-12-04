@@ -1,5 +1,5 @@
 -- The weekly Summer Survivor leaderboard and its top-3 bonus (rules v1,
--- Nash 4 Dec; design from Jimmy, 5 Dec; Nash: "continue building").
+-- Nash 4 Dec; design from Jimmy, 4 Dec; Nash: "continue building").
 --
 -- Ranked per season week (Mon-Sun; the pre-season is week 0) by PUBLIC
 -- sessions: days with a gym, recovery or logged visit (never physio- or
@@ -12,7 +12,7 @@
 alter table public.members alter column show_on_leaderboard set default false;
 update public.members set show_on_leaderboard = false where show_on_leaderboard;
 
--- The season's prizes (Nash, 5 Dec): "so at end everyone who finished the
+-- The season's prizes (Nash, 4 Dec): "so at end everyone who finished the
 -- season commited gets the singlet i sent. then top 5 gets goodies and that
 -- duffle bag", and the target is 21 sessions ("make it 3 times a week maybe?
 -- so 21?"). Staff can edit the wording.
@@ -107,7 +107,7 @@ $$;
 revoke all on function public.week_standings(public.seasons, date) from public, anon, authenticated;
 
 -- The whole season so far (the duffle-bag race), from week 1 (7 Dec) to
--- today: the pre-season is only for testing (Nash, 5 Dec: "the preseason is
+-- today: the pre-season is only for testing (Nash, 4 Dec: "the preseason is
 -- only for my clients and me to test and make fixes"), so it never counts.
 create or replace function public.season_standings(p_season public.seasons)
 returns table (member_id uuid, opted_in boolean, sessions int, mission_points int, reached date)
@@ -254,7 +254,7 @@ grant select on public.week_awards to service_role;
 -- Awards the top-3 bonus for a FINISHED week (server only). The daily cron
 -- runs at 11:00 Melbourne, after ahp-sync's nightly run has sent Sunday's
 -- visits (M1); visits logged after that never change the week's winners.
--- Everyone who qualifies can win (Nash, 5 Dec: "everyone as long as they
+-- Everyone who qualifies can win (Nash, 4 Dec: "everyone as long as they
 -- qualify"): joined, active, current, at least one public session, opted in
 -- to the board or not; a hidden winner is paid but never named to others.
 -- Everyone tied at a rank gets that rank's bonus. The week is frozen on its
