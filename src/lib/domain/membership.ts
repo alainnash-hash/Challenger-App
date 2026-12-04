@@ -37,8 +37,9 @@ type MembershipFacts = Pick<MembershipChangedEvent, "current" | "recoveryAccess"
 // membership.changed event alike. Unknown access (a plan not yet in ahp-sync's
 // plan list) counts as not included, so a member is never asked to use
 // something they may not have. A membership that is no longer current keeps
-// the link and earned points, but nothing is offered (missions, season
-// counting) until it is current again.
+// the link, earned points and visit points, but is offered no missions (home.ts
+// eligibleHomeMissions) and, with Summer Survivor, no season counting, until it
+// is current again (Jimmy's call for launch, 4 Dec).
 export function entitlementsFrom(membership: MembershipFacts) {
   return {
     current: membership.current,
