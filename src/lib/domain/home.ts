@@ -31,7 +31,26 @@ export const homeDashboardSchema = z.object({
     weeks: z.number().int().positive().safe(),
     sessions: count,
     target: z.number().int().positive().safe(),
-    reward: z.string().trim().min(1).max(24),
+    // Null until Nash decides it: "Survivor reward: coming soon".
+    reward: z.string().trim().min(1).max(24).nullable(),
+    // Summer Survivor (survivorProgress in ./survivor). Defaults keep the sample
+    // page and a season without these details working.
+    joined: z.boolean().default(true),
+    running: z.boolean().default(true),
+    startsOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    lapsed: z.boolean().default(false),
+    mission: z.object({
+      id: z.string().min(1).max(64),
+      title: z.string().trim().min(1).max(80),
+      body: z.string().trim().min(1).max(240),
+      place: z.enum(["app", "gym"]),
+      points: count,
+      done: z.boolean(),
+    }).strict().nullable().default(null),
+    share: z.object({ points: count, claimed: z.boolean() }).strict().optional(),
+    holiday: z.object({
+      on: z.boolean(), weeksUsed: count, weeksMax: count, awayThisWeek: count, awayMax: count, loggedToday: z.boolean(),
+    }).strict().optional(),
   }).strict().refine((season) => season.week <= season.weeks).optional(),
   bonusMissions: z.array(missionSchema).refine((missions) =>
     new Set(missions.map((mission) => mission.kind)).size === missions.length,

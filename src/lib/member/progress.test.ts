@@ -31,6 +31,17 @@ describe("a linked member's Home data", () => {
     expect(home.pointsFrom).toBe("2026-12-01");
     expect(homeDashboardSchema.safeParse(home).success).toBe(true);
   });
+  it("puts Summer Survivor on Home when a season exists, counting the member's own days", () => {
+    const season = {
+      season: { id: "s1", name: "Summer Survivor", label: "Summer season", starts_on: "2026-11-30", ends_on: "2027-01-25", target_sessions: 12, reward_text: null, away_per_week: 3, holiday_weeks_max: 2, mission_points: 40, share_points: 10 },
+      missions: [], joined: false, away: [], completions: [], holidayWeeks: [], shareWeeks: [],
+    };
+    const home = homeFromRows({ member, settings, days, balance: 0, now, season });
+    // 30 Nov, 1 Dec (and the physio day on 27 Nov is before the start).
+    expect(home.season).toMatchObject({ name: "Summer Survivor", target: 12, sessions: 2, joined: false, reward: null, running: true });
+    expect(homeDashboardSchema.safeParse(home).success).toBe(true);
+    expect(homeFromRows({ member, settings, days, balance: 0, now }).season).toBeUndefined();
+  });
   it("reads a lapsed membership from the snapshot", () => {
     const home = homeFromRows({ member: { ...member, entitlements: { ...member.entitlements, current: false } }, settings, days, balance: 0, now });
     expect(home.entitlements.current).toBe(false);

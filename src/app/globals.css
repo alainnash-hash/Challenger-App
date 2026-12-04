@@ -419,6 +419,10 @@ a:focus-visible {
 .season-progress { align-self: end; display: grid; gap: 6px; margin-top: 2px; }
 .season-progress p { display: flex; justify-content: space-between; gap: 12px; font-size: 0.8125rem; text-shadow: 0 1px 6px rgb(8 40 90 / 0.55); }
 .season-progress span { color: rgb(255 255 255 / 0.9); }
+.season-join { align-self: end; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.season-join button { min-height: 48px; padding: 0 22px; border: 0; border-radius: 14px; background: var(--season-sand); color: #0B2A4A; font-weight: 700; font-size: 0.9375rem; }
+.season-join button:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 3px; }
+.season-join span { color: rgb(255 255 255 / 0.9); font-size: 0.8125rem; text-shadow: 0 1px 6px rgb(8 40 90 / 0.55); }
 .season-bar { height: 8px; border-radius: 4px; background: rgb(255 255 255 / 0.3); overflow: hidden; }
 .season-bar > div { height: 100%; border-radius: inherit; background: var(--season-sand); transform-origin: left; animation: bar-fill 900ms var(--ease-out) 320ms backwards; }
 
@@ -664,6 +668,28 @@ html[data-intro="seen"] .intro { display: none; }
 /* Focus must show on lime buttons and the active tab too (UI review). */
 .auth-button:focus-visible, .account-next:focus-visible, [role="tab"]:focus-visible, .page-error-retry:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 3px; }
 .page-error-retry { justify-self: start; min-height: 44px; padding: 0 18px; border: 0; border-radius: 14px; background: var(--primary); color: var(--background); font-weight: 600; }
+
+/* Summer Survivor on Missions and Community. */
+.survivor { display: grid; gap: 14px; }
+.survivor h3 { font: 600 1.125rem/1.3 var(--font-space-grotesk), sans-serif; }
+.survivor-card-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--primary); }
+.survivor-button { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 20px; border: 0; border-radius: 14px; background: var(--primary); color: var(--background); font-weight: 600; text-decoration: none; }
+.survivor-button[data-tone="quiet"] { background: var(--raised); color: var(--foreground); border: 1px solid var(--border); }
+.survivor-button:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 3px; }
+.survivor-share { display: flex; flex-wrap: wrap; gap: 10px; }
+.survivor-done { display: inline-flex; align-items: center; gap: 8px; color: var(--primary); font-weight: 600; }
+.survivor-count { font-weight: 600; }
+.survivor-away { display: grid; gap: 8px; }
+.survivor-away label { font-size: 0.8125rem; color: var(--muted-foreground); }
+.survivor-away select { min-height: 48px; padding: 0 12px; border-radius: 12px; background: var(--raised); color: var(--foreground); border: 1px solid var(--border); font: inherit; }
+.community-form { display: grid; gap: 10px; padding: 12px; border-radius: 18px; background: var(--card); border: 1px solid var(--border); }
+.community-form label { font-size: 0.8125rem; color: var(--muted-foreground); }
+.community-form textarea { min-height: 96px; padding: 10px 12px; border-radius: 12px; background: var(--raised); color: var(--foreground); border: 1px solid var(--border); font: inherit; resize: vertical; }
+.community-form-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.community-mission-tag { display: inline-flex; align-items: center; gap: 6px; width: fit-content; padding: 4px 10px; border-radius: 999px; background: rgb(200 240 75 / 0.12); color: var(--primary); font-size: 0.75rem; font-weight: 600; }
+.community-actions form { display: contents; }
+.community-actions button.community-chip { border: 0; color: var(--foreground); }
+.community-actions button.community-chip[aria-pressed="true"] { background: rgb(200 240 75 / 0.16); color: var(--primary); }
 
 /* Skeleton loader: the page's shape in grey while its data loads. One slow
    sweep of light crosses every shape together; reduced motion leaves them still. */

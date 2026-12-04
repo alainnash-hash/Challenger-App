@@ -20,6 +20,13 @@ const grantsTo = (role: string) => [...sql.matchAll(/grant ([^;]+?) on public\.(
   .map((match) => ({ privileges: match[1] ?? "", table: match[2] ?? "" }));
 
 describe("database migrations", () => {
+  it("quote every function body with $$ (a script once turned one into a single $; Jimmy's C1)", () => {
+    expect(sql).not.toMatch(/\bas \$(?!\$)/);
+    for (const file of readdirSync(dir).filter((name) => name.endsWith(".sql"))) {
+      const dollars = readFileSync(path.join(dir, file), "utf8").match(/\$\$/g) ?? [];
+      expect(dollars.length % 2, file).toBe(0);
+    }
+  });
   it("enable row level security on every table they create", () => {
     expect(created.length).toBeGreaterThan(0);
     expect(live(names(/alter table public\.(\w+) enable row level security/g)).sort()).toEqual([...created].sort());

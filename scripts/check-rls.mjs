@@ -14,6 +14,15 @@ export const tables = [
   "attendance_days",
   "sync_events",
   "admin_requests",
+  "seasons",
+  "season_missions",
+  "season_members",
+  "holiday_weeks",
+  "away_workouts",
+  "community_posts",
+  "mission_completions",
+  "share_claims",
+  "high_fives",
 ];
 
 /**

@@ -27,7 +27,7 @@ describe("Community presentation", () => {
     expect(screen.queryByText(/Jess|Gym goal/)).toBeNull();
     expect((screen.getByRole("button", { name: "Share something with the gym…" }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole("button", { name: "Add a photo" }) as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getByRole("button", { name: "Weekly league" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Leaderboard opens week 2" }) as HTMLButtonElement).disabled).toBe(true);
   });
   it("shows the gym goal and posts from supplied data", () => {
     render(<CommunityFeed data={fixture} now={now} />);

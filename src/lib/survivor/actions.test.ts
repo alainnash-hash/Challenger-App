@@ -1,0 +1,69 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({ getUser: vi.fn(), rpc: vi.fn(), limit: vi.fn() }));
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/auth/env", () => ({ getAuthEnv: () => ({ siteUrl: "https://rewards.example.test", emailEnabled: true }) }));
+vi.mock("@/lib/security/rate-limit", () => ({ takeRateLimit: mocks.limit }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser: mocks.getUser }, rpc: mocks.rpc }) }));
+import { runMemberAction } from "./actions";
+
+// Synthetic ids; Supabase is mocked.
+const mission = "0b7a6c1e-3f2d-4e5a-9c8b-7d6e5f4a3b21";
+function post(fields: Record<string, string>, origin = "https://rewards.example.test") {
+  const body = new URLSearchParams(fields).toString();
+  return new Request("https://rewards.example.test/api/x", { method: "POST", body, headers: { origin, "content-type": "application/x-www-form-urlencoded" } });
+}
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  mocks.getUser.mockResolvedValue({ data: { user: { id: "user-1" } }, error: null });
+  mocks.limit.mockResolvedValue("ok");
+  mocks.rpc.mockResolvedValue({ data: { result: "done" }, error: null });
+});
+
+describe("member actions", () => {
+  it("refuses another site's form", async () => {
+    expect((await runMemberAction(post({}, "https://evil.example"), "survivor", "join")).status).toBe(403);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+  it("sends a signed-out member to sign in", async () => {
+    mocks.getUser.mockResolvedValue({ data: { user: null }, error: null });
+    const response = await runMemberAction(post({}), "survivor", "join");
+    expect(response.headers.get("location")).toBe("/join");
+  });
+  it("marks a gym mission and returns to Missions with the outcome", async () => {
+    const response = await runMemberAction(post({ mission }), "survivor", "gym-mission");
+    expect(mocks.rpc).toHaveBeenCalledWith("survivor_mark_gym_mission", { p_mission: mission });
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toBe("/missions?survivor=done");
+  });
+  it("a post with a mission completes it and reports the mission outcome", async () => {
+    mocks.rpc.mockResolvedValue({ data: { result: "posted", id: "p1", mission: "done" }, error: null });
+    const response = await runMemberAction(post({ body: "  Mr Brightside, The Killers  ", mission }), "community", "post");
+    expect(mocks.rpc).toHaveBeenCalledWith("community_post", { p_body: "Mr Brightside, The Killers", p_mission: mission });
+    expect(response.headers.get("location")).toBe("/community?survivor=done");
+  });
+  it("refuses a post over 500 characters or empty, without calling the database", async () => {
+    expect((await runMemberAction(post({ body: "x".repeat(501) }), "community", "post")).headers.get("location")).toBe("/community?survivor=invalid");
+    expect((await runMemberAction(post({ body: "   " }), "community", "post")).headers.get("location")).toBe("/community?survivor=invalid");
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+  it.each([
+    ["survivor", "holiday", { on: "yes" }], ["survivor", "away", { workout: "skydive" }], ["community", "high-five", { post: "not-a-uuid" }],
+  ] as const)("refuses bad fields for %s/%s", async (area, name, fields) => {
+    expect((await runMemberAction(post(fields), area, name)).headers.get("location")).toMatch(/survivor=invalid$/);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+  it("only knows the listed actions", async () => {
+    expect((await runMemberAction(post({}), "survivor", "toString")).status).toBe(404);
+    expect((await runMemberAction(post({}), "community", "drop")).status).toBe(404);
+  });
+  it("says unavailable on a database error or an unexpected answer, and limited when rate limited", async () => {
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: { message: "down" } });
+    expect((await runMemberAction(post({}), "survivor", "share")).headers.get("location")).toBe("/missions?survivor=unavailable");
+    mocks.rpc.mockResolvedValueOnce({ data: { result: "<script>" }, error: null });
+    expect((await runMemberAction(post({}), "survivor", "share")).headers.get("location")).toBe("/missions?survivor=unavailable");
+    mocks.limit.mockResolvedValueOnce("limited");
+    expect((await runMemberAction(post({}), "survivor", "join")).headers.get("location")).toBe("/?survivor=limited");
+  });
+});

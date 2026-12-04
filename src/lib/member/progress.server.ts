@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { backfill } from "./link";
 import { supabaseLinkStore } from "./store";
 import type { LinkIssue } from "./link";
-import { homeFromRows, type MemberProgress } from "./progress";
+import { homeFromRows, type MemberProgress, type SeasonRows } from "./progress";
 
 // Reads only the signed-in member's own rows, with their session: row level
 // security limits every query to them, so no member id is passed around.
@@ -35,17 +35,47 @@ export async function getMemberProgress(now: number): Promise<MemberProgress> {
       try { after(() => retryBackfill(id, number)); } catch { /* never let this affect Home (N4) */ }
     }
 
-    const [settings, days, balance] = await Promise.all([
+    const [settings, days, balance, seasonRow] = await Promise.all([
       client.from("settings").select("timezone, core_checkins_per_week, points_start_date").single(),
       // Newest first; about two and a half years of visits is plenty for a streak.
       client.from("attendance_days").select("local_date, kinds").order("local_date", { ascending: false }).limit(1000),
       client.rpc("my_points_balance"),
+      // The season still running or coming up (a day of slack for time zones;
+      // survivorProgress works out whether it is running today).
+      client.from("seasons").select("id, name, label, starts_on, ends_on, target_sessions, reward_text, away_per_week, holiday_weeks_max, mission_points, share_points")
+        .gte("ends_on", new Date(now - 86_400_000).toISOString().slice(0, 10)).order("starts_on").limit(1).maybeSingle(),
     ]);
     if (settings.error || !settings.data || days.error || balance.error || typeof balance.data !== "number") return { kind: "unavailable" };
-    return { kind: "linked", home: homeFromRows({ member, settings: settings.data, days: days.data ?? [], balance: balance.data, now }) };
+    // A season that can't be read leaves Home without the card rather than failing it.
+    const season = seasonRow.error || !seasonRow.data ? null : await seasonRows(client, seasonRow.data);
+    return { kind: "linked", home: homeFromRows({ member, settings: settings.data, days: days.data ?? [], balance: balance.data, now, season }) };
   } catch {
     return { kind: "unavailable" };
   }
+}
+
+type Client = Awaited<ReturnType<typeof createClient>>;
+
+// The member's own Summer Survivor rows; RLS limits each read to them.
+async function seasonRows(client: Client, season: SeasonRows["season"]): Promise<SeasonRows | null> {
+  const [missions, joined, away, completions, holiday, shares] = await Promise.all([
+    client.from("season_missions").select("id, week, title, body, place, alt_title, alt_body, unlocks_on").eq("season_id", season.id).order("week"),
+    client.from("season_members").select("member_id").eq("season_id", season.id).maybeSingle(),
+    client.from("away_workouts").select("local_date").gte("local_date", season.starts_on).lte("local_date", season.ends_on),
+    client.from("mission_completions").select("mission_id, completed_on"),
+    client.from("holiday_weeks").select("week_start").eq("season_id", season.id),
+    client.from("share_claims").select("week_start").gte("week_start", season.starts_on),
+  ]);
+  if (missions.error || joined.error || away.error || completions.error || holiday.error || shares.error) return null;
+  return {
+    season,
+    missions: (missions.data ?? []).map((mission) => ({ ...mission, place: mission.place === "gym" ? "gym" as const : "app" as const })),
+    joined: Boolean(joined.data),
+    away: away.data ?? [],
+    completions: completions.data ?? [],
+    holidayWeeks: (holiday.data ?? []).map((row) => row.week_start),
+    shareWeeks: (shares.data ?? []).map((row) => row.week_start),
+  };
 }
 
 async function retryBackfill(memberId: string, memberNumber: string) {

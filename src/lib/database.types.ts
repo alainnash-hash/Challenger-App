@@ -106,6 +106,150 @@ export type Database = {
           },
         ]
       }
+      away_workouts: {
+        Row: {
+          created_at: string
+          local_date: string
+          member_id: string
+          workout: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          local_date: string
+          member_id: string
+          workout: string
+        }
+        Update: {
+          created_at?: string
+          local_date?: string
+          member_id?: string
+          workout?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "away_workouts_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      community_posts: {
+        Row: {
+          body: string
+          created_at: string
+          hidden_at: string | null
+          hidden_by: string | null
+          id: string
+          member_id: string
+          mission_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          hidden_at?: string | null
+          hidden_by?: string | null
+          id?: string
+          member_id: string
+          mission_id?: string | null
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          hidden_at?: string | null
+          hidden_by?: string | null
+          id?: string
+          member_id?: string
+          mission_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_posts_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "community_posts_mission_id_fkey"
+            columns: ["mission_id"]
+            isOneToOne: false
+            referencedRelation: "season_missions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      high_fives: {
+        Row: {
+          created_at: string
+          member_id: string
+          post_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          member_id: string
+          post_id: string
+        }
+        Update: {
+          created_at?: string
+          member_id?: string
+          post_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "high_fives_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "high_fives_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "community_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      holiday_weeks: {
+        Row: {
+          member_id: string
+          season_id: string
+          week_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          member_id: string
+          season_id: string
+          week_start: string
+        }
+        Update: {
+          member_id?: string
+          season_id?: string
+          week_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "holiday_weeks_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "holiday_weeks_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       members: {
         Row: {
           auth_user_id: string | null
@@ -207,6 +351,53 @@ export type Database = {
         }
         Relationships: []
       }
+      mission_completions: {
+        Row: {
+          completed_on: string
+          created_at: string
+          member_id: string
+          mission_id: string
+          post_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          completed_on: string
+          created_at?: string
+          member_id: string
+          mission_id: string
+          post_id?: string | null
+        }
+        Update: {
+          completed_on?: string
+          created_at?: string
+          member_id?: string
+          mission_id?: string
+          post_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mission_completions_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mission_completions_mission_id_fkey"
+            columns: ["mission_id"]
+            isOneToOne: false
+            referencedRelation: "season_missions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mission_completions_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "community_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       points_ledger: {
         Row: {
           amount: number
@@ -265,6 +456,131 @@ export type Database = {
         }
         Relationships: []
       }
+      season_members: {
+        Row: {
+          joined_at: string
+          member_id: string
+          season_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          joined_at?: string
+          member_id: string
+          season_id: string
+        }
+        Update: {
+          joined_at?: string
+          member_id?: string
+          season_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "season_members_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "season_members_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      season_missions: {
+        Row: {
+          alt_body: string | null
+          alt_title: string | null
+          body: string
+          id: string
+          place: string
+          season_id: string
+          title: string
+          unlocks_on: string
+          week: number
+        }
+        ComputedFields: never
+        Insert: {
+          alt_body?: string | null
+          alt_title?: string | null
+          body: string
+          id?: string
+          place: string
+          season_id: string
+          title: string
+          unlocks_on: string
+          week: number
+        }
+        Update: {
+          alt_body?: string | null
+          alt_title?: string | null
+          body?: string
+          id?: string
+          place?: string
+          season_id?: string
+          title?: string
+          unlocks_on?: string
+          week?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "season_missions_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      seasons: {
+        Row: {
+          away_per_week: number
+          ends_on: string
+          holiday_weeks_max: number
+          id: string
+          label: string
+          mission_points: number
+          name: string
+          reward_text: string | null
+          share_points: number
+          slug: string
+          starts_on: string
+          target_sessions: number
+        }
+        ComputedFields: never
+        Insert: {
+          away_per_week: number
+          ends_on: string
+          holiday_weeks_max: number
+          id?: string
+          label: string
+          mission_points: number
+          name: string
+          reward_text?: string | null
+          share_points: number
+          slug: string
+          starts_on: string
+          target_sessions: number
+        }
+        Update: {
+          away_per_week?: number
+          ends_on?: string
+          holiday_weeks_max?: number
+          id?: string
+          label?: string
+          mission_points?: number
+          name?: string
+          reward_text?: string | null
+          share_points?: number
+          slug?: string
+          starts_on?: string
+          target_sessions?: number
+        }
+        Relationships: []
+      }
       settings: {
         Row: {
           core_checkins_per_week: number
@@ -307,6 +623,33 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      share_claims: {
+        Row: {
+          created_at: string
+          member_id: string
+          week_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          member_id: string
+          week_start: string
+        }
+        Update: {
+          created_at?: string
+          member_id?: string
+          week_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "share_claims_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       sync_events: {
         Row: {
@@ -368,8 +711,72 @@ export type Database = {
         Args: { p_member_id: string; p_number: string; p_token: string }
         Returns: Json
       }
+      community_delete_post: { Args: { p_post: string }; Returns: Json }
+      community_feed: {
+        Args: { p_limit?: number }
+        Returns: {
+          body: string
+          high_fived: boolean
+          high_fives: number
+          id: string
+          initial: string
+          mine: boolean
+          mission_title: string
+          name: string
+          posted_at: string
+        }[]
+      }
+      community_hide_post: {
+        Args: { p_post: string; p_staff: string }
+        Returns: Json
+      }
+      community_high_five: { Args: { p_post: string }; Returns: Json }
+      community_post: {
+        Args: { p_body: string; p_mission?: string }
+        Returns: Json
+      }
       current_member_id: { Args: Record<PropertyKey, never>; Returns: string }
+      gym_today: { Args: Record<PropertyKey, never>; Returns: string }
+      member_current: { Args: { p_member: string }; Returns: boolean }
       my_points_balance: { Args: Record<PropertyKey, never>; Returns: number }
+      running_season: {
+        Args: { p_today: string }
+        Returns: {
+          away_per_week: number
+          ends_on: string
+          holiday_weeks_max: number
+          id: string
+          label: string
+          mission_points: number
+          name: string
+          reward_text: string | null
+          share_points: number
+          slug: string
+          starts_on: string
+          target_sessions: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "seasons"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      season_week_start: {
+        Args: {
+          p_season: Omit<
+            Database["public"]["Tables"]["seasons"]["Row"],
+            Database["public"]["Tables"]["seasons"]["ComputedFields"]
+          >
+          p_today: string
+        }
+        Returns: string
+      }
+      survivor_claim_share: { Args: Record<PropertyKey, never>; Returns: Json }
+      survivor_join: { Args: Record<PropertyKey, never>; Returns: Json }
+      survivor_log_away: { Args: { p_workout: string }; Returns: Json }
+      survivor_mark_gym_mission: { Args: { p_mission: string }; Returns: Json }
+      survivor_set_holiday: { Args: { p_on: boolean }; Returns: Json }
       take_rate_limit: {
         Args: { p_key: string; p_limit: number; p_window_seconds: number }
         Returns: boolean
