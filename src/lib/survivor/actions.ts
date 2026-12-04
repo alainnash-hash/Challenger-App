@@ -19,7 +19,12 @@ const field = (form: FormData, name: string) => {
 };
 
 // rename: what an outcome is called for this action (a done workout isn't a done mission).
-type Action = { fn: string; back: "/" | "/missions" | "/community"; args: (form: FormData) => Record<string, unknown> | null; rename?: Record<string, string> };
+// run: an action that is a plain update of the member's own row (RLS limits it
+// to them, and the column grant to the fields members may change), not a function.
+type Client = Awaited<ReturnType<typeof createClient>>;
+type Action = {
+  back: "/" | "/missions" | "/community"; args: (form: FormData) => Record<string, unknown> | null; rename?: Record<string, string>;
+} & ({ fn: string; run?: never } | { fn?: never; run: (client: Client, userId: string, args: Record<string, unknown>) => Promise<string> });
 const actions: Record<string, Record<string, Action>> = {
   survivor: {
     join: { fn: "survivor_join", back: "/", args: () => ({}) },
@@ -67,12 +72,23 @@ const actions: Record<string, Record<string, Action>> = {
       const post = uuid.safeParse(field(form, "post"));
       return post.success ? { p_post: post.data } : null;
     } },
+    // Show me on the leaderboard, or hide me (everyone starts hidden).
+    board: { back: "/community", args: (form) => {
+      const show = field(form, "show");
+      return show === "1" || show === "0" ? { show: show === "1" } : null;
+    }, run: async (client, userId, { show }) => {
+      const { data, error } = await client.from("members").update({ show_on_leaderboard: show === true })
+        .eq("auth_user_id", userId).eq("status", "active").select("id");
+      if (error) return "unavailable";
+      if (!data || data.length === 0) return "not_linked";
+      return show === true ? "board_on" : "board_off";
+    } },
   },
 };
 
 const MAX_BYTES = 4096;
 const outcomes = new Set(["joined", "already", "not_running", "not_linked", "not_current", "done", "not_joined", "not_this_week", "not_gym",
-  "posted", "replied", "workout_done", "invalid", "on", "off", "high_fived", "high_five_removed", "deleted", "not_found", "limit", "in_use", "logged", "holiday_off", "on_holiday", "claimed", "unavailable", "limited"]);
+  "posted", "replied", "workout_done", "invalid", "on", "off", "high_fived", "high_five_removed", "deleted", "not_found", "limit", "in_use", "logged", "holiday_off", "on_holiday", "claimed", "unavailable", "limited", "board_on", "board_off"]);
 
 // A plain form gets a redirect back to its page; the app's own scripts ask for
 // JSON (Accept: application/json) and update the screen without a reload
@@ -114,6 +130,7 @@ export async function runMemberAction(request: Request, area: "survivor" | "comm
     const limit = await takeRateLimit("member-action", data.user.id, 30, 60);
     if (limit !== "ok") return back(action.back, limit === "limited" ? "limited" : "unavailable");
 
+    if (action.run) return back(action.back, await action.run(client, data.user.id, args));
     // The function name comes from the fixed table above, never from the request.
     const rpc = client.rpc.bind(client) as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
     const result = await rpc(action.fn, args);

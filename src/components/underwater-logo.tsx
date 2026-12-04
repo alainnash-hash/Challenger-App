@@ -52,7 +52,8 @@ export function UnderwaterLogo({ className, anchorId, interactive = false, logo 
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      setCalm(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      // Some browsers (and test runners) have no matchMedia: then motion stays on.
+      setCalm(typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
       setMode(supportsWebGl2() ? "water" : "still");
     }, 0);
     return () => window.clearTimeout(timer);
