@@ -39,6 +39,13 @@ export function Intro() {
     };
   }, []);
 
+  // Once it has played (or was skipped), mark it seen for this visit too:
+  // leaving Account rebuilds this layout, and the before-paint check only
+  // runs on a full page load, so without this the intro replayed on Home.
+  useEffect(() => {
+    if (phase === "gone") document.documentElement.dataset.intro = "seen";
+  }, [phase]);
+
   useEffect(() => {
     if (phase !== "leaving") return;
     const timer = window.setTimeout(() => setPhase("gone"), LEAVE_MS);

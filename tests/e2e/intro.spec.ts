@@ -26,6 +26,34 @@ test.describe("first visit of the day", () => {
     await expect(page.locator(".intro")).toBeHidden();
   });
 
+  test("does not replay or flash when coming back from Account", async ({ page }) => {
+    // Signing in lands on Account (outside the app frame, so no intro yet).
+    await page.goto("/join");
+    await page.getByLabel("Email address").fill("member@example.test");
+    await page.getByRole("button", { name: "Email me a code" }).click();
+    await page.getByLabel("Sign-in code").fill("123456");
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(page).toHaveURL("/account");
+
+    // The first Home of the day plays it once.
+    await page.getByRole("link", { name: "Close", exact: true }).click();
+    const intro = page.locator(".intro");
+    await intro.getByRole("button", { name: "Skip" }).click();
+    await expect(intro).toHaveCount(0, { timeout: 3000 });
+
+    for (let round = 0; round < 2; round += 1) {
+      await page.getByRole("link", { name: "Account", exact: true }).click();
+      await expect(page).toHaveURL("/account");
+      await page.getByRole("link", { name: "Close", exact: true }).click();
+      await expect(page).toHaveURL("/");
+      await expect(page.getByRole("heading", { name: "Home", exact: true })).toBeVisible();
+      // Checked at once, not waited for: a replay would still be on screen.
+      expect(await intro.isVisible()).toBe(false);
+      await page.waitForTimeout(300);
+      expect(await intro.isVisible()).toBe(false);
+    }
+  });
+
   test("Skip leaves at once, and so does a tap anywhere", async ({ page }) => {
     await page.goto("/");
     const intro = page.locator(".intro");
