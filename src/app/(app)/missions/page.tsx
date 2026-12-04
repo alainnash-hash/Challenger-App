@@ -9,8 +9,8 @@ export default async function MissionsPage({ searchParams }: { searchParams: Pro
   const [progress, params] = await Promise.all([getMemberProgress(requestTime()), searchParams]);
   const notice = <ActionNotice outcome={params.survivor} />;
   if (progress.kind === "linked") {
-    const { core, entitlements, bonusMissions, season } = progress.home;
-    return <>{notice}<MissionsDashboard data={{ core, entitlements, bonusMissions, season }} /></>;
+    const { core, entitlements, bonusMissions, season, workouts } = progress.home;
+    return <>{notice}<MissionsDashboard data={{ core, entitlements, bonusMissions, season, workouts }} /></>;
   }
   return <>{notice}<MissionsDashboard state={progress.kind === "unavailable" ? "error" : "empty"} /></>;
 }

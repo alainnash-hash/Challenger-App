@@ -7,6 +7,7 @@ export const missionsDashboardSchema = homeDashboardSchema.pick({
   entitlements: true,
   bonusMissions: true,
   season: true,
+  workouts: true,
 });
 
 export type MissionsDashboardData = z.infer<typeof missionsDashboardSchema>;

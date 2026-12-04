@@ -54,6 +54,11 @@ describe("member actions", () => {
     expect((await runMemberAction(post(fields), area, name)).headers.get("location")).toMatch(/survivor=invalid$/);
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
+  it("marks a coach workout done and says so as a workout, not a mission", async () => {
+    const response = await runMemberAction(post({ workout: mission }), "survivor", "workout");
+    expect(mocks.rpc).toHaveBeenCalledWith("complete_workout", { p_workout: mission });
+    expect(response.headers.get("location")).toBe("/missions?survivor=workout_done");
+  });
   it("only knows the listed actions", async () => {
     expect((await runMemberAction(post({}), "survivor", "toString")).status).toBe(404);
     expect((await runMemberAction(post({}), "community", "drop")).status).toBe(404);

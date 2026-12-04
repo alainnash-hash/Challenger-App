@@ -669,6 +669,16 @@ html[data-intro="seen"] .intro { display: none; }
 .auth-button:focus-visible, .account-next:focus-visible, [role="tab"]:focus-visible, .page-error-retry:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 3px; }
 .page-error-retry { justify-self: start; min-height: 44px; padding: 0 18px; border: 0; border-radius: 14px; background: var(--primary); color: var(--background); font-weight: 600; }
 
+/* Coach workouts on Missions. The note is the member's alone. */
+.coach-workouts { display: grid; gap: 14px; }
+.coach-workout-title { display: flex; align-items: center; gap: 8px; font: 600 1.125rem/1.3 var(--font-space-grotesk), sans-serif; }
+.coach-note { display: flex; align-items: flex-start; gap: 10px; }
+.coach-note-avatar { display: grid; place-items: center; flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; background: var(--raised); color: var(--foreground); font-size: 0.8125rem; font-weight: 600; }
+.coach-note-body { display: grid; gap: 4px; min-width: 0; }
+.coach-note-from { color: var(--muted-foreground); font-size: 0.75rem; }
+.coach-note-text { width: fit-content; max-width: 100%; padding: 10px 14px; border-radius: 4px 18px 18px 18px; background: var(--raised); font-size: 0.875rem; line-height: 1.5; overflow-wrap: anywhere; }
+.coach-workout-exercises { display: grid; gap: 6px; margin: 0; padding-left: 20px; font-size: 0.9375rem; }
+
 /* Summer Survivor on Missions and Community. */
 .survivor { display: grid; gap: 14px; }
 .survivor h3 { font: 600 1.125rem/1.3 var(--font-space-grotesk), sans-serif; }

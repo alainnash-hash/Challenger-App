@@ -4,6 +4,7 @@ import { eligibleHomeMissions, missionProgressRatio } from "@/lib/domain/home";
 import { missionsDashboardSchema, type MissionsDashboardData } from "@/lib/domain/missions";
 import { MissionsTabs } from "./missions-tabs";
 import { SurvivorMissions } from "./survivor-missions";
+import { CoachWorkouts } from "./coach-workouts";
 import { TiltCard } from "./tilt-card";
 import { UnderwaterLogo } from "./underwater-logo";
 
@@ -44,12 +45,7 @@ export function MissionsDashboard({ data, state = "empty" }: {
       {progress?.season && (progress.season.share || progress.season.holiday || !progress.season.joined
         ? <SurvivorMissions season={progress.season} /> : <SeasonStrip season={progress.season} />)}
       <MissionsTabs weekly={<>
-        {/* Quiet until a coach-set workout exists; the mockup's lime card is for a real one. */}
-        <TiltCard max={4} className="missions-card" aria-labelledby="missions-workout-heading">
-          <p className="missions-eyebrow">MISSION FOR TODAY</p>
-          <h2 id="missions-workout-heading">Your next workout</h2>
-          <p className="missions-muted">Your coach’s workouts will show here once they’re set.</p>
-        </TiltCard>
+        <CoachWorkouts workouts={progress?.workouts ?? []} />
         <TiltCard max={4} className="missions-core" aria-labelledby="missions-core-heading">
           <div className="missions-core-top"><p>CORE · KEEPS YOUR STREAK</p>
             <span role={core ? undefined : "img"} aria-label={core ? undefined : "Weekly check-in count unavailable"}>{core ? `${numbers.format(core.completed)} / ${numbers.format(core.target)}` : "—"}</span>
