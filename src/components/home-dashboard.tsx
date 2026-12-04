@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { Droplet, ShieldCheck, Target, UserRoundCheck } from "lucide-react";
+import { HolidayPass } from "./holiday-pass";
+import { HolidayThemeSync } from "./holiday-theme";
 import { SeasonCard } from "./season-card";
 import { TiltCard } from "./tilt-card";
 import { WeeklyRecap } from "./weekly-recap";
@@ -22,6 +24,8 @@ export function HomeDashboard({ data, state = "empty" }: {
   const core = progress?.core;
   const missions = progress ? eligibleHomeMissions(progress) : [];
   const circumference = 2 * Math.PI * 34;
+  const season = progress?.season;
+  const holiday = season?.running && season.joined && !season.lapsed ? season.holiday : undefined;
 
   return (
     <div className="home-dashboard" aria-busy={state === "loading"}>
@@ -40,6 +44,8 @@ export function HomeDashboard({ data, state = "empty" }: {
       )}
 
       {progress?.season && <SeasonCard season={progress.season} />}
+      {/* Holiday mode lives here, under the season it belongs to (Nash, 4 Dec: "it changes settings"). */}
+      {holiday ? <HolidayPass holiday={holiday} /> : state !== "error" && state !== "loading" && <HolidayThemeSync until={null} />}
       {progress?.recap && <WeeklyRecap recap={progress.recap} />}
 
       <TiltCard className="home-card home-progress" aria-labelledby="home-progress-heading">

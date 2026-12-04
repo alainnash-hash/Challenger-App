@@ -82,7 +82,7 @@ export function adminStore(admin = createAdminClient()) {
       const rows = check(await admin.from("community_posts")
         .select("id, body, created_at, hidden_at, members!community_posts_member_id_fkey(clubfit_member_id, nickname, first_name), season_missions(title), high_fives(count)")
         .order("created_at", { ascending: false }).limit(limit)) ?? [];
-      // Each post's comments, hidden ones included and flagged (Jimmy, 5 Dec):
+      // Each post's comments, hidden ones included and flagged (Jimmy, 4 Dec):
       // the latest 20 per post, oldest first, and how many there are in all.
       type Person = { clubfit_member_id: string | null; nickname: string | null; first_name: string | null } | null;
       const name = (person: Person) => person?.nickname?.trim() || person?.first_name?.trim() || "Member";

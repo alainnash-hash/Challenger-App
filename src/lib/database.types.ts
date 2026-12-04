@@ -264,17 +264,20 @@ export type Database = {
       }
       holiday_weeks: {
         Row: {
+          ended_at: string | null
           member_id: string
           season_id: string
           week_start: string
         }
         ComputedFields: never
         Insert: {
+          ended_at?: string | null
           member_id: string
           season_id: string
           week_start: string
         }
         Update: {
+          ended_at?: string | null
           member_id?: string
           season_id?: string
           week_start?: string
@@ -1087,6 +1090,17 @@ export type Database = {
       complete_workout: { Args: { p_workout: string }; Returns: Json }
       current_member_id: { Args: Record<PropertyKey, never>; Returns: string }
       gym_today: { Args: Record<PropertyKey, never>; Returns: string }
+      holiday_on: {
+        Args: {
+          p_member: string
+          p_season: Omit<
+            Database["public"]["Tables"]["seasons"]["Row"],
+            Database["public"]["Tables"]["seasons"]["ComputedFields"]
+          >
+          p_today: string
+        }
+        Returns: boolean
+      }
       last_week_winners: {
         Args: Record<PropertyKey, never>
         Returns: {

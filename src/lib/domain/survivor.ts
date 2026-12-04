@@ -18,7 +18,10 @@ export type SurvivorRows = {
   days: { local_date: string; kinds: string[] }[];
   away: { local_date: string }[];
   completions: { mission_id: string; completed_on: string }[];
+  // Every holiday week used this season, and those ended early (back to the
+  // gym, migration 20261205150000): still used, but not on.
   holidayWeeks: string[];
+  endedHolidayWeeks?: string[];
   shareWeeks: string[];
   recoveryAccess: boolean;
   // From the membership snapshot; false once ahp-sync says it has lapsed.
@@ -84,7 +87,7 @@ export function survivorProgress(rows: SurvivorRows, today: string): Survivor {
     reward: season.reward_text, joined: rows.joined, running, startsOn: opens, weekOneOn: season.starts_on, lapsed, mission,
     share: { points: season.share_points, claimed: rows.shareWeeks.includes(thisWeek) },
     holiday: {
-      on: rows.holidayWeeks.includes(thisWeek), weeksUsed: rows.holidayWeeks.length, weeksMax: season.holiday_weeks_max,
+      on: running && rows.holidayWeeks.includes(thisWeek) && !(rows.endedHolidayWeeks ?? []).includes(thisWeek), weeksUsed: rows.holidayWeeks.length, weeksMax: season.holiday_weeks_max,
       awayThisWeek, awayMax: season.away_per_week, loggedToday: rows.away.some((away) => away.local_date === today),
       from: thisWeek, to: endOfWeek,
     },

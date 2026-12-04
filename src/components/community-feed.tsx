@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Camera, Hand, MessageCircle, SendHorizontal, Trash2, X } from "lucide-react";
 import { badgeImage, badges, type BadgeId } from "@/lib/domain/badges";
 import { communitySchema, goalRatio, timeAgo, type CommunityData } from "@/lib/domain/community";
+import { ActionForm } from "./action-form";
+import { HighFive } from "./high-five";
 
 const numbers = new Intl.NumberFormat("en-AU");
 
@@ -37,7 +39,7 @@ export function CommunityFeed({ data, state = "empty", now, timeZone = "Australi
       </div>}
 
       {canPost ? (
-        <form className="community-form" method="post" action="/api/community/post">
+        <ActionForm className="community-form" action="/api/community/post" resetOnSuccess>
           {mission && <><span className="community-mission-tag">Week mission · {mission.title}</span>
             <input type="hidden" name="mission" value={mission.id} /></>}
           <label htmlFor="community-body">{mission ? "Your post for this week’s mission" : "Share something with the gym"}</label>
@@ -47,7 +49,7 @@ export function CommunityFeed({ data, state = "empty", now, timeZone = "Australi
             <span className="community-muted">Everyone in the gym can see this. Up to 500 characters.</span>
             <button type="submit" className="survivor-button">Post</button>
           </div>
-        </form>
+        </ActionForm>
       ) : (
         <div className="community-composer">
           <button type="button" className="community-composer-prompt" disabled>Share something with the gym…</button>
@@ -115,13 +117,7 @@ function Post({ post, now, timeZone, interactive }: { post: CommunityData["posts
       {/* Icons only (Nash, 4 Dec); each still has a spoken name. */}
       <div className="community-actions">
         {interactive ? (
-          <form method="post" action="/api/community/high-five">
-            <input type="hidden" name="post" value={post.id} />
-            <button type="submit" className="community-icon" aria-pressed={post.highFived}
-              aria-label={`${post.highFived ? "Remove your high-five" : "High-five"}, ${post.highFives} so far`}>
-              <Hand size={20} aria-hidden="true" /><span aria-hidden="true">{numbers.format(post.highFives)}</span>
-            </button>
-          </form>
+          <HighFive post={post.id} on={post.highFived} count={post.highFives} />
         ) : <span className="community-icon" aria-label={`${post.highFives} high-fives`}><Hand size={20} aria-hidden="true" /><span aria-hidden="true">{numbers.format(post.highFives)}</span></span>}
         {interactive && (
           <label className="community-icon" htmlFor={`reply-${post.id}`} aria-label={`Comment, ${replyCount} so far`}>
@@ -129,10 +125,10 @@ function Post({ post, now, timeZone, interactive }: { post: CommunityData["posts
           </label>
         )}
         {interactive && post.mine && (
-          <form method="post" action="/api/community/delete" className="community-actions-end">
+          <ActionForm action="/api/community/delete" className="community-actions-end">
             <input type="hidden" name="post" value={post.id} />
             <button type="submit" className="community-icon" aria-label="Delete your post"><Trash2 size={18} aria-hidden="true" /></button>
-          </form>
+          </ActionForm>
         )}
       </div>
       {/* Comments show right in the feed (Nash, 4 Dec), oldest first. */}
@@ -143,11 +139,11 @@ function Post({ post, now, timeZone, interactive }: { post: CommunityData["posts
       )}
       {replyCount > post.replies.length && <p className="community-muted">Showing the latest {post.replies.length} of {replyCount} comments</p>}
       {interactive && (
-        <form className="community-reply-form" method="post" action="/api/community/reply">
+        <ActionForm className="community-reply-form" action="/api/community/reply" resetOnSuccess quiet={["replied"]}>
           <input type="hidden" name="post" value={post.id} />
           <input id={`reply-${post.id}`} name="body" required maxLength={300} placeholder="Add a comment…" aria-label={`Comment on ${post.author.name}’s post`} autoComplete="off" />
           <button type="submit" className="community-icon" aria-label="Post comment"><SendHorizontal size={18} aria-hidden="true" /></button>
-        </form>
+        </ActionForm>
       )}
     </li>
   );
@@ -162,10 +158,10 @@ function Reply({ reply, now, timeZone, interactive }: { reply: CommunityData["po
         <span>{reply.text}</span>
       </p>
       {interactive && reply.mine && (
-        <form method="post" action="/api/community/delete-reply">
+        <ActionForm action="/api/community/delete-reply">
           <input type="hidden" name="reply" value={reply.id} />
           <button type="submit" className="community-icon" data-size="small" aria-label="Delete your comment"><X size={16} aria-hidden="true" /></button>
-        </form>
+        </ActionForm>
       )}
     </li>
   );

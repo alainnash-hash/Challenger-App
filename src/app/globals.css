@@ -171,7 +171,7 @@
    better even over the brightest card; otherwise the solid pill above stays. */
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .bottom-nav {
-    /* A little more see-through (Nash, 5 Dec). */
+    /* A little more see-through (Nash, 4 Dec). */
     background: rgb(21 23 28 / 0.78);
     -webkit-backdrop-filter: saturate(160%) blur(18px);
     backdrop-filter: saturate(160%) blur(18px);
@@ -185,7 +185,7 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;
 }
-/* One pill that slides to the current tab with a springy overshoot (Nash, 5 Dec). */
+/* One pill that slides to the current tab with a springy overshoot (Nash, 4 Dec). */
 .bottom-nav-highlight {
   position: absolute;
   inset: 0 auto 0 0;
@@ -444,6 +444,8 @@ a:focus-visible {
   transition: opacity 400ms var(--ease-out);
 }
 .tilt-card[data-tilting]::after { opacity: 1; }
+/* The Summer Survivor card tilts without the light sheen (Nash, 4 Dec: "remove the highlight instead. just do the tilt"). */
+.season-card.tilt-card::after { display: none; }
 /* The streak number sits slightly proud of the card, so it shifts as the card leans. */
 .tilt-card .home-stats, .tilt-card .home-stats > div { transform-style: preserve-3d; }
 .tilt-card .home-streak { transform: translateZ(22px); }
@@ -851,3 +853,63 @@ html[data-intro="seen"] .intro { display: none; }
 .recap-stats dd { margin: 0; }
 .recap-stats dd:first-of-type { font: 600 1.25rem/1.3 var(--font-space-grotesk), sans-serif; overflow-wrap: anywhere; }
 .recap-stats .home-muted { font-size: var(--type-meta-size); line-height: 1.3; }
+
+/* Action toast: what a background action did, above the tabs, gone in about two
+   seconds (Nash, 4 Dec: "should just be quick"). Solid, so it reads over cards. */
+.action-toast-region { position: fixed; left: 16px; right: 16px; bottom: calc(var(--bottom-nav-height) + 14px + env(safe-area-inset-bottom)); z-index: 20; display: grid; justify-items: center; pointer-events: none; }
+.action-toast { max-width: 26rem; background: #22252D; box-shadow: 0 10px 28px rgb(0 0 0 / 0.4); animation: toast-in 220ms var(--ease-out); }
+.action-toast[data-tone="good"] { background: #1D2410; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
+
+/* Holiday mode on Home: the card flips between the off card and the pass. */
+.holiday-card { display: grid; }
+.holiday-pass-back { display: grid; gap: 6px; }
+.holiday-pass-back p { color: rgb(255 255 255 / 0.85); font-size: 0.8125rem; line-height: 1.4; }
+.survivor-holiday-note { display: flex; gap: 10px; align-items: flex-start; padding: 14px 16px; border-radius: 18px; background: var(--card); border: 1px solid var(--border); font-size: 0.875rem; line-height: 1.5; }
+.survivor-holiday-note svg { flex-shrink: 0; margin-top: 2px; color: var(--primary); }
+.survivor-holiday-note a { color: var(--primary); font-weight: 600; }
+
+/* Holiday light (Nash, 4 Dec: "maybe light for everything ... like light
+   growing out from the card"). While holiday mode is on, the app is sunlit sea
+   mist and deep-sea ink; the season card and the pass keep their own colours.
+   Only inside the app's tabs (:has), so Account and sign-in keep their look. */
+html[data-holiday]:has(.app-shell) {
+  color-scheme: light;
+  --background: #EEF4F6;
+  --foreground: #0F2530;
+  --card: #FFFFFF;
+  --raised: #E2EBEF;
+  --primary: #0B6B7A;
+  --primary-foreground: #FFFFFF;
+  --accent-foreground: #FFFFFF;
+  --muted-foreground: #4A5F6B;
+  --blue: #2457C5;
+  --coral: #C8492A;
+  --border: #D3DFE4;
+}
+html[data-holiday] .app-bar { background: #FFFFFF; }
+/* The white logo turns ink; the green tick stays green. */
+html[data-holiday] .app-bar-logo img { filter: invert(1) hue-rotate(180deg); }
+html[data-holiday] .bottom-nav { background: rgb(255 255 255 / 0.84); border-color: rgb(15 37 48 / 0.08); box-shadow: 0 12px 32px rgb(15 37 48 / 0.16); }
+html[data-holiday] .bottom-nav-link { color: #3E5360; }
+html[data-holiday] .bottom-nav-link[aria-current="page"] { color: var(--primary); }
+html[data-holiday] .bottom-nav-highlight { background: rgb(11 107 122 / 0.12); }
+html[data-holiday] .home-mission-icon, html[data-holiday] .missions-bonus-icon, html[data-holiday] .rewards-badge,
+html[data-holiday] .rewards-cta[data-affordable="true"], html[data-holiday] .community-avatar[data-colour="lime"] { background: rgb(11 107 122 / 0.1); }
+html[data-holiday] .home-mission-icon[data-kind="recovery"], html[data-holiday] .missions-bonus-icon[data-kind="recovery"],
+html[data-holiday] .community-avatar[data-colour="blue"], html[data-holiday] .rewards-pt { background: rgb(36 87 197 / 0.1); border-color: rgb(36 87 197 / 0.25); }
+html[data-holiday] .rewards-pt span { color: var(--muted-foreground); }
+html[data-holiday] .community-avatar[data-colour="orange"] { background: rgb(200 73 42 / 0.12); color: #A33A1F; }
+html[data-holiday] .community-mission-tag { background: rgb(11 107 122 / 0.1); }
+html[data-holiday] .account-notice { background: rgb(255 159 104 / 0.14); border-color: rgb(200 73 42 / 0.3); color: #7A2E12; }
+html[data-holiday] .account-notice[data-tone="good"] { background: rgb(11 107 122 / 0.1); border-color: rgb(11 107 122 / 0.3); color: #084F5A; }
+html[data-holiday] .action-toast, html[data-holiday] .action-toast[data-tone="good"] { background: #FFFFFF; box-shadow: 0 10px 28px rgb(15 37 48 / 0.18); }
+html[data-holiday] .skeleton-bar, html[data-holiday] .skeleton-dot, html[data-holiday] .skeleton-ring { background-image: linear-gradient(100deg, var(--raised) 40%, #F4F8FA 50%, var(--raised) 60%); }
+html[data-holiday] .tilt-card { --sheen-color: rgb(255 255 255 / 0.5); }
+/* White focus rings vanish on white: ink instead (cards with their own colours keep white). */
+html[data-holiday] .app-shell :focus-visible { outline-color: var(--foreground); }
+html[data-holiday] .season-card :focus-visible, html[data-holiday] .holiday-pass :focus-visible { outline-color: #FFFFFF; }
+
+/* The light growing out of the card (holiday-theme.tsx drives the circle). */
+:root[data-holiday-going]::view-transition-old(root), :root[data-holiday-going]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+:root[data-holiday-going="off"]::view-transition-old(root) { z-index: 2; }

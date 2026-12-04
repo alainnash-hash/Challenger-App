@@ -1,5 +1,12 @@
-// What happened after a Survivor or Community action (the routes come back
-// with ?survivor=<outcome>). Only known outcomes are shown; anything else is ignored.
+"use client";
+
+import { useEffect, useState } from "react";
+import { actionEvent, type ActionDetail } from "./action-form";
+
+// What happened after a Survivor or Community action. A plain form comes back
+// with ?survivor=<outcome> and the note shows at the top; an action done in the
+// background (ActionForm) shows it as a toast above the tabs for a few seconds.
+// Only known outcomes are shown; anything else is ignored.
 const messages: Record<string, { text: string; tone: "good" | "info" }> = {
   joined: { text: "You’re in. Welcome to Summer Survivor!", tone: "good" },
   done: { text: "Mission done: +40 points", tone: "good" },
@@ -15,6 +22,7 @@ const messages: Record<string, { text: string; tone: "good" | "info" }> = {
   limit: { text: "You’ve reached this week’s limit", tone: "info" },
   in_use: { text: "Holiday mode stays on: you’ve logged an away workout this week", tone: "info" },
   holiday_off: { text: "Turn on holiday mode first", tone: "info" },
+  on_holiday: { text: "You’re in holiday mode. Switch it off on Home to log gym missions and workouts.", tone: "info" },
   not_joined: { text: "Join Survivor first", tone: "info" },
   not_running: { text: "Summer Survivor starts Monday 7 December", tone: "info" },
   not_this_week: { text: "That mission isn’t this week’s", tone: "info" },
@@ -25,8 +33,35 @@ const messages: Record<string, { text: string; tone: "good" | "info" }> = {
   unavailable: { text: "That didn’t go through. Please try again.", tone: "info" },
 };
 
+const known = (outcome: unknown) => (typeof outcome === "string" && Object.hasOwn(messages, outcome) ? messages[outcome] : undefined);
+
 export function ActionNotice({ outcome }: { outcome?: string | string[] }) {
-  const message = typeof outcome === "string" && Object.hasOwn(messages, outcome) ? messages[outcome] : undefined;
-  if (!message) return null;
-  return <p className="account-notice" data-tone={message.tone === "good" ? "good" : undefined} role="status">{message.text}</p>;
+  const message = known(outcome);
+  return <>
+    {message && <p className="account-notice" data-tone={message.tone === "good" ? "good" : undefined} role="status">{message.text}</p>}
+    <LiveNotice />
+  </>;
+}
+
+// Always in the page, so screen readers hear it when its text changes.
+function LiveNotice() {
+  const [live, setLive] = useState<{ key: number; text: string; tone: "good" | "info" } | null>(null);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const show = (event: Event) => {
+      const message = known((event as CustomEvent<ActionDetail>).detail?.outcome);
+      if (!message) return;
+      clearTimeout(timer);
+      setLive({ key: Date.now(), ...message });
+      // Quick (Nash, 4 Dec: "stays too long, should just be quick").
+      timer = setTimeout(() => setLive(null), 2200);
+    };
+    window.addEventListener(actionEvent, show);
+    return () => { window.removeEventListener(actionEvent, show); clearTimeout(timer); };
+  }, []);
+  return (
+    <div className="action-toast-region" role="status" aria-live="polite">
+      {live && <p key={live.key} className="account-notice action-toast" data-tone={live.tone === "good" ? "good" : undefined}>{live.text}</p>}
+    </div>
+  );
 }
