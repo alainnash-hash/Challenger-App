@@ -10,7 +10,7 @@ export const homeDashboardSchema = z.object({
   displayName: z.string().trim().min(1).max(80).optional(),
   weeklyStreak: count,
   // The day points started counting (Nash: "from december"); earlier visits count for streaks only.
-  pointsFrom: z.string().regex(/^d{4}-d{2}-d{2}$/).optional(),
+  pointsFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   points: z.number().int().safe(),
   history: z.array(z.enum(["completed", "protected", "missed"])).default([]),
   core: z.object({

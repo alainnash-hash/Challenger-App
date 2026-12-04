@@ -24,6 +24,13 @@ describe("a linked member's Home data", () => {
     expect(home.bonusMissions).toEqual([]);
     expect(homeDashboardSchema.safeParse(home).success).toBe(true);
   });
+  it("passes Home's checks with the live points start date set", () => {
+    // Production has points_start_date; a broken date check showed every linked
+    // member "We couldn't load your progress".
+    const home = homeFromRows({ member, settings: { ...settings, points_start_date: "2026-12-01" }, days, balance: 10, now });
+    expect(home.pointsFrom).toBe("2026-12-01");
+    expect(homeDashboardSchema.safeParse(home).success).toBe(true);
+  });
   it("prefers the member's nickname and treats a broken snapshot as nothing included", () => {
     const home = homeFromRows({ member: { ...member, nickname: "Sammy", entitlements: "oops" }, settings, days: [], balance: 0, now });
     expect(home.displayName).toBe("Sammy");
