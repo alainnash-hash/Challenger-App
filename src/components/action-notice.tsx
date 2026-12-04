@@ -3,6 +3,7 @@
 const messages: Record<string, { text: string; tone: "good" | "info" }> = {
   joined: { text: "You’re in. Welcome to Summer Survivor!", tone: "good" },
   done: { text: "Mission done: +40 points", tone: "good" },
+  workout_done: { text: "Workout done. Nice work!", tone: "good" },
   claimed: { text: "Thanks for sharing: +10 points", tone: "good" },
   posted: { text: "Posted to Community", tone: "good" },
   logged: { text: "Away workout logged. It counts as a session.", tone: "good" },

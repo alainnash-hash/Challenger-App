@@ -25,13 +25,14 @@ export type MemberProgress =
 // days and membership snapshot).
 export type SeasonRows = Omit<SurvivorRows, "days" | "recoveryAccess" | "current">;
 
-export function homeFromRows({ member, settings, days, balance, now, season }: {
+export function homeFromRows({ member, settings, days, balance, now, season, workouts = [] }: {
   member: { first_name: string | null; nickname: string | null; entitlements: unknown };
   settings: { timezone: string; core_checkins_per_week: number; points_start_date?: string | null };
   days: { local_date: string; kinds: string[] }[];
   balance: number;
   now: number;
   season?: SeasonRows | null;
+  workouts?: HomeDashboardData["workouts"];
 }): HomeDashboardData {
   const today = localDate(now, settings.timezone);
   // A revoked day (no kinds left) doesn't count.
@@ -49,6 +50,7 @@ export function homeFromRows({ member, settings, days, balance, now, season }: {
     entitlements,
     // Bonus missions are not built yet: nothing is invented.
     bonusMissions: [],
+    workouts,
     ...(season ? { season: survivorProgress({ ...season, days, recoveryAccess: entitlements.recovery_access, current: entitlements.current }, today) } : {}),
   };
 }

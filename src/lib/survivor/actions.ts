@@ -18,7 +18,8 @@ const field = (form: FormData, name: string) => {
   return typeof value === "string" ? value : undefined;
 };
 
-type Action = { fn: string; back: "/" | "/missions" | "/community"; args: (form: FormData) => Record<string, unknown> | null };
+// rename: what an outcome is called for this action (a done workout isn't a done mission).
+type Action = { fn: string; back: "/" | "/missions" | "/community"; args: (form: FormData) => Record<string, unknown> | null; rename?: Record<string, string> };
 const actions: Record<string, Record<string, Action>> = {
   survivor: {
     join: { fn: "survivor_join", back: "/", args: () => ({}) },
@@ -35,6 +36,10 @@ const actions: Record<string, Record<string, Action>> = {
       return workout.success ? { p_workout: workout.data } : null;
     } },
     share: { fn: "survivor_claim_share", back: "/missions", args: () => ({}) },
+    workout: { fn: "complete_workout", back: "/missions", rename: { done: "workout_done" }, args: (form) => {
+      const workout = uuid.safeParse(field(form, "workout"));
+      return workout.success ? { p_workout: workout.data } : null;
+    } },
   },
   community: {
     post: { fn: "community_post", back: "/community", args: (form) => {
@@ -57,7 +62,7 @@ const actions: Record<string, Record<string, Action>> = {
 
 const MAX_BYTES = 4096;
 const outcomes = new Set(["joined", "already", "not_running", "not_linked", "not_current", "done", "not_joined", "not_this_week", "not_gym",
-  "posted", "invalid", "on", "off", "deleted", "not_found", "limit", "in_use", "logged", "holiday_off", "claimed", "unavailable", "limited"]);
+  "posted", "workout_done", "invalid", "on", "off", "deleted", "not_found", "limit", "in_use", "logged", "holiday_off", "claimed", "unavailable", "limited"]);
 
 const back = (path: string, outcome: string) => privateAuthResponse(new Response(null, {
   status: 303, headers: { Location: `${path}?survivor=${outcomes.has(outcome) ? outcome : "unavailable"}` },
@@ -94,7 +99,7 @@ export async function runMemberAction(request: Request, area: "survivor" | "comm
     const reply = result.data as { result?: unknown; mission?: unknown };
     // A post that completed (or tried) a mission reports the mission outcome.
     const outcome = typeof reply.mission === "string" ? reply.mission : reply.result;
-    return back(action.back, typeof outcome === "string" ? outcome : "unavailable");
+    return back(action.back, typeof outcome === "string" ? action.rename?.[outcome] ?? outcome : "unavailable");
   } catch {
     return back(action.back, "unavailable");
   }

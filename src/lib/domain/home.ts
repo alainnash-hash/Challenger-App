@@ -53,6 +53,17 @@ export const homeDashboardSchema = z.object({
       on: z.boolean(), weeksUsed: count, weeksMax: count, awayThisWeek: count, awayMax: count, loggedToday: z.boolean(),
     }).strict().optional(),
   }).strict().refine((season) => season.week <= season.weeks).optional(),
+  // Coach workouts assigned to this member (the note is theirs alone).
+  workouts: z.array(z.object({
+    id: z.string().min(1).max(64),
+    title: z.string().trim().min(1).max(80),
+    coach: z.string().trim().min(1).max(80),
+    note: z.string().max(500).nullable(),
+    dueOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    points: count,
+    done: z.boolean(),
+    exercises: z.array(z.object({ name: z.string().trim().min(1).max(80), detail: z.string().max(120).nullable() }).strict()).max(20),
+  }).strict()).max(50).default([]),
   bonusMissions: z.array(missionSchema).refine((missions) =>
     new Set(missions.map((mission) => mission.kind)).size === missions.length,
   ).default([]),

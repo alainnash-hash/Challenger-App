@@ -47,8 +47,11 @@ export async function getMemberProgress(now: number): Promise<MemberProgress> {
     ]);
     if (settings.error || !settings.data || days.error || balance.error || typeof balance.data !== "number") return { kind: "unavailable" };
     // A season that can't be read leaves Home without the card rather than failing it.
-    const season = seasonRow.error || !seasonRow.data ? null : await seasonRows(client, seasonRow.data);
-    return { kind: "linked", home: homeFromRows({ member, settings: settings.data, days: days.data ?? [], balance: balance.data, now, season }) };
+    const [season, workouts] = await Promise.all([
+      seasonRow.error || !seasonRow.data ? null : seasonRows(client, seasonRow.data),
+      memberWorkouts(client),
+    ]);
+    return { kind: "linked", home: homeFromRows({ member, settings: settings.data, days: days.data ?? [], balance: balance.data, now, season, workouts }) };
   } catch {
     return { kind: "unavailable" };
   }
@@ -76,6 +79,23 @@ async function seasonRows(client: Client, season: SeasonRows["season"]): Promise
     holidayWeeks: (holiday.data ?? []).map((row) => row.week_start),
     shareWeeks: (shares.data ?? []).map((row) => row.week_start),
   };
+}
+
+// The member's own coach workouts (RLS: only theirs, archived ones hidden),
+// open ones first, soonest due first. Can't be read: shown as none.
+async function memberWorkouts(client: Client) {
+  const { data, error } = await client.from("workout_assignments")
+    .select("completed_at, workouts!inner(id, title, coach_name, note, due_on, points, workout_exercises(position, name, detail))").limit(50);
+  if (error || !data) return [];
+  return data.map((row) => {
+    const workout = row.workouts as unknown as { id: string; title: string; coach_name: string; note: string | null; due_on: string; points: number;
+      workout_exercises: { position: number; name: string; detail: string | null }[] | null };
+    return {
+      id: workout.id, title: workout.title, coach: workout.coach_name, note: workout.note, dueOn: workout.due_on, points: workout.points,
+      done: row.completed_at !== null,
+      exercises: [...(workout.workout_exercises ?? [])].sort((a, b) => a.position - b.position).map(({ name, detail }) => ({ name, detail })),
+    };
+  }).sort((a, b) => Number(a.done) - Number(b.done) || a.dueOn.localeCompare(b.dueOn));
 }
 
 async function retryBackfill(memberId: string, memberNumber: string) {
