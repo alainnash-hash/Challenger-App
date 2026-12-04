@@ -20,7 +20,7 @@ describe("a linked member's Home data", () => {
     const home = homeFromRows({ member, settings, days, balance: 135, now });
     expect(home).toMatchObject({ displayName: "Sam", weeklyStreak: 1, points: 135, history: ["completed"] });
     expect(home.core).toEqual({ completed: 2, target: 3, days: [true, true, false, false, false, false, false] });
-    expect(home.entitlements).toEqual({ recovery_access: true, included_coaching_per_week: 1 });
+    expect(home.entitlements).toEqual({ current: true, recovery_access: true, included_coaching_per_week: 1 });
     expect(home.bonusMissions).toEqual([]);
     expect(homeDashboardSchema.safeParse(home).success).toBe(true);
   });
@@ -31,10 +31,14 @@ describe("a linked member's Home data", () => {
     expect(home.pointsFrom).toBe("2026-12-01");
     expect(homeDashboardSchema.safeParse(home).success).toBe(true);
   });
+  it("reads a lapsed membership from the snapshot", () => {
+    const home = homeFromRows({ member: { ...member, entitlements: { ...member.entitlements, current: false } }, settings, days, balance: 0, now });
+    expect(home.entitlements.current).toBe(false);
+  });
   it("prefers the member's nickname and treats a broken snapshot as nothing included", () => {
     const home = homeFromRows({ member: { ...member, nickname: "Sammy", entitlements: "oops" }, settings, days: [], balance: 0, now });
     expect(home.displayName).toBe("Sammy");
-    expect(home.entitlements).toEqual({ recovery_access: false, included_coaching_per_week: 0 });
+    expect(home.entitlements).toEqual({ current: true, recovery_access: false, included_coaching_per_week: 0 });
     expect(home.weeklyStreak).toBe(0);
   });
 });

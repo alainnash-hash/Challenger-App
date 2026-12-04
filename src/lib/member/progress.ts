@@ -7,9 +7,12 @@ import type { LinkIssue } from "./link";
 // the rules can be tested; the reads happen in ./progress.server.ts.
 
 const snapshotSchema = z.object({
+  // Snapshots saved before membership.changed existed have no flag: they were
+  // current when linked.
+  current: z.boolean().catch(true),
   recovery_access: z.boolean().catch(false),
   included_coaching_per_week: z.number().int().nonnegative().catch(0),
-}).catch({ recovery_access: false, included_coaching_per_week: 0 });
+}).catch({ current: true, recovery_access: false, included_coaching_per_week: 0 });
 
 export type MemberProgress =
   | { kind: "signed_out" }

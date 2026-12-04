@@ -1,4 +1,6 @@
-import { attendanceWebhookSchema, pointsForDay } from "@/lib/domain/attendance";
+import { pointsForDay, type AttendanceEvent } from "@/lib/domain/attendance";
+import { entitlementsFrom, type MembershipChangedEvent } from "@/lib/domain/membership";
+import { ahpSyncWebhookSchema } from "@/lib/domain/webhook";
 import { getServerEnv } from "@/lib/env.server";
 import { verifyAhpSyncSignature } from "@/lib/security/ahp-sync-signature";
 import { clientAddress, takeRateLimit } from "@/lib/security/rate-limit";
@@ -56,29 +58,51 @@ export async function POST(request: Request) {
 
   let json: unknown;
   try { json = JSON.parse(body); } catch { return reply({ error: "invalid" }, 400); }
-  const parsed = attendanceWebhookSchema.safeParse(json);
+  const parsed = ahpSyncWebhookSchema.safeParse(json);
   if (!parsed.success) return reply({ error: "invalid" }, 400);
 
   const limit = await takeRateLimit("ahp-sync-webhook", clientAddress(request), 120, 60);
   if (limit === "unavailable") return reply({ error: "unavailable" }, 503);
   if (limit === "limited") return reply({ error: "rate_limited" }, 429);
 
+  const days = parsed.data.events.filter((event): event is AttendanceEvent => event.type === "attendance.day");
+  const memberships = parsed.data.events.filter((event): event is MembershipChangedEvent => event.type === "membership.changed");
+
   try {
     const admin = createAdminClient();
-    const { data: settings, error: settingsError } = await admin.from("settings")
-      .select("points_checkin, points_recovery, points_start_date").single();
-    if (settingsError || !settings) return reply({ error: "unavailable" }, 503);
-    const rules = { pointsStartDate: settings.points_start_date, checkin: settings.points_checkin, recovery: settings.points_recovery };
+    let accepted = 0;
+    const retry: string[] = [];
+    // Each apply is one database call; if either fails, the whole batch is
+    // retried, and anything the first one stored comes back as a duplicate.
+    const settle = (data: unknown) => {
+      if (!data || typeof data !== "object") throw new Error("unexpected apply result");
+      const result = data as { applied?: number; duplicate?: number; stale?: number; unknown_ids?: unknown };
+      accepted += (result.applied ?? 0) + (result.duplicate ?? 0) + (result.stale ?? 0);
+      if (Array.isArray(result.unknown_ids)) retry.push(...result.unknown_ids.filter((id): id is string => typeof id === "string"));
+    };
 
-    const events = parsed.data.events.map((event) => ({
-      event_id: event.event_id, member: event.member, date: event.date, kinds: event.kinds, seq: event.seq,
-      points: pointsForDay(event.date, event.kinds, rules),
-    }));
-    const { data, error } = await admin.rpc("apply_attendance_days", { p_events: events });
-    if (error || !data || typeof data !== "object") return reply({ error: "unavailable" }, 503);
-    const result = data as { applied?: number; duplicate?: number; stale?: number; unknown_ids?: unknown };
-    const retry = Array.isArray(result.unknown_ids) ? result.unknown_ids.filter((id): id is string => typeof id === "string") : [];
-    const accepted = (result.applied ?? 0) + (result.duplicate ?? 0) + (result.stale ?? 0);
+    if (days.length > 0) {
+      const { data: settings, error: settingsError } = await admin.from("settings")
+        .select("points_checkin, points_recovery, points_start_date").single();
+      if (settingsError || !settings) return reply({ error: "unavailable" }, 503);
+      const rules = { pointsStartDate: settings.points_start_date, checkin: settings.points_checkin, recovery: settings.points_recovery };
+      const { data, error } = await admin.rpc("apply_attendance_days", { p_events: days.map((event) => ({
+        event_id: event.event_id, member: event.member, date: event.date, kinds: event.kinds, seq: event.seq,
+        points: pointsForDay(event.date, event.kinds, rules),
+      })) });
+      if (error) return reply({ error: "unavailable" }, 503);
+      settle(data);
+    }
+
+    if (memberships.length > 0) {
+      const { data, error } = await admin.rpc("apply_membership_changes", { p_events: memberships.map((event) => ({
+        event_id: event.event_id, member: event.member, seq: event.seq,
+        membership_type: event.planKind, entitlements: entitlementsFrom(event),
+      })) });
+      if (error) return reply({ error: "unavailable" }, 503);
+      settle(data);
+    }
+
     return reply({ accepted, retry }, 200);
   } catch {
     return reply({ error: "unavailable" }, 503);

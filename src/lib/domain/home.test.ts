@@ -4,6 +4,11 @@ import { eligibleHomeMissions, homeDashboardSchema, missionProgressRatio } from 
 const fixture = { weeklyStreak: 0, points: 0, core: null };
 
 describe("Home presentation data", () => {
+  it("offers no missions while a membership has lapsed", () => {
+    const missions = [{ kind: "recovery" as const, points: 10 }];
+    expect(eligibleHomeMissions({ entitlements: { current: true, recovery_access: true, included_coaching_per_week: 0 }, bonusMissions: missions })).toHaveLength(1);
+    expect(eligibleHomeMissions({ entitlements: { current: false, recovery_access: true, included_coaching_per_week: 0 }, bonusMissions: missions })).toHaveLength(0);
+  });
   it("preserves real zero values and defaults missing entitlements to hidden", () => {
     const data = homeDashboardSchema.parse({ ...fixture, bonusMissions: [{ kind: "recovery", points: 15 }, { kind: "coaching", points: 20 }] });
     expect(data.points).toBe(0);

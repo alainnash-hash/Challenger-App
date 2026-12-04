@@ -19,9 +19,10 @@ export const homeDashboardSchema = z.object({
     days: z.array(z.boolean()).length(7),
   }).strict().nullable(),
   entitlements: z.object({
+    current: z.boolean().default(true),
     recovery_access: z.boolean().default(false),
     included_coaching_per_week: count.default(0),
-  }).default({ recovery_access: false, included_coaching_per_week: 0 }),
+  }).default({ current: true, recovery_access: false, included_coaching_per_week: 0 }),
   // A running seasonal program; absent when there is none or the member is not in it.
   season: z.object({
     label: z.string().trim().min(1).max(30),
@@ -40,6 +41,8 @@ export const homeDashboardSchema = z.object({
 export type HomeDashboardData = z.infer<typeof homeDashboardSchema>;
 
 export function eligibleHomeMissions(data: Pick<HomeDashboardData, "entitlements" | "bonusMissions">) {
+  // A membership that has lapsed is offered nothing until it is current again.
+  if (!data.entitlements.current) return [];
   return data.bonusMissions.filter((mission) => mission.kind === "recovery"
     ? data.entitlements.recovery_access
     : data.entitlements.included_coaching_per_week > 0);
