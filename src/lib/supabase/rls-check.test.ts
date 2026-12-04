@@ -61,10 +61,12 @@ describe("anonymous-access verification", () => {
       "workout_assignments",
       "community_replies",
       "week_winners",
+      "week_awards",
+      "season_winners",
     ]);
-    expect(mocks.limit).toHaveBeenCalledTimes(24);
+    expect(mocks.limit).toHaveBeenCalledTimes(26);
     expect(mocks.limit).toHaveBeenCalledWith(1);
-    expect(log).toHaveBeenCalledTimes(24);
+    expect(log).toHaveBeenCalledTimes(26);
   });
 
   it.each([401, 403])(
@@ -88,7 +90,7 @@ describe("anonymous-access verification", () => {
     const log = vi.fn();
 
     expect(await checkAnonymousAccess(url, publicKey, log)).toBe(false);
-    expect(mocks.from).toHaveBeenCalledTimes(24);
+    expect(mocks.from).toHaveBeenCalledTimes(26);
     expect(log.mock.calls.flat().join(" ")).not.toContain("fixture-value-not-for-logs");
   });
 
@@ -114,7 +116,7 @@ describe("anonymous-access verification", () => {
     const log = vi.fn();
 
     expect(await checkAnonymousAccess(url, publicKey, log)).toBe(false);
-    expect(mocks.from).toHaveBeenCalledTimes(24);
+    expect(mocks.from).toHaveBeenCalledTimes(26);
     expect(log.mock.calls.flat().join(" ")).not.toContain("fixture-sensitive-network-details");
   });
 });

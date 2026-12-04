@@ -30,7 +30,8 @@ alter table public.season_members add column singlet_size text
 
 -- The top-3 bonus for each week, staff can change it (each 0-500).
 alter table public.seasons add column bonus_points int[] not null default '{100,60,30}'
-  check (cardinality(bonus_points) = 3 and 0 <= all (bonus_points) and 500 >= all (bonus_points));
+  check (array_ndims(bonus_points) = 1 and array_lower(bonus_points, 1) = 1 and cardinality(bonus_points) = 3
+         and array_position(bonus_points, null) is null and 0 <= all (bonus_points) and 500 >= all (bonus_points));
 
 -- Who won each week, for "last week's winners" and the dashboard.
 create table public.week_winners (
@@ -62,28 +63,34 @@ as $$
     from public.season_members sm join public.members m on m.id = sm.member_id
     where sm.season_id = p_season.id and m.status = 'active' and public.member_current(m.id)
   ),
+  -- Only the joined players' days, counted once each (Jimmy's M2).
   days as (
     select d.member_id, d.local_date as day from public.attendance_days d, bounds b
-      where d.local_date between b.week_from and b.week_to and d.kinds && array['gym', 'recovery', 'logged']
+      where d.member_id in (select id from players)
+        and d.local_date between b.week_from and b.week_to and d.kinds && array['gym', 'recovery', 'logged']
     union
     select a.member_id, a.local_date from public.away_workouts a, bounds b
-      where a.local_date between b.week_from and b.week_to
+      where a.member_id in (select id from players) and a.local_date between b.week_from and b.week_to
     union
     select c.member_id, c.completed_on from public.mission_completions c
       join public.season_missions sm on sm.id = c.mission_id, bounds b
-      where sm.place = 'gym' and c.completed_on between b.week_from and b.week_to
+      where c.member_id in (select id from players) and sm.season_id = p_season.id
+        and sm.place = 'gym' and c.completed_on between b.week_from and b.week_to
+  ),
+  per_member as (
+    select member_id, count(*)::int as sessions, max(day) as reached from days group by member_id
   ),
   missions as (
     select c.member_id, sum(public.mission_points(sm, p_season))::int as points
     from public.mission_completions c join public.season_missions sm on sm.id = c.mission_id, bounds b
-    where sm.season_id = p_season.id and c.completed_on between b.week_from and b.week_to
+    where c.member_id in (select id from players) and sm.season_id = p_season.id
+      and c.completed_on between b.week_from and b.week_to
     group by c.member_id
   )
-  select p.id, p.show_on_leaderboard,
-         (select count(*)::int from days where days.member_id = p.id),
-         coalesce((select points from missions where missions.member_id = p.id), 0),
-         (select max(day) from days where days.member_id = p.id)
+  select p.id, p.show_on_leaderboard, coalesce(pm.sessions, 0), coalesce(mi.points, 0), pm.reached
   from players p
+  left join per_member pm on pm.member_id = p.id
+  left join missions mi on mi.member_id = p.id
   where exists (select 1 from bounds)
 $$;
 revoke all on function public.range_standings(public.seasons, date, date) from public, anon, authenticated;
@@ -131,11 +138,13 @@ begin
       from standing s where s.opted_in and s.sessions > 0
     ),
     mine as (
-      -- The viewer's place among the shown members, without moving anyone else.
+      -- The viewer's place among the shown members, without moving anyone
+      -- else; no place until they have a session (L3: never "You: 1st" at 0).
       select s.member_id, s.sessions,
+             case when s.sessions = 0 then null else
              (1 + (select count(*) from shown o where o.member_id <> s.member_id and
                     (o.sessions, o.mission_points, -coalesce(o.reached - date '2000-01-01', 0))
-                    > (s.sessions, s.mission_points, -coalesce(s.reached - date '2000-01-01', 0))))::int as place
+                    > (s.sessions, s.mission_points, -coalesce(s.reached - date '2000-01-01', 0))))::int end as place
       from standing s where s.member_id = v_member
     )
     select x.place, coalesce(nullif(btrim(m.nickname), ''), nullif(btrim(m.first_name), ''), 'Member'),
@@ -146,7 +155,7 @@ begin
       union
       select member_id, sessions, place from mine
     ) x join public.members m on m.id = x.member_id
-    order by x.place, x.member_id = v_member desc;
+    order by x.place nulls last, x.member_id = v_member desc;
 end $$;
 revoke all on function public.leaderboard_week(date) from public, anon;
 grant execute on function public.leaderboard_week(date) to authenticated;
@@ -180,7 +189,9 @@ $$;
 revoke all on function public.own_season_sessions(public.seasons, uuid) from public, anon, authenticated;
 
 -- The member picks their singlet size once they've reached the target;
--- changeable until the season ends.
+-- changeable until the season ends. Deliberately no member_current check: a
+-- member who earned the singlet can still give their size if their membership
+-- lapses (Jimmy's L7). Keep this size list the same as the column check above.
 create or replace function public.set_singlet_size(p_size text)
 returns jsonb language plpgsql security definer set search_path = ''
 as $$
@@ -217,15 +228,31 @@ as $$
   from public.week_winners w join public.members m on m.id = w.member_id
   where public.current_member_id() is not null
     and w.week_start = (select max(week_start) from public.week_winners)
+    -- Someone who has since hidden themselves, lapsed or unlinked isn't shown
+    -- (H2); a gap such as 1, 3 is fine.
+    and m.show_on_leaderboard and m.status = 'active' and public.member_current(m.id)
   order by w.rank, m.id
 $$;
 revoke all on function public.last_week_winners() from public, anon;
 grant execute on function public.last_week_winners() to authenticated;
 
--- Awards the top-3 bonus for a FINISHED week, once (server only, run each
--- morning). Opted-in, current members with at least one session; everyone tied
--- at a rank gets that rank's bonus. Idempotent: the winners table and the
--- ledger source 'week_bonus' <member>:<week> both refuse a second award.
+-- Each week is awarded once and then frozen (H1): a later run, a late
+-- opt-in or a visit logged afterwards never changes that week's winners.
+create table public.week_awards (
+  season_id uuid not null references public.seasons on delete cascade,
+  week_start date not null,
+  awarded_at timestamptz not null default now(),
+  primary key (season_id, week_start)
+);
+alter table public.week_awards enable row level security;
+revoke all on public.week_awards from public, anon, authenticated;
+grant select on public.week_awards to service_role;
+
+-- Awards the top-3 bonus for a FINISHED week (server only). The daily cron
+-- runs at 11:00 Melbourne, after ahp-sync's nightly run has sent Sunday's
+-- visits (M1); visits logged after that never change the week's winners.
+-- Opted-in, current members with at least one public session; everyone tied
+-- at a rank gets that rank's bonus. The week is frozen on its first run.
 create or replace function public.award_week_bonus(p_week_start date)
 returns jsonb language plpgsql security definer set search_path = ''
 as $$
@@ -242,6 +269,8 @@ begin
   if v_today <= public.season_week_end(v_season, p_week_start) then
     return jsonb_build_object('result', 'not_finished');
   end if;
+  insert into public.week_awards (season_id, week_start) values (v_season.id, p_week_start) on conflict do nothing;
+  if not found then return jsonb_build_object('result', 'already'); end if;
   for r in
     select s.member_id, s.sessions,
            rank() over (order by s.sessions desc, s.mission_points desc, s.reached asc nulls last)::int as place
@@ -266,39 +295,89 @@ end $$;
 revoke all on function public.award_week_bonus(date) from public, anon, authenticated;
 grant execute on function public.award_week_bonus(date) to service_role;
 
--- Staff: everyone's standing for a week, opted in or not (server only).
+-- Staff standings (server only). rank counts everyone; public_rank is the
+-- place on the members' board, null for anyone hidden or with no public
+-- session (M3): prizes go only to members who appear on the board.
 create or replace function public.admin_week_standings(p_week_start date)
-returns table (rank int, member_number text, display_name text, sessions int, opted_in boolean)
+returns table (rank int, public_rank int, member_number text, display_name text, sessions int, opted_in boolean)
 language sql stable security definer set search_path = ''
 as $$
-  select (rank() over (order by s.sessions desc, s.mission_points desc, s.reached asc nulls last))::int,
+  with s as (
+    select * from public.week_standings((select x from public.seasons x where p_week_start between coalesce(x.opens_on, x.starts_on) and x.ends_on
+                                         order by x.starts_on limit 1), p_week_start)
+  ),
+  shown as (
+    select member_id, (rank() over (order by sessions desc, mission_points desc, reached asc nulls last))::int as place
+    from s where opted_in and sessions > 0
+  )
+  select (rank() over (order by s.sessions desc, s.mission_points desc, s.reached asc nulls last))::int, shown.place,
          m.clubfit_member_id, coalesce(nullif(btrim(m.nickname), ''), nullif(btrim(m.first_name), ''), 'Member'),
          s.sessions, s.opted_in
-  from public.week_standings((select x from public.seasons x where p_week_start between coalesce(x.opens_on, x.starts_on) and x.ends_on
-                              order by x.starts_on limit 1), p_week_start) s
-  join public.members m on m.id = s.member_id
-  order by 1, 3
+  from s join public.members m on m.id = s.member_id left join shown on shown.member_id = s.member_id
+  order by 1, 4
 $$;
 revoke all on function public.admin_week_standings(date) from public, anon, authenticated;
 grant execute on function public.admin_week_standings(date) to service_role;
 
--- Staff: everyone's standing for the whole season (for the duffle bags: the
--- top 5 once the season has ended; the route decides when to call them winners).
 create or replace function public.admin_season_standings()
-returns table (rank int, member_number text, display_name text, sessions int, opted_in boolean)
+returns table (rank int, public_rank int, member_number text, display_name text, sessions int, opted_in boolean)
 language sql stable security definer set search_path = ''
 as $$
-  select (rank() over (order by s.sessions desc, s.mission_points desc, s.reached asc nulls last))::int,
+  -- The latest season that has opened, so staff still see it after it ends.
+  with s as (
+    select * from public.season_standings((select x from public.seasons x where coalesce(x.opens_on, x.starts_on) <= public.gym_today()
+                                           order by x.starts_on desc limit 1))
+  ),
+  shown as (
+    select member_id, (rank() over (order by sessions desc, mission_points desc, reached asc nulls last))::int as place
+    from s where opted_in and sessions > 0
+  )
+  select (rank() over (order by s.sessions desc, s.mission_points desc, s.reached asc nulls last))::int, shown.place,
          m.clubfit_member_id, coalesce(nullif(btrim(m.nickname), ''), nullif(btrim(m.first_name), ''), 'Member'),
          s.sessions, s.opted_in
-  -- The latest season that has opened, so staff still see it after it ends.
-  from public.season_standings((select x from public.seasons x where coalesce(x.opens_on, x.starts_on) <= public.gym_today()
-                                order by x.starts_on desc limit 1)) s
-  join public.members m on m.id = s.member_id
-  order by 1, 3
+  from s join public.members m on m.id = s.member_id left join shown on shown.member_id = s.member_id
+  order by 1, 4
 $$;
 revoke all on function public.admin_season_standings() from public, anon, authenticated;
 grant execute on function public.admin_season_standings() to service_role;
+
+-- The duffle bags (M3): the season's top 5 on the board, snapshotted once
+-- the season has ended, so someone who lapses afterwards stays on the list.
+-- Run by the same daily cron; no points (it's a physical prize).
+create table public.season_winners (
+  season_id uuid not null references public.seasons on delete cascade,
+  member_id uuid not null references public.members on delete cascade,
+  rank int not null check (rank between 1 and 5),
+  sessions int not null,
+  awarded_at timestamptz not null default now(),
+  primary key (season_id, member_id)
+);
+alter table public.season_winners enable row level security;
+revoke all on public.season_winners from public, anon, authenticated;
+grant select on public.season_winners to service_role;
+
+create or replace function public.award_season_prizes()
+returns jsonb language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_season public.seasons := (select x from public.seasons x where x.ends_on < public.gym_today()
+                              order by x.ends_on desc limit 1);
+  v_rows int;
+begin
+  if v_season.id is null then return jsonb_build_object('result', 'not_finished'); end if;
+  if exists (select 1 from public.season_winners where season_id = v_season.id) then
+    return jsonb_build_object('result', 'already');
+  end if;
+  insert into public.season_winners (season_id, member_id, rank, sessions)
+    select v_season.id, member_id, place, sessions from (
+      select member_id, sessions, (rank() over (order by sessions desc, mission_points desc, reached asc nulls last))::int as place
+      from public.season_standings(v_season) where opted_in and sessions > 0
+    ) ranked where place <= 5;
+  get diagnostics v_rows = row_count;
+  return jsonb_build_object('result', 'awarded', 'winners', v_rows);
+end $$;
+revoke all on function public.award_season_prizes() from public, anon, authenticated;
+grant execute on function public.award_season_prizes() to service_role;
 
 -- Staff: the top-3 bonus amounts for the running season.
 create or replace function public.admin_set_bonus_points(p_points int[])
