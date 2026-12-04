@@ -28,6 +28,44 @@ beforeEach(() => {
   mocks.rpc.mockResolvedValue({ data: { applied: 2, duplicate: 0, stale: 0, unknown: 0, unknown_ids: [] }, error: null });
 });
 
+const change = {
+  event_id: "mem:ASSE0001:0123456789ab", seq: 41, type: "membership.changed", member: "ASSE0001",
+  status: "Suspended", current: false, memberClass: "customer", planKind: "membership",
+  recoveryAccess: true, classAccess: null, includedSessionsPerWeek: 0, asOf: "2026-12-04T02:00:00.000Z",
+};
+
+describe("membership changes on the same webhook", () => {
+  it("applies a change with the snapshot linking would build, and no plan details", async () => {
+    mocks.rpc.mockResolvedValueOnce({ data: { applied: 1, duplicate: 0, stale: 0, unknown: 0, unknown_ids: [] }, error: null });
+    const response = await POST(signed(JSON.stringify({ events: [change] })));
+    expect(await response.json()).toEqual({ accepted: 1, retry: [] });
+    expect(mocks.rpc).toHaveBeenCalledTimes(1);
+    expect(mocks.rpc).toHaveBeenCalledWith("apply_membership_changes", { p_events: [{
+      event_id: change.event_id, member: "ASSE0001", seq: 41, membership_type: "membership",
+      entitlements: { current: false, recovery_access: true, class_access: false, included_coaching_per_week: 0, plan_kind: "membership", member_class: "customer", as_of: change.asOf },
+    }] });
+    expect(mocks.single).not.toHaveBeenCalled();
+  });
+  it("settles a mixed batch: days and changes counted together, unknown members of either handed back", async () => {
+    mocks.rpc
+      .mockResolvedValueOnce({ data: { applied: 1, duplicate: 0, stale: 0, unknown: 1, unknown_ids: ["att:9999:2026-12-10:aa"] }, error: null })
+      .mockResolvedValueOnce({ data: { applied: 0, duplicate: 1, stale: 1, unknown: 1, unknown_ids: ["mem:9999:bb"] }, error: null });
+    const response = await POST(signed(JSON.stringify({ events: [event, change] })));
+    expect(await response.json()).toEqual({ accepted: 3, retry: ["att:9999:2026-12-10:aa", "mem:9999:bb"] });
+    expect(mocks.rpc.mock.calls.map((call) => call[0])).toEqual(["apply_attendance_days", "apply_membership_changes"]);
+  });
+  it("asks for the whole batch again if the membership part fails", async () => {
+    mocks.rpc
+      .mockResolvedValueOnce({ data: { applied: 1, duplicate: 0, stale: 0, unknown: 0, unknown_ids: [] }, error: null })
+      .mockResolvedValueOnce({ data: null, error: { message: "down" } });
+    expect((await POST(signed(JSON.stringify({ events: [event, change] })))).status).toBe(503);
+  });
+  it("refuses a batch carrying plan names or prices", async () => {
+    expect((await POST(signed(JSON.stringify({ events: [{ ...change, plan: "Gold" }] })))).status).toBe(400);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+});
+
 describe("ahp-sync check-in webhook", () => {
   it("counts held events as accepted and hands back events for members it doesn't know", async () => {
     mocks.rpc.mockResolvedValueOnce({ data: { applied: 1, duplicate: 1, stale: 1, unknown: 1, unknown_ids: ["att:9999:2026-12-10:aa"] }, error: null });

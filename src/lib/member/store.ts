@@ -48,6 +48,7 @@ export function supabaseLinkStore(admin = createAdminClient()): LinkStore {
         membership_type: membership.planKind,
         entitlements: entitlementsFrom(membership) as NonNullable<Json>,
         entitlements_updated_at: now,
+        linked_at: now,
         link_issue: null,
         link_checked_at: now,
         claim_token: null,

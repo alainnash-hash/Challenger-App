@@ -51,18 +51,8 @@ export type LinkStore = {
 // Visits before this are not in ahp-sync (its scans start 27 May 2024).
 export const BACKFILL_FROM = "2024-05-01";
 
-export function entitlementsFrom(membership: Membership) {
-  // Unknown access (a plan not yet in ahp-sync's plan list) counts as not
-  // included, so a member is never asked to use something they may not have.
-  return {
-    recovery_access: membership.recoveryAccess === true,
-    class_access: membership.classAccess === true,
-    included_coaching_per_week: membership.includedSessionsPerWeek ?? 0,
-    plan_kind: membership.planKind,
-    member_class: membership.memberClass,
-    as_of: membership.asOf,
-  };
-}
+// The snapshot is built in the domain, shared with membership.changed events.
+export { entitlementsFrom } from "@/lib/domain/membership";
 
 export function backfillEvents(memberNumber: string, days: AttendanceDay[], rules: PointRules) {
   return days.map((day) => ({ member: memberNumber, date: day.date, kinds: [...day.kinds], seq: 0 as const, points: pointsForDay(day.date, day.kinds, rules) }));

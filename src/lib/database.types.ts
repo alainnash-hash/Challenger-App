@@ -121,6 +121,8 @@ export type Database = {
           id: string
           link_checked_at: string | null
           link_issue: string | null
+          linked_at: string | null
+          membership_seq: number
           membership_type: string | null
           nickname: string | null
           photo_consent: boolean
@@ -143,6 +145,8 @@ export type Database = {
           id?: string
           link_checked_at?: string | null
           link_issue?: string | null
+          linked_at?: string | null
+          membership_seq?: number
           membership_type?: string | null
           nickname?: string | null
           photo_consent?: boolean
@@ -164,6 +168,8 @@ export type Database = {
           id?: string
           link_checked_at?: string | null
           link_issue?: string | null
+          linked_at?: string | null
+          membership_seq?: number
           membership_type?: string | null
           nickname?: string | null
           photo_consent?: boolean
@@ -357,6 +363,7 @@ export type Database = {
     }
     Functions: {
       apply_attendance_days: { Args: { p_events: Json }; Returns: Json }
+      apply_membership_changes: { Args: { p_events: Json }; Returns: Json }
       claim_member_number: {
         Args: { p_member_id: string; p_number: string; p_token: string }
         Returns: Json

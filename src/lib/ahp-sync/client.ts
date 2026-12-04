@@ -2,13 +2,14 @@ import "server-only";
 
 import { z } from "zod";
 import { attendanceDaySchema, memberNumberSchema, type AttendanceDay } from "@/lib/domain/attendance";
+import { memberClassSchema, membershipFields } from "@/lib/domain/membership";
 
 // Server-side calls to ahp-sync's /api/rewards/* endpoints (contract:
 // ahp-sync outputs/rewards-connect/BRIEF-rewards-connect-build-2026-12-03.md and
 // its agreed amendments). The browser never calls ahp-sync. Responses are
 // checked; fields we don't use are dropped.
 
-const memberClass = z.enum(["customer", "family", "staff"]);
+const memberClass = memberClassSchema;
 const lookupSchema = z.discriminatedUnion("state", [
   z.object({
     state: z.literal("one"),
@@ -27,17 +28,10 @@ export type MemberLookup = z.infer<typeof lookupSchema>;
 
 const membershipSchema = z.object({
   memberNumber: memberNumberSchema,
-  status: z.string().max(40),
-  current: z.boolean(),
-  memberClass,
-  planKind: z.enum(["membership", "trial", "class_pack", "family", "staff"]),
+  ...membershipFields,
   plan: z.string().max(160),
   // Optional: lets a reception link (which has no email lookup) keep the name.
   firstName: z.string().trim().max(80).nullable().optional(),
-  recoveryAccess: z.boolean().nullable(),
-  classAccess: z.boolean().nullable(),
-  includedSessionsPerWeek: z.number().int().nonnegative().max(14).nullable(),
-  asOf: z.string().max(40),
 });
 export type Membership = z.infer<typeof membershipSchema>;
 

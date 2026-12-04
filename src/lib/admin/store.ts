@@ -36,14 +36,14 @@ export function adminStore(admin = createAdminClient()) {
     // it: it is a case-insensitive exact match. "several" if more than one
     // account somehow holds it (claim_member_number should prevent that).
     async linkedMember(memberNumber: string): Promise<LinkedMember | "several" | null> {
-      const rows = check(await admin.from("members").select("id, email, entitlements_updated_at")
+      const rows = check(await admin.from("members").select("id, email, linked_at, entitlements_updated_at")
         .eq("status", "active").ilike("clubfit_member_id", memberNumber).limit(2)) ?? [];
       if (rows.length > 1) return "several";
       const row = rows[0];
-      // "Linked or last refreshed": completeLink writes the membership snapshot
-      // as it links, and a future membership refresh would move it. A real
-      // linked_at column comes with the next migration (Jimmy, 4 Dec).
-      return row ? { id: row.id, emailMasked: maskEmail(row.email), linkedAt: row.entitlements_updated_at } : null;
+      // linked_at is written once, when the link is saved (Jimmy, 4 Dec). Links
+      // made after the migration but before this code shipped have none: their
+      // snapshot time is the link time, since nothing else had moved it yet.
+      return row ? { id: row.id, emailMasked: maskEmail(row.email), linkedAt: row.linked_at ?? row.entitlements_updated_at } : null;
     },
     // Claims a request id. Returns the stored answer when it was already used,
     // "conflict" when the id was used for a different request, "pending" while
