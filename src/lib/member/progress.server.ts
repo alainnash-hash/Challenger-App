@@ -59,7 +59,7 @@ type Client = Awaited<ReturnType<typeof createClient>>;
 // The member's own Summer Survivor rows; RLS limits each read to them.
 async function seasonRows(client: Client, season: SeasonRows["season"]): Promise<SeasonRows | null> {
   const [missions, joined, away, completions, holiday, shares] = await Promise.all([
-    client.from("season_missions").select("id, week, title, body, place, alt_title, alt_body, unlocks_on").eq("season_id", season.id).order("week"),
+    client.from("season_missions").select("id, week, title, body, place, alt_title, alt_body, unlocks_on, points").eq("season_id", season.id).is("archived_at", null).order("week"),
     client.from("season_members").select("member_id").eq("season_id", season.id).maybeSingle(),
     client.from("away_workouts").select("local_date").gte("local_date", season.starts_on).lte("local_date", season.ends_on),
     client.from("mission_completions").select("mission_id, completed_on"),

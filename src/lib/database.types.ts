@@ -494,9 +494,11 @@ export type Database = {
         Row: {
           alt_body: string | null
           alt_title: string | null
+          archived_at: string | null
           body: string
           id: string
           place: string
+          points: number | null
           season_id: string
           title: string
           unlocks_on: string
@@ -506,9 +508,11 @@ export type Database = {
         Insert: {
           alt_body?: string | null
           alt_title?: string | null
+          archived_at?: string | null
           body: string
           id?: string
           place: string
+          points?: number | null
           season_id: string
           title: string
           unlocks_on: string
@@ -517,9 +521,11 @@ export type Database = {
         Update: {
           alt_body?: string | null
           alt_title?: string | null
+          archived_at?: string | null
           body?: string
           id?: string
           place?: string
+          points?: number | null
           season_id?: string
           title?: string
           unlocks_on?: string
@@ -550,8 +556,9 @@ export type Database = {
           slug: string
           starts_on: string
           target_sessions: number
+          season_opens: string | null
         }
-        ComputedFields: never
+        ComputedFields: "season_opens"
         Insert: {
           away_per_week: number
           ends_on: string
@@ -703,11 +710,139 @@ export type Database = {
           },
         ]
       }
+      workout_assignments: {
+        Row: {
+          completed_at: string | null
+          member_id: string
+          workout_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          member_id: string
+          workout_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          member_id?: string
+          workout_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workout_assignments_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workout_assignments_workout_id_fkey"
+            columns: ["workout_id"]
+            isOneToOne: false
+            referencedRelation: "workouts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      workout_exercises: {
+        Row: {
+          detail: string | null
+          name: string
+          position: number
+          workout_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          detail?: string | null
+          name: string
+          position: number
+          workout_id: string
+        }
+        Update: {
+          detail?: string | null
+          name?: string
+          position?: number
+          workout_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workout_exercises_workout_id_fkey"
+            columns: ["workout_id"]
+            isOneToOne: false
+            referencedRelation: "workouts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      workouts: {
+        Row: {
+          archived_at: string | null
+          coach_name: string
+          created_at: string
+          created_by: string
+          due_on: string
+          id: string
+          note: string | null
+          points: number
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          coach_name: string
+          created_at?: string
+          created_by: string
+          due_on: string
+          id?: string
+          note?: string | null
+          points: number
+          title: string
+        }
+        Update: {
+          archived_at?: string | null
+          coach_name?: string
+          created_at?: string
+          created_by?: string
+          due_on?: string
+          id?: string
+          note?: string | null
+          points?: number
+          title?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      admin_mission_archive: { Args: { p_id: string }; Returns: Json }
+      admin_mission_save: {
+        Args: {
+          p_body: string
+          p_id: string
+          p_place: string
+          p_points: number
+          p_title: string
+          p_week_start: string
+        }
+        Returns: Json
+      }
+      admin_workout_archive: { Args: { p_id: string }; Returns: Json }
+      admin_workout_create: {
+        Args: {
+          p_all: boolean
+          p_coach: string
+          p_due: string
+          p_exercises: Json
+          p_member_numbers: string[]
+          p_note: string
+          p_points: number
+          p_staff: string
+          p_title: string
+        }
+        Returns: Json
+      }
       apply_attendance_days: { Args: { p_events: Json }; Returns: Json }
       apply_membership_changes: { Args: { p_events: Json }; Returns: Json }
       claim_member_number: {
@@ -738,9 +873,23 @@ export type Database = {
         Args: { p_body: string; p_mission?: string }
         Returns: Json
       }
+      complete_workout: { Args: { p_workout: string }; Returns: Json }
       current_member_id: { Args: Record<PropertyKey, never>; Returns: string }
       gym_today: { Args: Record<PropertyKey, never>; Returns: string }
       member_current: { Args: { p_member: string }; Returns: boolean }
+      mission_points: {
+        Args: {
+          p_mission: Omit<
+            Database["public"]["Tables"]["season_missions"]["Row"],
+            Database["public"]["Tables"]["season_missions"]["ComputedFields"]
+          >
+          p_season: Omit<
+            Database["public"]["Tables"]["seasons"]["Row"],
+            Database["public"]["Tables"]["seasons"]["ComputedFields"]
+          >
+        }
+        Returns: number
+      }
       my_points_balance: { Args: Record<PropertyKey, never>; Returns: number }
       running_season: {
         Args: { p_today: string }
@@ -752,6 +901,7 @@ export type Database = {
           label: string
           mission_points: number
           name: string
+          opens_on: string | null
           reward_text: string | null
           share_points: number
           slug: string
@@ -764,6 +914,35 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      season_mission_week: {
+        Args: {
+          p_season: Omit<
+            Database["public"]["Tables"]["seasons"]["Row"],
+            Database["public"]["Tables"]["seasons"]["ComputedFields"]
+          >
+          p_today: string
+        }
+        Returns: string
+      }
+      season_opens: {
+        Args: {
+          p_season: Omit<
+            Database["public"]["Tables"]["seasons"]["Row"],
+            Database["public"]["Tables"]["seasons"]["ComputedFields"]
+          >
+        }
+        Returns: string
+      }
+      season_week_end: {
+        Args: {
+          p_season: Omit<
+            Database["public"]["Tables"]["seasons"]["Row"],
+            Database["public"]["Tables"]["seasons"]["ComputedFields"]
+          >
+          p_today: string
+        }
+        Returns: string
       }
       season_week_start: {
         Args: {
