@@ -228,6 +228,46 @@ export type Database = {
           },
         ]
       }
+      game_plan_goals: {
+        Row: {
+          created_at: string
+          goals: string[]
+          member_id: string
+          season_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          goals: string[]
+          member_id: string
+          season_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          goals?: string[]
+          member_id?: string
+          season_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_plan_goals_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "game_plan_goals_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       high_fives: {
         Row: {
           created_at: string
@@ -1113,6 +1153,19 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_challenge_complete: {
+        Args: { p_member_number: string; p_mission: string; p_note: string; p_staff: string }
+        Returns: Json
+      }
+      admin_challenge_week: {
+        Args: { p_limit?: number; p_state?: string; p_week: number }
+        Returns: Json
+      }
+      admin_fam_signup_bonus: {
+        Args: { p_guest_member_number: string; p_member_number: string; p_staff: string }
+        Returns: Json
+      }
+      admin_game_plan: { Args: { p_member_number: string }; Returns: Json }
       admin_mission_archive: { Args: { p_id: string }; Returns: Json }
       admin_mission_save: {
         Args: {
@@ -1428,6 +1481,7 @@ export type Database = {
       survivor_join: { Args: Record<PropertyKey, never>; Returns: Json }
       survivor_log_away: { Args: { p_workout: string }; Returns: Json }
       survivor_mark_gym_mission: { Args: { p_mission: string }; Returns: Json }
+      survivor_set_game_plan: { Args: { p_goals: string[] }; Returns: Json }
       survivor_set_holiday: { Args: { p_on: boolean }; Returns: Json }
       survivor_start_workout: { Args: { p_workout: string }; Returns: Json }
       take_rate_limit: {

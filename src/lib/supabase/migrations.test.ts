@@ -129,3 +129,51 @@ describe("recipe shares migration", () => {
     expect(recipes).toContain("insert into public.recipes (slug, title, episode) values ('dubai-choc-cream-of-rice', 'dubai choc cream of rice', 3);");
   });
 });
+
+// Staff-ticked challenges, the Bring the Fam bonus and the Game Plan goals (the real behaviour is proved in PGlite
+// outside the repo; these catch a text-level slip at review time).
+describe("staff challenges migration", () => {
+  const file = "20261206110000_staff_challenges.sql";
+  const clean = (name: string) => readFileSync(path.join(dir, name), "utf8").replace(/\r\n/g, "\n").replace(/--.*$/gm, "").toLowerCase();
+  const actionsOf = (text: string) => (text.match(/admin_requests_action_check\s+check \(action in \(([^)]*)\)\)/)?.[1] ?? "").match(/'(\w+)'/g)?.map((quoted) => quoted.slice(1, -1)) ?? [];
+  const staffChallenges = clean(file);
+  const staffFunctions = ["admin_challenge_complete(uuid, text, text, text)", "admin_fam_signup_bonus(text, text, text)", "admin_game_plan(text)", "admin_challenge_week(int, text, int)"];
+  it("keeps EVERY earlier action (the 15 before it, and whatever the previous list had) and adds challenge_complete and fam_bonus", () => {
+    const earlier = readdirSync(dir).filter((name) => name.endsWith(".sql") && name < file && actionsOf(clean(name)).length > 0).sort();
+    const previous = actionsOf(clean(earlier[earlier.length - 1]!));
+    const now = actionsOf(staffChallenges);
+    for (const action of previous) expect(now, action).toContain(action);
+    expect(now).toEqual(expect.arrayContaining(["link", "unlink", "hide_post", "hide_reply", "mission_create", "mission_update", "mission_archive", "workout_create", "workout_archive",
+      "bonus_points", "share_review", "photo_delete", "photo_approve", "reward_given", "goal_set", "challenge_complete", "fam_bonus"]));
+    expect(new Set(now).size).toBe(now.length);
+  });
+  it("keeps the four staff functions service_role-only", () => {
+    for (const signature of staffFunctions) {
+      expect(staffChallenges, signature).toContain(`revoke all on function public.${signature} from public, anon, authenticated;`);
+      expect(staffChallenges, signature).toContain(`grant execute on function public.${signature} to service_role;`);
+    }
+    expect(staffChallenges).not.toMatch(/grant execute on function public\.admin_[^;]* to [^;]*(authenticated|anon|public)/);
+  });
+  it("lets only signed-in members save their goals, never visitors", () => {
+    expect(staffChallenges).toContain("revoke all on function public.survivor_set_game_plan(text[]) from public, anon;");
+    expect(staffChallenges).toContain("grant execute on function public.survivor_set_game_plan(text[]) to authenticated;");
+  });
+  it("keeps the goals private: members read only their own row and write nothing directly; no other table or policy touches them", () => {
+    expect(staffChallenges).toContain("revoke all on public.game_plan_goals from public, anon, authenticated;");
+    expect(staffChallenges).toContain("for select to authenticated using (member_id = (select public.current_member_id()))");
+    expect(staffChallenges).toContain("grant select on public.game_plan_goals to authenticated;");
+    expect(staffChallenges).not.toMatch(/grant[^;]*(insert|update|delete)[^;]* on public\.game_plan_goals/);
+    expect(staffChallenges).toContain("cardinality(goals) = 3 and array_position(goals, null) is null");
+  });
+  it("pays the same ledger key the member's own route uses, and Bring the Fam's 150 once per guest as a public source", () => {
+    expect(staffChallenges).toContain("'survivor challenge', 'season_mission', v_member::text || ':' || v_mission.id::text");
+    expect(staffChallenges).toContain("values (v_member, 150, 'bring the fam sign-up bonus', 'fam_signup', v_guest)");
+    expect(staffChallenges).toContain("on conflict (source_type, source_id) do nothing");
+    expect(staffChallenges).not.toContain("bonus_mission");
+  });
+  it("only ever ticks a staff or goals challenge of the running season, and opens the bonus window from the staff challenge's week to the season's last day", () => {
+    expect(staffChallenges).toContain("coalesce(v_mission.proof, '') not in ('staff', 'goals')");
+    expect(staffChallenges).toContain("v_mission.season_id <> v_season.id");
+    expect(staffChallenges).toContain("v_today < v_opens or v_today > v_season.ends_on");
+  });
+});
