@@ -57,7 +57,8 @@ export async function getMemberProgress(now: number): Promise<MemberProgress> {
       try { after(() => retryBackfill(id, number)); } catch { /* never let this affect Home (N4) */ }
     }
 
-    if (settings.error || !settings.data || days.error || balance.error || typeof balance.data !== "number") return { kind: "unavailable" };
+    // The holiday weeks protect the streak, so Home needs them to show it right: unreadable means unavailable, not a streak broken by an outage.
+    if (settings.error || !settings.data || days.error || balance.error || holiday.error || typeof balance.data !== "number") return { kind: "unavailable" };
     // A season that can't be read leaves Home without the card rather than failing it.
     const seasonReadable = !seasonRow.error && seasonRow.data && !joined.error && !away.error && !completions.error && !holiday.error && !shares.error;
     let season: SeasonRows | null = null;
@@ -73,7 +74,9 @@ export async function getMemberProgress(now: number): Promise<MemberProgress> {
         shareWeeks: (shares.data ?? []).map((entry) => entry.week_start),
       };
     }
-    return { kind: "linked", home: homeFromRows({ member, settings: settings.data, days: days.data ?? [], balance: balance.data, now, season, workouts }) };
+    // Every holiday week the member has used, in any season (already read in the same round; RLS limits it to their own).
+    const holidayWeeks = (holiday.data ?? []).map((entry) => entry.week_start);
+    return { kind: "linked", home: homeFromRows({ member, settings: settings.data, days: days.data ?? [], balance: balance.data, now, season, workouts, holidayWeeks }) };
   } catch {
     return { kind: "unavailable" };
   }

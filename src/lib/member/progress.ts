@@ -25,7 +25,7 @@ export type MemberProgress =
 // days and membership snapshot).
 export type SeasonRows = Omit<SurvivorRows, "days" | "recoveryAccess" | "current">;
 
-export function homeFromRows({ member, settings, days, balance, now, season, workouts = [] }: {
+export function homeFromRows({ member, settings, days, balance, now, season, workouts = [], holidayWeeks = [] }: {
   member: { first_name: string | null; nickname: string | null; entitlements: unknown };
   settings: { timezone: string; core_checkins_per_week: number; points_start_date?: string | null };
   days: { local_date: string; kinds: string[] }[];
@@ -33,16 +33,20 @@ export function homeFromRows({ member, settings, days, balance, now, season, wor
   now: number;
   season?: SeasonRows | null;
   workouts?: HomeDashboardData["workouts"];
+  // The start of every holiday week the member has used, in any season: protected, they never break the streak.
+  holidayWeeks?: string[];
 }): HomeDashboardData {
   const today = localDate(now, settings.timezone);
   // A revoked day (no kinds left) doesn't count.
   const attended = days.filter((day) => day.kinds.length > 0).map((day) => day.local_date);
-  const weeks = summariseWeeks(attended, today, settings.core_checkins_per_week);
+  const weeks = summariseWeeks(attended, today, settings.core_checkins_per_week, 8, holidayWeeks);
   const displayName = member.nickname?.trim() || member.first_name?.trim() || undefined;
   const entitlements = snapshotSchema.parse(member.entitlements);
   return {
     displayName,
     weeklyStreak: weeks.weeklyStreak,
+    savers: weeks.savers,
+    savedLastWeek: weeks.savedLastWeek,
     ...(settings.points_start_date ? { pointsFrom: settings.points_start_date } : {}),
     points: balance,
     history: weeks.history,

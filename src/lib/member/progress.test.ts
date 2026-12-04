@@ -24,6 +24,29 @@ describe("a linked member's Home data", () => {
     expect(home.bonusMissions).toEqual([]);
     expect(homeDashboardSchema.safeParse(home).success).toBe(true);
   });
+  it("gives a member with no saver to spend none, and says nothing was saved", () => {
+    const home = homeFromRows({ member, settings, days, balance: 0, now });
+    expect(home).toMatchObject({ savers: 0, savedLastWeek: false });
+  });
+  it("earns a saver from four met weeks and tells Home when one covered last week", () => {
+    // 3 visits a week for 19 Oct to 16 Nov (5 weeks: a saver banked on 9 Nov), nothing in the week of 23 Nov.
+    const weekDays = (monday: string) => [0, 1, 2].map((i) => ({ local_date: new Date(Date.parse(`${monday}T00:00:00Z`) + i * 86_400_000).toISOString().slice(0, 10), kinds: ["gym"] }));
+    const long = ["2026-10-19", "2026-10-26", "2026-11-02", "2026-11-09", "2026-11-16"].flatMap(weekDays);
+    const home = homeFromRows({ member, settings, days: long, balance: 0, now });
+    expect(home.history.at(-1)).toBe("protected");
+    expect(home).toMatchObject({ weeklyStreak: 5, savers: 0, savedLastWeek: true });
+    expect(homeDashboardSchema.safeParse(home).success).toBe(true);
+  });
+  it("protects the member's holiday weeks (any season, from holiday_weeks) so they never break the streak", () => {
+    const weekDays = (monday: string) => [0, 1, 2].map((i) => ({ local_date: new Date(Date.parse(`${monday}T00:00:00Z`) + i * 86_400_000).toISOString().slice(0, 10), kinds: ["gym"] }));
+    const attended = ["2026-11-02", "2026-11-09", "2026-11-16"].flatMap(weekDays);
+    const without = homeFromRows({ member, settings, days: attended, balance: 0, now });
+    expect(without.history.at(-1)).toBe("missed");
+    expect(without.weeklyStreak).toBe(0);
+    const withHoliday = homeFromRows({ member, settings, days: attended, balance: 0, now, holidayWeeks: ["2026-11-23"] });
+    expect(withHoliday.history.at(-1)).toBe("protected");
+    expect(withHoliday).toMatchObject({ weeklyStreak: 3, savers: 0, savedLastWeek: false });
+  });
   it("passes Home's checks with the live points start date set", () => {
     // Production has points_start_date; a broken date check showed every linked
     // member "We couldn't load your progress".

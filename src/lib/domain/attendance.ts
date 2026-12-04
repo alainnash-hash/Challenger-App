@@ -74,18 +74,34 @@ export function weekStart(date: string): string {
   return addDays(date, -weekday);
 }
 
-export type WeekStatus = "completed" | "missed";
+export type WeekStatus = "completed" | "protected" | "missed";
 export type WeekSummary = {
   weeklyStreak: number;
-  // Finished weeks, oldest first, at most `weeks` of them.
+  // Finished weeks, oldest first, at most `weeks` of them. "protected" = a holiday week or a week a streak saver covered.
   history: WeekStatus[];
   current: { completed: number; target: number; days: boolean[] };
+  // Streak savers banked right now (0 to SAVERS_MAX), and whether one was used for last week (the last finished week).
+  savers: number;
+  savedLastWeek: boolean;
 };
 
+// Streak savers (Nash's defaults, 2026-12-05): every 4th consecutive met week of a streak earns one, at most 2 are banked.
+export const SAVER_EVERY_WEEKS = 4;
+export const SAVERS_MAX = 2;
+const dateText = /^\d{4}-\d{2}-\d{2}$/;
+
 // Streak rules from AGENTS.md: a week continues the streak when the core target
-// of attended days is met; the current, unfinished week never breaks it.
-// Holiday protection is not built yet, so no week is protected.
-export function summariseWeeks(attended: Iterable<string>, today: string, target: number, weeks = 8): WeekSummary {
+// of attended days is met, or the week is holiday-protected; the current,
+// unfinished week never breaks it. Streak savers are worked out from history,
+// oldest finished week to newest, so they are never stored and a saver can never
+// be spent twice:
+//  - a met week adds 1 to the run, and every 4th week of the run earns a saver (cap 2);
+//  - a holiday week (any date inside it will do) is "protected": the run carries on unchanged, nothing is earned and no saver is used;
+//  - a missed week with a saver banked uses it: "protected", the run carries on unchanged, no points;
+//  - a missed week with none resets the run to 0.
+// The walk starts at the member's first attended week (earlier weeks are not "missed") and stops at the last finished week:
+// the current week never uses or earns a saver, it only adds 1 to the streak shown once its own target is met.
+export function summariseWeeks(attended: Iterable<string>, today: string, target: number, weeks = 8, holidayWeeks: Iterable<string> = []): WeekSummary {
   if (!Number.isSafeInteger(target) || target < 1) throw new RangeError("Expected a positive weekly target.");
   const byWeek = new Map<string, Set<string>>();
   for (const date of attended) {
@@ -93,19 +109,41 @@ export function summariseWeeks(attended: Iterable<string>, today: string, target
     const start = weekStart(date);
     byWeek.set(start, (byWeek.get(start) ?? new Set()).add(date));
   }
+  const holidays = new Set([...holidayWeeks].filter((date) => dateText.test(date)).map(weekStart));
   const thisWeek = weekStart(today);
+  const lastWeek = addDays(thisWeek, -7);
   const met = (start: string) => (byWeek.get(start)?.size ?? 0) >= target;
 
-  let streak = 0;
-  for (let start = addDays(thisWeek, -7); met(start); start = addDays(start, -7)) streak += 1;
-  if (met(thisWeek)) streak += 1;
-
-  const history: WeekStatus[] = [];
-  for (let back = weeks; back >= 1; back -= 1) history.push(met(addDays(thisWeek, -7 * back)) ? "completed" : "missed");
-  // Weeks before the member's first visit are not "missed": drop them from the front.
+  const statuses = new Map<string, WeekStatus>();
+  let run = 0;
+  let savers = 0;
+  let savedLastWeek = false;
   const first = [...byWeek.keys()].sort()[0];
-  const shown = first ? history.slice(Math.max(0, weeks - Math.ceil((toTime(thisWeek) - toTime(first)) / (7 * DAY)))) : [];
+  for (let start = first ?? thisWeek; start < thisWeek; start = addDays(start, 7)) {
+    if (holidays.has(start)) {
+      statuses.set(start, "protected");
+    } else if (met(start)) {
+      run += 1;
+      if (run % SAVER_EVERY_WEEKS === 0) savers = Math.min(SAVERS_MAX, savers + 1);
+      statuses.set(start, "completed");
+    } else if (savers > 0) {
+      savers -= 1;
+      statuses.set(start, "protected");
+      if (start === lastWeek) savedLastWeek = true;
+    } else {
+      run = 0;
+      statuses.set(start, "missed");
+    }
+  }
+  const streak = run + (met(thisWeek) ? 1 : 0);
+
+  // Weeks before the member's first visit have no status: they are left out.
+  const history: WeekStatus[] = [];
+  for (let back = weeks; back >= 1; back -= 1) {
+    const status = statuses.get(addDays(thisWeek, -7 * back));
+    if (status) history.push(status);
+  }
 
   const days = Array.from({ length: 7 }, (_, index) => byWeek.get(thisWeek)?.has(addDays(thisWeek, index)) ?? false);
-  return { weeklyStreak: streak, history: shown, current: { completed: days.filter(Boolean).length, target, days } };
+  return { weeklyStreak: streak, history, current: { completed: days.filter(Boolean).length, target, days }, savers, savedLastWeek };
 }

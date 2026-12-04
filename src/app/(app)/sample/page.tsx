@@ -13,7 +13,10 @@ const sample = {
   displayName: "Nash",
   weeklyStreak: 6,
   points: 1240,
-  history: ["completed", "completed", "completed", "completed", "completed", "completed", "missed", "missed"],
+  history: ["completed", "missed", "completed", "completed", "completed", "completed", "completed", "protected"],
+  // Streak savers: one banked, and one used for last week (the kind notice shows).
+  savers: 1,
+  savedLastWeek: true,
   core: { completed: 2, target: 3, days: [true, false, true, false, false, false, false] },
   entitlements: { recovery_access: true, included_coaching_per_week: 1 },
   bonusMissions: [{ kind: "recovery", points: 50 }, { kind: "coaching", points: 100 }],

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Droplet, Target, UserRoundCheck } from "lucide-react";
+import { Droplet, ShieldCheck, Target, UserRoundCheck } from "lucide-react";
 import { SeasonCard } from "./season-card";
 import { TiltCard } from "./tilt-card";
 import { eligibleHomeMissions, homeDashboardSchema, missionProgressRatio } from "@/lib/domain/home";
@@ -8,7 +8,7 @@ const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Satur
 const numbers = new Intl.NumberFormat("en-AU");
 const pointsDate = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", timeZone: "UTC" });
 const weeksAgo = (weeks: number) => (weeks === 1 ? "Last week" : `${weeks} weeks ago`);
-const historyLabels = { completed: "core mission met", protected: "holiday protected", missed: "core mission not met" };
+const historyLabels = { completed: "core mission met", protected: "protected (holiday or streak saver)", missed: "core mission not met" };
 
 // Connect data only after a server adapter verifies an active linked member.
 export function HomeDashboard({ data, state = "empty" }: {
@@ -61,6 +61,10 @@ export function HomeDashboard({ data, state = "empty" }: {
             {progress.history.map((status, index) => <li key={index} data-status={status} aria-label={`${weeksAgo(progress.history.length - index)}: ${historyLabels[status]}`} />)}
           </ol>
         ) : progress && <p className="home-muted">Your weekly streak history will appear here.</p>}
+        {progress && <p className="home-savers">{`Savers: ${numbers.format(progress.savers)}`}</p>}
+        {progress?.savedLastWeek && (
+          <div className="home-streak-note home-saver-note" role="status"><ShieldCheck size={20} aria-hidden="true" /><p>We used a streak saver for last week</p></div>
+        )}
         <div className="home-streak-note"><Target size={20} aria-hidden="true" /><p>Keep checking in to build your weekly streak.</p></div>
       </TiltCard>
 

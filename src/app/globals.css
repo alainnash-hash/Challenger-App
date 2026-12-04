@@ -330,6 +330,8 @@ a:focus-visible {
 .home-history li[data-status="protected"] { background: var(--blue); }
 .home-streak-note { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--raised); font-size: 0.875rem; line-height: 1.5; }
 .home-streak-note svg { color: var(--primary); flex-shrink: 0; }
+.home-savers { font-size: 0.875rem; font-weight: 600; color: var(--muted-foreground); }
+.home-saver-note svg { color: var(--blue); }
 .home-core { display: flex; align-items: center; gap: 18px; padding: 18px 20px; }
 .home-core-ring { flex-shrink: 0; }
 .home-core-ring text { fill: var(--foreground); font: 600 1.25rem var(--font-space-grotesk), sans-serif; }

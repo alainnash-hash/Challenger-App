@@ -9,6 +9,9 @@ const missionSchema = z.object({
 export const homeDashboardSchema = z.object({
   displayName: z.string().trim().min(1).max(80).optional(),
   weeklyStreak: count,
+  // Streak savers banked now (at most 2; worked out from history in summariseWeeks) and whether one covered last week.
+  savers: count.max(2).default(0),
+  savedLastWeek: z.boolean().default(false),
   // The day points started counting (Nash: "from december"); earlier visits count for streaks only.
   pointsFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   points: z.number().int().safe(),
