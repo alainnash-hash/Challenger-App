@@ -698,6 +698,49 @@ html[data-intro="seen"] .intro { display: none; }
 .auth-button:focus-visible, .account-next:focus-visible, [role="tab"]:focus-visible, .page-error-retry:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 3px; }
 .page-error-retry { justify-self: start; min-height: 44px; padding: 0 18px; border: 0; border-radius: 14px; background: var(--primary); color: var(--background); font-weight: 600; }
 
+/* Holiday mode (Nash, 4 Dec): slide to go on holiday; the card becomes a
+   boarding pass for the week, sunset over the ocean, with a stamp per away workout. */
+.holiday-off { display: grid; gap: 12px; padding: 18px; border-radius: 22px; background: var(--card); border: 1px solid var(--border); }
+.holiday-off-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.holiday-off h3, .holiday-pass h3 { display: flex; align-items: center; gap: 8px; }
+.holiday-switch-form { display: block; }
+.holiday-switch { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: 56px; padding: 0; border: 0; border-radius: 28px;
+  background: linear-gradient(90deg, #2A1E2E, #3A2430 55%, #4A2A2C); color: #FFD9B8; font-weight: 600; font-size: 0.9375rem; touch-action: pan-y; cursor: grab; }
+.holiday-switch:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 3px; }
+.holiday-switch-label { padding-left: 40px; }
+.holiday-switch-thumb { position: absolute; left: 4px; top: 4px; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%;
+  background: linear-gradient(145deg, #FFB36B, #FF6F61); color: #2A1E2E; box-shadow: 0 4px 14px rgb(255 111 97 / 0.45); transition: transform 260ms var(--ease-out); }
+.holiday-switch[data-compact] { width: auto; height: 40px; margin-top: 4px; padding: 0 14px 0 48px; justify-self: start; background: rgb(0 0 0 / 0.25); color: #FFFFFF; font-size: 0.8125rem; cursor: pointer; }
+.holiday-switch[data-compact] .holiday-switch-label { padding-left: 0; }
+.holiday-switch[data-compact] .holiday-switch-thumb { width: 32px; height: 32px; }
+
+.holiday-pass { position: relative; overflow: hidden; border-radius: 22px; color: #FFFFFF;
+  background: linear-gradient(170deg, #FF9F68 0%, #FF6B6B 30%, #C8507A 52%, #2C6E9E 78%, #164B72 100%); box-shadow: 0 14px 34px rgb(22 75 114 / 0.35); }
+.holiday-pass-top { display: grid; gap: 6px; padding: 18px 20px 16px; }
+.holiday-pass-kicker { font-size: 0.75rem; font-weight: 600; color: rgb(255 255 255 / 0.85); }
+.holiday-pass-route { justify-content: space-between; font: 700 2rem/1 var(--font-space-grotesk), sans-serif; letter-spacing: 0.02em; }
+.holiday-pass-route > span { display: grid; gap: 2px; }
+.holiday-pass-route > span:last-child { text-align: right; }
+.holiday-pass-route small { font: 500 0.75rem/1.2 var(--font-sans, inherit); letter-spacing: 0; color: rgb(255 255 255 / 0.8); }
+.holiday-pass-dates { font-size: 0.875rem; font-weight: 600; }
+/* The tear line: dashes with a notch cut into each side. */
+.holiday-pass-tear { position: relative; height: 1px; margin: 0 18px; border-top: 2px dashed rgb(255 255 255 / 0.45); }
+.holiday-pass-tear::before, .holiday-pass-tear::after { content: ""; position: absolute; top: -12px; width: 22px; height: 22px; border-radius: 50%; background: var(--background); }
+.holiday-pass-tear::before { left: -30px; }
+.holiday-pass-tear::after { right: -30px; }
+.holiday-pass-stub { display: grid; gap: 12px; padding: 16px 20px 18px; background: rgb(10 30 50 / 0.28); }
+.holiday-pass-stamps { display: flex; gap: 10px; }
+.holiday-pass-stamps span { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 2px dashed rgb(255 255 255 / 0.55); font-weight: 700; font-size: 0.875rem; color: rgb(255 255 255 / 0.75); }
+.holiday-pass-stamps span[data-done] { border-style: solid; border-color: #FFFFFF; background: #FFFFFF; color: #164B72; transform: rotate(-8deg); }
+.holiday-pass-note { font-size: 0.875rem; font-weight: 600; }
+.holiday-pass-log { display: grid; gap: 6px; }
+.holiday-pass-log label { font-size: 0.8125rem; color: rgb(255 255 255 / 0.85); }
+.holiday-pass-log > div { display: flex; gap: 8px; }
+.holiday-pass-log select { flex: 1; min-width: 0; min-height: 48px; padding: 0 12px; border-radius: 14px; border: 0; background: rgb(255 255 255 / 0.18); color: #FFFFFF; font: inherit; }
+.holiday-pass-log select option { color: #111111; }
+.holiday-pass-log button { min-height: 48px; padding: 0 18px; border: 0; border-radius: 14px; background: #FFFFFF; color: #164B72; font-weight: 700; }
+.holiday-pass-log button:focus-visible, .holiday-pass-log select:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; }
+
 /* Coach workouts on Missions. The note is the member's alone. */
 .coach-workouts { display: grid; gap: 14px; }
 .coach-workout-title { display: flex; align-items: center; gap: 8px; font: var(--type-card); }

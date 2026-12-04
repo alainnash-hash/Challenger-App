@@ -30,7 +30,8 @@ export type Survivor = {
   reward: string | null; joined: boolean; running: boolean; startsOn: string; lapsed: boolean;
   mission: { id: string; title: string; body: string; place: "app" | "gym"; points: number; done: boolean } | null;
   share: { points: number; claimed: boolean };
-  holiday: { on: boolean; weeksUsed: number; weeksMax: number; awayThisWeek: number; awayMax: number; loggedToday: boolean };
+  // from/to: the days of this season week (the holiday pass shows them).
+  holiday: { on: boolean; weeksUsed: number; weeksMax: number; awayThisWeek: number; awayMax: number; loggedToday: boolean; from: string; to: string };
 };
 
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
@@ -80,6 +81,7 @@ export function survivorProgress(rows: SurvivorRows, today: string): Survivor {
     holiday: {
       on: rows.holidayWeeks.includes(thisWeek), weeksUsed: rows.holidayWeeks.length, weeksMax: season.holiday_weeks_max,
       awayThisWeek, awayMax: season.away_per_week, loggedToday: rows.away.some((away) => away.local_date === today),
+      from: thisWeek, to: endOfWeek,
     },
   };
 }

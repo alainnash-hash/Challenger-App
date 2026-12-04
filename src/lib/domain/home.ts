@@ -51,6 +51,7 @@ export const homeDashboardSchema = z.object({
     share: z.object({ points: count, claimed: z.boolean() }).strict().optional(),
     holiday: z.object({
       on: z.boolean(), weeksUsed: count, weeksMax: count, awayThisWeek: count, awayMax: count, loggedToday: z.boolean(),
+      from: z.string().max(10).optional(), to: z.string().max(10).optional(),
     }).strict().optional(),
   }).strict().refine((season) => season.week <= season.weeks).optional(),
   // Coach workouts assigned to this member (the note is theirs alone).
