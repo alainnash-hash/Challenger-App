@@ -2,6 +2,7 @@ import "server-only";
 
 import type { Json } from "@/lib/database.types";
 import { createAdminClient } from "@/lib/supabase/admin";
+import type { OverviewRows } from "./survivor-overview";
 
 // Database side of the staff dashboard's admin API, with the server key.
 export type QueueEntry = { id: string; email: string; firstName?: string; issue: string; checkedAt: string | null; createdAt: string };
@@ -44,6 +45,60 @@ export function adminStore(admin = createAdminClient()) {
       // made after the migration but before this code shipped have none: their
       // snapshot time is the link time, since nothing else had moved it yet.
       return row ? { id: row.id, emailMasked: maskEmail(row.email), linkedAt: row.linked_at ?? row.entitlements_updated_at } : null;
+    },
+    // Everything the Survivor overview needs, for linked and joined members of
+    // the running (or next) season. Reads only; the server key bypasses RLS.
+    async survivorOverviewRows(today: string): Promise<OverviewRows> {
+      const season = check(await admin.from("seasons").select("id, name, opens_on, starts_on, ends_on, target_sessions")
+        .gte("ends_on", today).order("starts_on").limit(1).maybeSingle());
+      const empty: OverviewRows = { season: null, members: [], days: [], away: [], completions: [], gymMissionIds: [], holidayWeeks: [] };
+      if (!season) return empty;
+      const joined = check(await admin.from("season_members").select("member_id, joined_at, members!inner(clubfit_member_id, status)")
+        .eq("season_id", season.id).eq("members.status", "active").not("members.clubfit_member_id", "is", null).limit(5000)) ?? [];
+      const members = joined.map((row) => ({ id: row.member_id, memberNumber: (row.members as { clubfit_member_id: string | null }).clubfit_member_id ?? "", joinedAt: new Date(row.joined_at).toISOString() }))
+        .filter((member) => member.memberNumber !== "");
+      if (members.length === 0) return { ...empty, season };
+      const ids = members.map((member) => member.id);
+      const opens = season.opens_on ?? season.starts_on;
+      const [days, away, completions, missions, holiday] = await Promise.all([
+        admin.from("attendance_days").select("member_id, local_date, kinds").in("member_id", ids).gte("local_date", opens).lte("local_date", season.ends_on).limit(50000),
+        admin.from("away_workouts").select("member_id, local_date").in("member_id", ids).gte("local_date", opens).limit(50000),
+        admin.from("mission_completions").select("member_id, mission_id, completed_on").in("member_id", ids).limit(50000),
+        admin.from("season_missions").select("id, place").eq("season_id", season.id),
+        admin.from("holiday_weeks").select("member_id, week_start").eq("season_id", season.id).in("member_id", ids),
+      ]);
+      return {
+        season, members,
+        days: check(days) ?? [], away: check(away) ?? [], completions: check(completions) ?? [],
+        gymMissionIds: (check(missions) ?? []).filter((mission) => mission.place === "gym").map((mission) => mission.id),
+        holidayWeeks: check(holiday) ?? [],
+      };
+    },
+    // Recent Community posts for moderation, hidden ones included and flagged.
+    // The member number tells staff who wrote it; no emails.
+    async communityPosts(limit: number) {
+      const rows = check(await admin.from("community_posts")
+        .select("id, body, created_at, hidden_at, members!community_posts_member_id_fkey(clubfit_member_id, nickname, first_name), season_missions(title), high_fives(count)")
+        .order("created_at", { ascending: false }).limit(limit)) ?? [];
+      return rows.map((row) => {
+        const member = row.members as { clubfit_member_id: string | null; nickname: string | null; first_name: string | null } | null;
+        const mission = row.season_missions as { title: string } | null;
+        const fives = row.high_fives as { count: number }[] | null;
+        return {
+          id: row.id,
+          memberNumber: member?.clubfit_member_id ?? null,
+          displayName: member?.nickname?.trim() || member?.first_name?.trim() || "Member",
+          createdAt: new Date(row.created_at).toISOString(),
+          body: row.body,
+          ...(mission?.title ? { missionTitle: mission.title } : {}),
+          highFives: fives?.[0]?.count ?? 0,
+          hidden: row.hidden_at !== null,
+        };
+      });
+    },
+    async gymTimeZone(): Promise<string> {
+      const settings = check(await admin.from("settings").select("timezone").single());
+      return settings?.timezone ?? "Australia/Melbourne";
     },
     // Claims a request id. Returns the stored answer when it was already used,
     // "conflict" when the id was used for a different request, "pending" while

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   env: vi.fn(), limit: vi.fn(), sync: vi.fn(), link: vi.fn(), unlink: vi.fn(),
-  queue: vi.fn(), claim: vi.fn(), finish: vi.fn(), audit: vi.fn(), linked: vi.fn(),
+  queue: vi.fn(), claim: vi.fn(), finish: vi.fn(), audit: vi.fn(), linked: vi.fn(), overview: vi.fn(), posts: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/env.server", () => ({ getServerEnv: mocks.env }));
@@ -11,10 +11,12 @@ vi.mock("@/lib/ahp-sync/client", () => ({ createAhpSyncClient: mocks.sync }));
 vi.mock("@/lib/member/store", () => ({ supabaseLinkStore: () => ({}) }));
 vi.mock("@/lib/member/link", () => ({ staffLinkMembership: mocks.link, staffUnlinkMembership: mocks.unlink }));
 vi.mock("@/lib/admin/store", () => ({
-  adminStore: () => ({ linkQueue: mocks.queue, claimRequest: mocks.claim, finishRequest: mocks.finish, audit: mocks.audit, linkedMember: mocks.linked }),
+  adminStore: () => ({ linkQueue: mocks.queue, claimRequest: mocks.claim, finishRequest: mocks.finish, audit: mocks.audit, linkedMember: mocks.linked, survivorOverviewRows: mocks.overview, communityPosts: mocks.posts, gymTimeZone: async () => "Australia/Melbourne" }),
 }));
 import { GET as queue } from "./link-queue/route";
 import { GET as member } from "./member/route";
+import { GET as overview } from "./survivor/overview/route";
+import { GET as posts } from "./community/posts/route";
 import { POST as link } from "./link/route";
 import { POST as unlink } from "./unlink/route";
 
@@ -108,6 +110,32 @@ describe("admin member lookup by gym number", () => {
   it("fails closed when the database is down", async () => {
     mocks.linked.mockRejectedValue(new Error("down"));
     expect((await member(call("/api/admin/member?memberNumber=1126"))).status).toBe(503);
+  });
+});
+
+describe("admin Survivor overview and Community posts", () => {
+  it("returns the overview, season null when none is running", async () => {
+    mocks.overview.mockResolvedValue({ season: null, members: [], days: [], away: [], completions: [], gymMissionIds: [], holidayWeeks: [] });
+    const response = await overview(call("/api/admin/survivor/overview"));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(await response.json()).toEqual({ season: null, joined: 0, onTrack: 0, reached: 0, holidayNow: 0, members: [] });
+  });
+  it("lists posts with a bounded limit", async () => {
+    mocks.posts.mockResolvedValue([{ id: "p1", memberNumber: "T-0001", displayName: "Sammy", createdAt: "2026-12-04T03:00:00.000Z", body: "Hi", highFives: 0, hidden: false }]);
+    expect((await (await posts(call("/api/admin/community/posts?limit=20"))).json()).posts).toHaveLength(1);
+    expect(mocks.posts).toHaveBeenCalledWith(20);
+    await posts(call("/api/admin/community/posts"));
+    expect(mocks.posts).toHaveBeenLastCalledWith(50);
+    expect((await posts(call("/api/admin/community/posts?limit=101"))).status).toBe(400);
+    expect((await posts(call("/api/admin/community/posts?limit=abc"))).status).toBe(400);
+  });
+  it("both use the admin guard and fail closed", async () => {
+    expect((await overview(call("/api/admin/survivor/overview", undefined, { cookie: "x=1" }))).status).toBe(403);
+    expect((await posts(call("/api/admin/community/posts", undefined, { origin: "https://rewards.example.test" }))).status).toBe(403);
+    mocks.overview.mockRejectedValue(new Error("down"));
+    expect((await overview(call("/api/admin/survivor/overview"))).status).toBe(503);
+    expect(mocks.posts).not.toHaveBeenCalled();
   });
 });
 

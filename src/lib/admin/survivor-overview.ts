@@ -1,0 +1,76 @@
+import { addDays, countsPublicly, type AttendanceKind } from "@/lib/domain/attendance";
+
+// The Summer Survivor overview for the staff dashboard (shape agreed with
+// Jimmy, 4 Dec): linked AND joined members only, keyed by gym member number;
+// no names, emails or visit kinds. Pure, so the rules can be tested.
+//   sessions: the member's own count (any kind), one per day, days that have happened.
+//   publicSessions: what others may see: days with a gym, recovery or logged
+//     visit (never physio- or coaching-only days), plus away workouts and gym-mission days.
+//   onTrack: sessions >= round(target x elapsed days / season days), elapsed days
+//     counted through yesterday (Melbourne), so nobody is off track at 6am.
+
+export type OverviewSeason = { id: string; name: string; opens_on: string | null; starts_on: string; ends_on: string; target_sessions: number };
+export type OverviewMember = { id: string; memberNumber: string; joinedAt: string };
+export type OverviewRows = {
+  season: OverviewSeason | null;
+  members: OverviewMember[];
+  days: { member_id: string; local_date: string; kinds: string[] }[];
+  away: { member_id: string; local_date: string }[];
+  completions: { member_id: string; mission_id: string; completed_on: string }[];
+  gymMissionIds: string[];
+  holidayWeeks: { member_id: string; week_start: string }[];
+};
+
+const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+
+export function survivorOverview(rows: OverviewRows, today: string) {
+  const { season } = rows;
+  if (!season) return { season: null, joined: 0, onTrack: 0, reached: 0, holidayNow: 0, members: [] };
+
+  const opens = season.opens_on ?? season.starts_on;
+  const counts = (date: string) => date >= opens && date <= season.ends_on && date <= today;
+  const weeks = Math.max(1, Math.floor(daysBetween(season.starts_on, season.ends_on) / 7));
+  const running = today >= opens && today <= season.ends_on;
+  // Week 1-7 while running; null during the pre-season, before it opens and after it ends.
+  const week = running && today >= season.starts_on ? Math.min(Math.floor(daysBetween(season.starts_on, today) / 7) + 1, weeks) : null;
+  const thisWeek = !running ? null : today < season.starts_on ? opens : addDays(season.starts_on, 7 * ((week ?? 1) - 1));
+
+  const seasonDays = daysBetween(opens, season.ends_on) + 1;
+  const elapsed = Math.min(Math.max(daysBetween(opens, today), 0), seasonDays);
+  const expected = Math.round((season.target_sessions * elapsed) / seasonDays);
+  const gym = new Set(rows.gymMissionIds);
+
+  const members = rows.members.map((member) => {
+    const own = new Set<string>();
+    const shown = new Set<string>();
+    for (const day of rows.days) {
+      if (day.member_id !== member.id || day.kinds.length === 0 || !counts(day.local_date)) continue;
+      own.add(day.local_date);
+      if (countsPublicly(day.kinds as AttendanceKind[])) shown.add(day.local_date);
+    }
+    for (const away of rows.away) if (away.member_id === member.id && counts(away.local_date)) { own.add(away.local_date); shown.add(away.local_date); }
+    const done = rows.completions.filter((completion) => completion.member_id === member.id);
+    for (const completion of done) if (gym.has(completion.mission_id) && counts(completion.completed_on)) { own.add(completion.completed_on); shown.add(completion.completed_on); }
+    const sessions = own.size;
+    return {
+      memberNumber: member.memberNumber,
+      joinedAt: member.joinedAt,
+      sessions,
+      publicSessions: shown.size,
+      target: season.target_sessions,
+      onTrack: sessions >= expected,
+      holiday: thisWeek !== null && rows.holidayWeeks.some((row) => row.member_id === member.id && row.week_start === thisWeek),
+      missionsDone: done.length,
+      lastSessionDay: [...own].sort().at(-1) ?? null,
+    };
+  });
+
+  return {
+    season: { id: season.id, name: season.name, startsOn: opens, endsOn: season.ends_on, target: season.target_sessions, week },
+    joined: members.length,
+    onTrack: members.filter((member) => member.onTrack).length,
+    reached: members.filter((member) => member.sessions >= season.target_sessions).length,
+    holidayNow: members.filter((member) => member.holiday).length,
+    members,
+  };
+}
