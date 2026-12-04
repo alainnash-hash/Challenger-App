@@ -32,8 +32,9 @@ function call(path: string, body?: unknown, headers: Record<string, string> = {}
 const body = { id, action: "reverse", note: "No tag on the story", actor, requestId };
 const row = {
   id, memberNumber: "T-0001", weekStart: "2026-12-07", claimedAt: "2026-12-08T01:00:00.000Z", points: 10,
-  reviewState: "new", reviewedAt: null, reviewedBy: null, reviewNote: null,
+  reviewState: "new", reviewedAt: null, reviewedBy: null, reviewNote: null, kind: "story", recipeTitle: null,
 };
+const recipeRow = { ...row, id: "5d4c3b2a-1f0e-4d9c-8b7a-6f5e4d3c2b1a", kind: "recipe", recipeTitle: "Dubai Choc Cream of Rice" };
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -50,6 +51,13 @@ describe("GET /api/admin/survivor/shares", () => {
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(await response.json()).toEqual({ newCount: 3, rows: [row] });
     expect(mocks.shareClaims).toHaveBeenCalledWith("new", 50);
+  });
+  it("passes recipe shares through with their kind and title next to the unchanged story fields", async () => {
+    mocks.shareNewCount.mockResolvedValue(2);
+    mocks.shareClaims.mockResolvedValue([recipeRow, row]);
+    const body = await (await listShares(call("/api/admin/survivor/shares?state=all"))).json();
+    expect(body).toEqual({ newCount: 2, rows: [recipeRow, row] });
+    expect(Object.keys(body.rows[1])).toEqual(["id", "memberNumber", "weekStart", "claimedAt", "points", "reviewState", "reviewedAt", "reviewedBy", "reviewNote", "kind", "recipeTitle"]);
   });
   it("passes state=all and a limit through, and caps the limit at 50", async () => {
     mocks.shareNewCount.mockResolvedValue(0);

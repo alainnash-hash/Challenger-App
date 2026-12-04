@@ -505,6 +505,83 @@ export type Database = {
         }
         Relationships: []
       }
+      recipe_shares: {
+        Row: {
+          created_at: string
+          id: string
+          member_id: string
+          recipe_slug: string
+          review_note: string | null
+          review_state: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          member_id: string
+          recipe_slug: string
+          review_note?: string | null
+          review_state?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          member_id?: string
+          recipe_slug?: string
+          review_note?: string | null
+          review_state?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recipe_shares_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recipe_shares_recipe_slug_fkey"
+            columns: ["recipe_slug"]
+            isOneToOne: false
+            referencedRelation: "recipes"
+            referencedColumns: ["slug"]
+          },
+        ]
+      }
+      recipes: {
+        Row: {
+          active: boolean
+          created_at: string
+          episode: number
+          points: number
+          slug: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          episode: number
+          points?: number
+          slug: string
+          title: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          episode?: number
+          points?: number
+          slug?: string
+          title?: string
+        }
+        Relationships: []
+      }
       season_members: {
         Row: {
           joined_at: string
@@ -1038,8 +1115,10 @@ export type Database = {
         Returns: {
           claimed_at: string
           id: string
+          kind: string
           member_number: string
           points: number
+          recipe_title: string
           review_note: string
           review_state: string
           reviewed_at: string
@@ -1095,6 +1174,7 @@ export type Database = {
         Args: { p_member_id: string; p_number: string; p_token: string }
         Returns: Json
       }
+      claim_recipe_share: { Args: { p_slug: string }; Returns: Json }
       community_delete_post: { Args: { p_post: string }; Returns: Json }
       community_delete_reply: { Args: { p_reply: string }; Returns: Json }
       community_feed: {

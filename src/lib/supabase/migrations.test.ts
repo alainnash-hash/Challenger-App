@@ -84,3 +84,48 @@ describe("story-share review migration", () => {
     expect(review).toContain("'story share removed by staff'");
   });
 });
+
+// Recipe shares (the real behaviour is proved against the migrations in PGlite outside the
+// repo; these catch a text-level slip at review time).
+describe("recipe shares migration", () => {
+  const recipes = readFileSync(path.join(dir, "20261205230000_recipe_shares.sql"), "utf8").replace(/\r\n/g, "\n").replace(/--.*$/gm, "").toLowerCase();
+  const staffFunctions = ["admin_share_claims(text, int)", "admin_share_new_count()", "admin_share_review(uuid, text, text, text, uuid)"];
+  it("keeps the staff functions service_role-only", () => {
+    for (const signature of staffFunctions) {
+      expect(recipes, signature).toContain(`revoke all on function public.${signature} from public, anon, authenticated;`);
+      expect(recipes, signature).toContain(`grant execute on function public.${signature} to service_role;`);
+    }
+    expect(recipes).not.toMatch(/grant execute on function public\.admin_share[^;]* to [^;]*(authenticated|anon|public)/);
+  });
+  it("lets only signed-in members claim, and never visitors", () => {
+    expect(recipes).toContain("revoke all on function public.claim_recipe_share(text) from public, anon;");
+    expect(recipes).toContain("grant execute on function public.claim_recipe_share(text) to authenticated;");
+  });
+  it("gives members column-level reads only: recipes (slug, title, points, active rows) and their own share's recipe and time", () => {
+    expect(recipes).toContain("grant select (slug, title, points) on public.recipes to authenticated;");
+    expect(recipes).toContain("grant select (recipe_slug, created_at) on public.recipe_shares to authenticated;");
+    expect(recipes).toContain("for select to authenticated using (active)");
+    expect(recipes).not.toMatch(/grant select on public\.recipe(s|_shares) to authenticated/);
+    expect(recipes).not.toMatch(/grant (insert|update|delete|all)[^;]* on public\.recipe/);
+  });
+  it("makes once-per-recipe the primary key, with the review columns limited like story shares", () => {
+    expect(recipes).toContain("primary key (member_id, recipe_slug)");
+    expect(recipes).toContain("recipe_slug text not null references public.recipes");
+    expect(recipes).toContain("check (review_state in ('new', 'seen', 'reversed'))");
+    expect(recipes).toContain("char_length(reviewed_by) <= 80");
+    expect(recipes).toContain("char_length(review_note) <= 200");
+    expect(recipes).toContain("points int not null default 10 check (points between 0 and 100)");
+  });
+  it("adds kind and recipe_title at the END of the review list, keeping the earlier columns in order", () => {
+    expect(recipes).toContain("returns table (id uuid, member_number text, week_start date, claimed_at timestamptz, points int,");
+    expect(recipes).toContain("review_state text, reviewed_at timestamptz, reviewed_by text, review_note text,\n               kind text, recipe_title text)");
+  });
+  it("pays through the ledger with its own source type, and reverses with a separate one keyed by the share id", () => {
+    expect(recipes).toContain("'shared your fuel the asset recipe', 'recipe_share', v_member::text || ':' || v_recipe.slug");
+    expect(recipes).toContain("'recipe_share_reversed'");
+    expect(recipes).toContain("'recipe share removed by staff'");
+  });
+  it("seeds only the first recipe", () => {
+    expect(recipes).toContain("insert into public.recipes (slug, title, episode) values ('dubai-choc-cream-of-rice', 'dubai choc cream of rice', 3);");
+  });
+});
