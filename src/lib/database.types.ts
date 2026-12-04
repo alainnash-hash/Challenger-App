@@ -1113,6 +1113,20 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_community_goal: { Args: { p_month?: string }; Returns: Json }
+      admin_member_rewards: {
+        Args: { p_limit: number; p_state: string }
+        Returns: {
+          earned_at: string
+          given_at: string
+          given_by: string
+          id: string
+          kind: string
+          member_number: string
+          ref: string
+          reward: string
+        }[]
+      }
       admin_mission_archive: { Args: { p_id: string }; Returns: Json }
       admin_mission_save: {
         Args: {
@@ -1125,6 +1139,7 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_reward_given: { Args: { p_id: string; p_staff: string }; Returns: Json }
       admin_season_standings: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1137,6 +1152,10 @@ export type Database = {
         }[]
       }
       admin_set_bonus_points: { Args: { p_points: number[] }; Returns: Json }
+      admin_set_community_goal: {
+        Args: { p_min_visits: number; p_month: string; p_reward: string; p_target: number }
+        Returns: Json
+      }
       admin_share_claims: {
         Args: { p_limit: number; p_state: string }
         Returns: {

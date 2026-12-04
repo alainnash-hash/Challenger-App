@@ -85,6 +85,25 @@ export const adminMissionSchema = z.object({
   ...write,
 }).strict();
 export const adminArchiveSchema = z.object(write).strict();
+// Earned rewards and the community goal (shapes agreed with Jimmy, 4 Dec).
+export const adminRewardListSchema = z.object({
+  state: z.enum(["waiting", "all"]).default("waiting"),
+  // At most 200, here and in the database.
+  limit: z.coerce.number().int().min(1).transform((value) => Math.min(value, 200)).default(50),
+});
+export const adminRewardGivenSchema = z.object({ id: z.uuid(), ...write }).strict();
+// A month is its first day, a real date (2026-12-01).
+export const monthStart = z.string().regex(/^\d{4}-\d{2}-01$/).refine((value) => {
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}, "Not a real month");
+export const adminCommunityGoalSchema = z.object({
+  month: monthStart,
+  target: z.number().int().min(1).max(1_000_000),
+  reward: z.string().trim().min(1).max(80),
+  minVisits: z.number().int().min(1).max(31),
+  ...write,
+}).strict();
 export const adminWorkoutSchema = z.object({
   title: z.string().trim().min(1).max(80),
   coachName: z.string().trim().min(1).max(80),
