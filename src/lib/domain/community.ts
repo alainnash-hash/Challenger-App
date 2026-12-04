@@ -39,7 +39,9 @@ export const communitySchema = z.object({
     mine: z.boolean().default(false),
     highFived: z.boolean().default(false),
     mission: z.string().trim().min(1).max(80).optional(),
-    replies: z.array(z.object({ ...person, id: z.string().trim().min(1).max(64), postedAt: isoTime, text: z.string().trim().min(1).max(400) }).strict()).max(50).default([]),
+    replies: z.array(z.object({ ...person, id: z.string().trim().min(1).max(64), postedAt: isoTime, text: z.string().trim().min(1).max(400), mine: z.boolean().default(false) }).strict()).max(50).default([]),
+    // All visible comments; replies holds the latest 20.
+    replyCount: count.optional(),
   }).strict()).max(50).default([]),
 }).strict();
 

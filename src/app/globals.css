@@ -81,7 +81,7 @@
   --season-sand: #F4EADB;
   /* One type scale for the app (Nash, 4 Dec): page title > card title > body > meta.
      The Summer Survivor title is the one hero above it. */
-  --type-hero: 600 2.5rem/0.95 var(--font-space-grotesk), sans-serif;
+  --type-hero: 700 2.5rem/0.95 var(--font-space-grotesk), sans-serif;
   --type-page: 600 1.75rem/1.15 var(--font-space-grotesk), sans-serif;
   --type-card: 600 1.125rem/1.3 var(--font-space-grotesk), sans-serif;
   --type-body-size: 0.9375rem;
@@ -91,7 +91,8 @@
   --holiday-sand: #F5EFE4;
   --holiday-card: #FFFFFF;
   --holiday-teal: #1F6F7A;
-  --bottom-nav-height: 5.25rem;
+  /* The floating pill plus its gap from the screen edge. */
+  --bottom-nav-height: 5rem;
   --radius: 0.625rem;
   --sidebar: var(--card);
   --sidebar-foreground: var(--foreground);
@@ -150,31 +151,37 @@
   line-height: 1.6;
 }
 
+/* A floating pill over the page (Nash, 4 Dec): inset from the edges, rounded,
+   frosted where the browser can blur, the current tab on a soft lighter pill. */
 .bottom-nav {
   position: fixed;
-  inset: auto 0 0;
+  left: 12px;
+  right: 12px;
+  bottom: calc(10px + env(safe-area-inset-bottom));
   z-index: 10;
-  border-top: 1px solid var(--border);
+  max-width: 30rem;
+  margin-inline: auto;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 30px;
   background: #15171C;
-  padding: 8px 8px calc(18px + env(safe-area-inset-bottom));
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
 }
-/* Frosted glass where the browser can blur (Nash, 4 Dec). 85% dark keeps the
-   grey labels at 4.5:1 or better even over the brightest card; otherwise the
-   solid bar above stays. */
+/* 85% dark keeps the grey labels at 4.5:1 or better even over the brightest
+   card; otherwise the solid pill above stays. */
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .bottom-nav {
     background: rgb(21 23 28 / 0.85);
     -webkit-backdrop-filter: saturate(160%) blur(18px);
     backdrop-filter: saturate(160%) blur(18px);
-    border-top-color: rgb(255 255 255 / 0.08);
+    border-color: rgb(255 255 255 / 0.1);
   }
 }
 
 .bottom-nav-items {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  max-width: 48rem;
-  margin-inline: auto;
+  gap: 4px;
 }
 
 .bottom-nav-link {
@@ -182,19 +189,21 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 2px;
   min-width: 44px;
-  min-height: 3.5rem;
-  padding: 8px 0;
+  min-height: 3.25rem;
+  padding: 6px 0;
+  border-radius: 24px;
   color: var(--muted-foreground);
   text-decoration: none;
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
   font-weight: 500;
-  line-height: 1.4;
+  line-height: 1.3;
   overflow-wrap: anywhere;
 }
 
 .bottom-nav-link[aria-current="page"] {
+  background: rgb(255 255 255 / 0.08);
   color: var(--primary);
   font-weight: 600;
 }
@@ -718,8 +727,20 @@ html[data-intro="seen"] .intro { display: none; }
 .community-form-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .community-mission-tag { display: inline-flex; align-items: center; gap: 6px; width: fit-content; padding: 4px 10px; border-radius: 999px; background: rgb(200 240 75 / 0.12); color: var(--primary); font-size: 0.75rem; font-weight: 600; }
 .community-actions form { display: contents; }
-.community-actions button.community-chip { border: 0; color: var(--foreground); }
-.community-actions button.community-chip[aria-pressed="true"] { background: rgb(200 240 75 / 0.16); color: var(--primary); }
+/* Icon actions (Nash, 4 Dec): no labels on screen, a 44px tap area each. */
+.community-actions { align-items: center; gap: 4px; }
+.community-actions-end { margin-left: auto; }
+.community-icon { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 8px; border: 0; border-radius: 22px; background: transparent; color: var(--muted-foreground); font-size: 0.875rem; font-weight: 600; cursor: pointer; }
+.community-icon:hover { color: var(--foreground); }
+.community-icon:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; }
+.community-icon[aria-pressed="true"] { color: var(--primary); }
+.community-icon[data-size="small"] { min-width: 32px; min-height: 32px; padding: 0; }
+.community-replies { list-style: none; margin: 0; padding: 10px 0 0; border-top: 1px solid var(--border); }
+.community-reply { align-items: flex-start; }
+.community-reply-form { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 14px; border-radius: 22px; background: var(--raised); }
+.community-reply-form input { flex: 1; min-width: 0; min-height: 40px; border: 0; background: transparent; color: var(--foreground); font: inherit; font-size: 0.875rem; }
+.community-reply-form input:focus { outline: none; }
+.community-reply-form:focus-within { outline: 2px solid rgb(255 255 255 / 0.6); outline-offset: 1px; }
 
 /* Skeleton loader: the page's shape in grey while its data loads. One slow
    sweep of light crosses every shape together; reduced motion leaves them still. */

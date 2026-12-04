@@ -27,7 +27,8 @@ describe("Community presentation", () => {
     expect(screen.queryByText(/Jess|Gym goal/)).toBeNull();
     expect((screen.getByRole("button", { name: "Share something with the gym…" }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole("button", { name: "Add a photo" }) as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getByRole("button", { name: "Leaderboard opens week 2" }) as HTMLButtonElement).disabled).toBe(true);
+    // The page title is for screen readers; the nav bar shows where you are.
+    expect(screen.getByRole("heading", { name: "Community", level: 1 }).className).toContain("sr-only");
   });
   it("shows the gym goal and posts from supplied data", () => {
     render(<CommunityFeed data={fixture} now={now} />);
@@ -38,13 +39,19 @@ describe("Community presentation", () => {
     expect(screen.getByText("hit an 8-week streak")).toBeTruthy();
     expect(screen.getByText("2h ago")).toBeTruthy();
     expect(screen.getByRole("img", { name: "Jess on the leg press" })).toBeTruthy();
-    expect(screen.getByText("High-five · 14")).toBeTruthy();
+    expect(screen.getByLabelText("14 high-fives")).toBeTruthy();
   });
-  it("shows the latest reply and folds away earlier ones", () => {
+  it("shows every comment right in the feed", () => {
     render(<CommunityFeed data={fixture} now={now} />);
     expect(screen.getByText("Count me in for next Saturday!")).toBeTruthy();
-    expect(screen.getByText("View 1 earlier reply")).toBeTruthy();
-    expect(screen.getByText("2 replies")).toBeTruthy();
+    expect(screen.getAllByRole("listitem").filter((item) => item.className === "community-reply")).toHaveLength(2);
+  });
+  it("lets a linked member comment, and delete only their own comment", () => {
+    const posts = fixture.posts.map((post, index) => (index === 1 ? { ...post, replies: (post.replies ?? []).map((reply, n) => ({ ...reply, mine: n === 0 })) } : post));
+    render(<CommunityFeed data={{ ...fixture, posts }} now={now} canPost />);
+    expect(screen.getAllByRole("textbox", { name: /^Comment on/ }).length).toBe(2);
+    expect(screen.getAllByRole("button", { name: "Delete your comment" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Post comment" })[0]!.closest("form")?.getAttribute("action")).toBe("/api/community/reply");
   });
   it("shows a member's badge after their name, and only known badges", () => {
     const jess = fixture.posts[0]!;

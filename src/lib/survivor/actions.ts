@@ -53,6 +53,15 @@ const actions: Record<string, Record<string, Action>> = {
       const post = uuid.safeParse(field(form, "post"));
       return post.success ? { p_post: post.data } : null;
     } },
+    reply: { fn: "community_reply", back: "/community", args: (form) => {
+      const post = uuid.safeParse(field(form, "post"));
+      const body = z.string().trim().min(1).max(300).safeParse(field(form, "body"));
+      return post.success && body.success ? { p_post: post.data, p_body: body.data } : null;
+    } },
+    "delete-reply": { fn: "community_delete_reply", back: "/community", args: (form) => {
+      const reply = uuid.safeParse(field(form, "reply"));
+      return reply.success ? { p_reply: reply.data } : null;
+    } },
     delete: { fn: "community_delete_post", back: "/community", args: (form) => {
       const post = uuid.safeParse(field(form, "post"));
       return post.success ? { p_post: post.data } : null;
@@ -62,7 +71,7 @@ const actions: Record<string, Record<string, Action>> = {
 
 const MAX_BYTES = 4096;
 const outcomes = new Set(["joined", "already", "not_running", "not_linked", "not_current", "done", "not_joined", "not_this_week", "not_gym",
-  "posted", "workout_done", "invalid", "on", "off", "deleted", "not_found", "limit", "in_use", "logged", "holiday_off", "claimed", "unavailable", "limited"]);
+  "posted", "replied", "workout_done", "invalid", "on", "off", "deleted", "not_found", "limit", "in_use", "logged", "holiday_off", "claimed", "unavailable", "limited"]);
 
 const back = (path: string, outcome: string) => privateAuthResponse(new Response(null, {
   status: 303, headers: { Location: `${path}?survivor=${outcomes.has(outcome) ? outcome : "unavailable"}` },

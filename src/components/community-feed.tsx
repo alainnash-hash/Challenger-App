@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Camera, MessageCircle } from "lucide-react";
+import { Camera, Hand, MessageCircle, SendHorizontal, Trash2, X } from "lucide-react";
 import { badgeImage, badges, type BadgeId } from "@/lib/domain/badges";
 import { communitySchema, goalRatio, timeAgo, type CommunityData } from "@/lib/domain/community";
 
@@ -26,10 +26,8 @@ export function CommunityFeed({ data, state = "empty", now, timeZone = "Australi
 
   return (
     <div className="community-feed" aria-busy={state === "loading"}>
-      <header className="community-heading">
-        <h1>Community</h1>
-        <button type="button" className="community-league" disabled>Leaderboard opens week 2</button>
-      </header>
+      {/* The nav bar already says where you are (Nash, 4 Dec); the leaderboard gets its own card when it opens. */}
+      <h1 className="sr-only">Community</h1>
 
       {!community && <div className="missions-access">
         {unavailable ? <p role="alert">We couldn’t load the community. Please try again.</p>
@@ -96,8 +94,7 @@ function Avatar({ initials, colour, small = false }: { initials: string; colour:
 
 function Post({ post, now, timeZone, interactive }: { post: CommunityData["posts"][number]; now: number; timeZone: string; interactive: boolean }) {
   const when = timeAgo(post.postedAt, now, timeZone);
-  const earlier = post.replies.slice(0, -1);
-  const latest = post.replies.at(-1);
+  const replyCount = post.replyCount ?? post.replies.length;
   return (
     <li className="community-post" data-kind={post.kind}>
       <div className="community-post-head">
@@ -115,38 +112,48 @@ function Post({ post, now, timeZone, interactive }: { post: CommunityData["posts
       {post.photo && <Image className="community-photo" src={post.photo.src} alt={post.photo.alt} width={720} height={480} unoptimized />}
       {post.mission && <span className="community-mission-tag">Week mission · {post.mission}</span>}
       {post.kind !== "milestone" && <p className="community-text">{post.text}</p>}
+      {/* Icons only (Nash, 4 Dec); each still has a spoken name. */}
       <div className="community-actions">
         {interactive ? (
           <form method="post" action="/api/community/high-five">
             <input type="hidden" name="post" value={post.id} />
-            <button type="submit" className="community-chip" aria-pressed={post.highFived}
-              aria-label={`${post.highFived ? "Remove your high-five" : "High-five"} (${post.highFives})`}>High-five · {numbers.format(post.highFives)}</button>
+            <button type="submit" className="community-icon" aria-pressed={post.highFived}
+              aria-label={`${post.highFived ? "Remove your high-five" : "High-five"}, ${post.highFives} so far`}>
+              <Hand size={20} aria-hidden="true" /><span aria-hidden="true">{numbers.format(post.highFives)}</span>
+            </button>
           </form>
-        ) : <span className="community-chip">High-five · {numbers.format(post.highFives)}</span>}
+        ) : <span className="community-icon" aria-label={`${post.highFives} high-fives`}><Hand size={20} aria-hidden="true" /><span aria-hidden="true">{numbers.format(post.highFives)}</span></span>}
+        {interactive && (
+          <label className="community-icon" htmlFor={`reply-${post.id}`} aria-label={`Comment, ${replyCount} so far`}>
+            <MessageCircle size={20} aria-hidden="true" /><span aria-hidden="true">{numbers.format(replyCount)}</span>
+          </label>
+        )}
         {interactive && post.mine && (
-          <form method="post" action="/api/community/delete">
+          <form method="post" action="/api/community/delete" className="community-actions-end">
             <input type="hidden" name="post" value={post.id} />
-            <button type="submit" className="community-chip">Delete</button>
+            <button type="submit" className="community-icon" aria-label="Delete your post"><Trash2 size={18} aria-hidden="true" /></button>
           </form>
         )}
-        {post.replies.length > 0 && <span className="community-chip"><MessageCircle size={16} aria-hidden="true" />{post.replies.length} {post.replies.length === 1 ? "reply" : "replies"}</span>}
       </div>
-      {latest && (
-        <div className="community-replies">
-          {earlier.length > 0 && (
-            <details>
-              <summary>View {earlier.length} earlier {earlier.length === 1 ? "reply" : "replies"}</summary>
-              <ul>{earlier.map((reply) => <Reply key={reply.id} reply={reply} now={now} timeZone={timeZone} />)}</ul>
-            </details>
-          )}
-          <ul><Reply reply={latest} now={now} timeZone={timeZone} /></ul>
-        </div>
+      {/* Comments show right in the feed (Nash, 4 Dec), oldest first. */}
+      {post.replies.length > 0 && (
+        <ul className="community-replies">
+          {post.replies.map((reply) => <Reply key={reply.id} reply={reply} now={now} timeZone={timeZone} interactive={interactive} />)}
+        </ul>
+      )}
+      {replyCount > post.replies.length && <p className="community-muted">Showing the latest {post.replies.length} of {replyCount} comments</p>}
+      {interactive && (
+        <form className="community-reply-form" method="post" action="/api/community/reply">
+          <input type="hidden" name="post" value={post.id} />
+          <input id={`reply-${post.id}`} name="body" required maxLength={300} placeholder="Add a comment…" aria-label={`Comment on ${post.author.name}’s post`} autoComplete="off" />
+          <button type="submit" className="community-icon" aria-label="Post comment"><SendHorizontal size={18} aria-hidden="true" /></button>
+        </form>
       )}
     </li>
   );
 }
 
-function Reply({ reply, now, timeZone }: { reply: CommunityData["posts"][number]["replies"][number]; now: number; timeZone: string }) {
+function Reply({ reply, now, timeZone, interactive }: { reply: CommunityData["posts"][number]["replies"][number]; now: number; timeZone: string; interactive: boolean }) {
   return (
     <li className="community-reply">
       <Avatar initials={reply.initials} colour={reply.colour} small />
@@ -154,6 +161,12 @@ function Reply({ reply, now, timeZone }: { reply: CommunityData["posts"][number]
         <span><strong>{reply.name}</strong><NameBadge id={reply.badge} /> <time className="community-muted" dateTime={reply.postedAt}>{timeAgo(reply.postedAt, now, timeZone)}</time></span>
         <span>{reply.text}</span>
       </p>
+      {interactive && reply.mine && (
+        <form method="post" action="/api/community/delete-reply">
+          <input type="hidden" name="reply" value={reply.id} />
+          <button type="submit" className="community-icon" data-size="small" aria-label="Delete your comment"><X size={16} aria-hidden="true" /></button>
+        </form>
+      )}
     </li>
   );
 }

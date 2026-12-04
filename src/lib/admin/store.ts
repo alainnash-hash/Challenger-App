@@ -82,21 +82,45 @@ export function adminStore(admin = createAdminClient()) {
       const rows = check(await admin.from("community_posts")
         .select("id, body, created_at, hidden_at, members!community_posts_member_id_fkey(clubfit_member_id, nickname, first_name), season_missions(title), high_fives(count)")
         .order("created_at", { ascending: false }).limit(limit)) ?? [];
+      // Each post's comments, hidden ones included and flagged (Jimmy, 5 Dec):
+      // the latest 20 per post, oldest first, and how many there are in all.
+      type Person = { clubfit_member_id: string | null; nickname: string | null; first_name: string | null } | null;
+      const name = (person: Person) => person?.nickname?.trim() || person?.first_name?.trim() || "Member";
+      const replies = rows.length === 0 ? [] : check(await admin.from("community_replies")
+        .select("id, post_id, body, created_at, hidden_at, members(clubfit_member_id, nickname, first_name)")
+        .in("post_id", rows.map((row) => row.id)).order("created_at", { ascending: false }).limit(5000)) ?? [];
+      const byPost = new Map<string, typeof replies>();
+      for (const reply of replies) byPost.set(reply.post_id, [...(byPost.get(reply.post_id) ?? []), reply]);
       return rows.map((row) => {
-        const member = row.members as { clubfit_member_id: string | null; nickname: string | null; first_name: string | null } | null;
+        const member = row.members as Person;
         const mission = row.season_missions as { title: string } | null;
         const fives = row.high_fives as { count: number }[] | null;
+        const comments = byPost.get(row.id) ?? [];
         return {
           id: row.id,
           memberNumber: member?.clubfit_member_id ?? null,
-          displayName: member?.nickname?.trim() || member?.first_name?.trim() || "Member",
+          displayName: name(member),
           createdAt: new Date(row.created_at).toISOString(),
           body: row.body,
           ...(mission?.title ? { missionTitle: mission.title } : {}),
           highFives: fives?.[0]?.count ?? 0,
           hidden: row.hidden_at !== null,
+          replyCount: comments.length,
+          replies: comments.slice(0, 20).reverse().map((reply) => {
+            const author = reply.members as Person;
+            return { id: reply.id, memberNumber: author?.clubfit_member_id ?? null, displayName: name(author),
+              createdAt: new Date(reply.created_at).toISOString(), body: reply.body, hidden: reply.hidden_at !== null };
+          }),
         };
       });
+    },
+    // Who wrote a comment and whether it is already hidden; null when there is no such comment.
+    async replyForHide(replyId: string): Promise<{ memberId: string; hidden: boolean } | null> {
+      const row = check(await admin.from("community_replies").select("member_id, hidden_at").eq("id", replyId).maybeSingle());
+      return row ? { memberId: row.member_id, hidden: row.hidden_at !== null } : null;
+    },
+    async hideReply(replyId: string, staffName: string): Promise<string> {
+      return resultOf(check(await admin.rpc("community_hide_reply", { p_reply: replyId, p_staff: staffName })));
     },
     // Who wrote a post and whether it is already hidden; null when there is no such post.
     async postForHide(postId: string): Promise<{ memberId: string; hidden: boolean } | null> {

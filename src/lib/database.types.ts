@@ -182,6 +182,52 @@ export type Database = {
           },
         ]
       }
+      community_replies: {
+        Row: {
+          body: string
+          created_at: string
+          hidden_at: string | null
+          hidden_by: string | null
+          id: string
+          member_id: string
+          post_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          hidden_at?: string | null
+          hidden_by?: string | null
+          id?: string
+          member_id: string
+          post_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          hidden_at?: string | null
+          hidden_by?: string | null
+          id?: string
+          member_id?: string
+          post_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_replies_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "community_replies_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "community_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       high_fives: {
         Row: {
           created_at: string
@@ -850,6 +896,7 @@ export type Database = {
         Returns: Json
       }
       community_delete_post: { Args: { p_post: string }; Returns: Json }
+      community_delete_reply: { Args: { p_reply: string }; Returns: Json }
       community_feed: {
         Args: { p_limit?: number }
         Returns: {
@@ -862,15 +909,25 @@ export type Database = {
           mission_title: string
           name: string
           posted_at: string
+          replies: Json
+          reply_count: number
         }[]
       }
       community_hide_post: {
         Args: { p_post: string; p_staff: string }
         Returns: Json
       }
+      community_hide_reply: {
+        Args: { p_reply: string; p_staff: string }
+        Returns: Json
+      }
       community_high_five: { Args: { p_post: string }; Returns: Json }
       community_post: {
         Args: { p_body: string; p_mission?: string }
+        Returns: Json
+      }
+      community_reply: {
+        Args: { p_body: string; p_post: string }
         Returns: Json
       }
       complete_workout: { Args: { p_workout: string }; Returns: Json }
