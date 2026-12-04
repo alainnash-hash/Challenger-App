@@ -13,7 +13,7 @@ export function SeasonCard({ season }: { season: NonNullable<HomeDashboardData["
   const starts = !season.running && season.startsOn ? startDate.format(new Date(`${season.startsOn}T00:00:00Z`)) : null;
 
   return (
-    <TiltCard max={9} className="season-card" aria-labelledby="season-heading">
+    <TiltCard max={9} device className="season-card" aria-labelledby="season-heading">
       <UnderwaterLogo className="season-water" logo={false} interactive="card" />
       <p className="season-label">{season.label} · {starts ? `Starts ${starts}` : season.week === 0 ? "Pre-season" : `Week ${season.week} of ${season.weeks}`}</p>
       <h2 id="season-heading">{season.name}</h2>
