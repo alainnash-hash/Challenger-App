@@ -79,7 +79,7 @@ as $$ select count(*)::int from public.share_claims where review_state = 'new' $
 -- JSON array [id, action, note, actor], so nothing can run together.
 -- Balance: my_points_balance() is a plain sum with no floor, so a reversal after the
 -- member has spent the points would leave a negative balance. Nothing spends points
--- yet (the shop is a preview); decide the rule before it does.
+-- yet; decide the rule before anything does.
 create or replace function public.admin_share_review(p_id uuid, p_action text, p_note text, p_actor text, p_request_id uuid)
 returns jsonb language plpgsql security definer set search_path = ''
 as $$
