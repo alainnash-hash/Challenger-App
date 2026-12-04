@@ -31,9 +31,9 @@ export function survivorOverview(rows: OverviewRows, today: string) {
   const counts = (date: string) => date >= opens && date <= season.ends_on && date <= today;
   const weeks = Math.max(1, Math.floor(daysBetween(season.starts_on, season.ends_on) / 7));
   const running = today >= opens && today <= season.ends_on;
-  // Week 1-7 while running; null during the pre-season, before it opens and after it ends.
-  const week = running && today >= season.starts_on ? Math.min(Math.floor(daysBetween(season.starts_on, today) / 7) + 1, weeks) : null;
-  const thisWeek = !running ? null : today < season.starts_on ? opens : addDays(season.starts_on, 7 * ((week ?? 1) - 1));
+  // 0 during the pre-season, 1-7 in season, null before it opens and after it ends (Jimmy, 4 Dec).
+  const week = !running ? null : today < season.starts_on ? 0 : Math.min(Math.floor(daysBetween(season.starts_on, today) / 7) + 1, weeks);
+  const thisWeek = week === null ? null : week === 0 ? opens : addDays(season.starts_on, 7 * (week - 1));
 
   const seasonDays = daysBetween(opens, season.ends_on) + 1;
   const elapsed = Math.min(Math.max(daysBetween(opens, today), 0), seasonDays);
@@ -66,7 +66,7 @@ export function survivorOverview(rows: OverviewRows, today: string) {
   });
 
   return {
-    season: { id: season.id, name: season.name, startsOn: opens, endsOn: season.ends_on, target: season.target_sessions, week },
+    season: { id: season.id, name: season.name, startsOn: season.starts_on, ...(season.opens_on ? { opensOn: season.opens_on } : {}), endsOn: season.ends_on, target: season.target_sessions, week },
     joined: members.length,
     onTrack: members.filter((member) => member.onTrack).length,
     reached: members.filter((member) => member.sessions >= season.target_sessions).length,

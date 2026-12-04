@@ -27,7 +27,7 @@ describe("Survivor overview for staff", () => {
     });
     // The 3 Dec visit is before the season opened.
     expect(overview.members[1]).toMatchObject({ memberNumber: "T-0002", sessions: 1, publicSessions: 1, holiday: true, missionsDone: 0 });
-    expect(overview).toMatchObject({ joined: 2, holidayNow: 1, reached: 0, season: { week: 1, startsOn: "2026-12-04", target: 12 } });
+    expect(overview).toMatchObject({ joined: 2, holidayNow: 1, reached: 0, season: { week: 1, startsOn: "2026-12-07", opensOn: "2026-12-04", target: 12 } });
   });
   it("on track: sessions at least the share of the target for the days already past", () => {
     // 53 days from 4 Dec to 25 Jan; by 25 Dec, 21 days have passed: round(12 x 21 / 53) = 5.
@@ -36,10 +36,12 @@ describe("Survivor overview for staff", () => {
     // On the opening day nobody is behind.
     expect(survivorOverview(base, "2026-12-04").members.every((member) => member.onTrack)).toBe(true);
   });
-  it("pre-season: week is null and the holiday week is the short one", () => {
+  it("pre-season: week 0, and the holiday week is the short one; null before it opens", () => {
     const overview = survivorOverview({ ...base, holidayWeeks: [{ member_id: "a", week_start: "2026-12-04" }] }, "2026-12-05");
-    expect(overview.season?.week).toBeNull();
+    expect(overview.season?.week).toBe(0);
     expect(overview.holidayNow).toBe(1);
+    expect(survivorOverview(base, "2026-12-03").season?.week).toBeNull();
+    expect(survivorOverview({ ...base, season: { ...season, opens_on: null } }, "2026-12-08").season).not.toHaveProperty("opensOn");
   });
   it("no season: season null and no members", () => {
     expect(survivorOverview({ ...base, season: null }, "2026-12-05")).toEqual({ season: null, joined: 0, onTrack: 0, reached: 0, holidayNow: 0, members: [] });
