@@ -15,6 +15,13 @@ describe("Home presentation data", () => {
     expect(data.weeklyStreak).toBe(0);
     expect(eligibleHomeMissions(data)).toEqual([]);
   });
+  it("defaults streak savers to none and keeps what is supplied", () => {
+    expect(homeDashboardSchema.parse(fixture)).toMatchObject({ savers: 0, savedLastWeek: false });
+    expect(homeDashboardSchema.parse({ ...fixture, savers: 2, savedLastWeek: true })).toMatchObject({ savers: 2, savedLastWeek: true });
+  });
+  it.each([{ savers: -1 }, { savers: 1.5 }, { savers: 3 }, { savers: "1" }, { savedLastWeek: "yes" }, { savedLastWeek: 1 }])("rejects an invalid streak saver field (%o)", (change) => {
+    expect(homeDashboardSchema.safeParse({ ...fixture, ...change }).success).toBe(false);
+  });
   it("preserves a negative ledger total instead of inventing a zero balance", () => {
     expect(homeDashboardSchema.parse({ ...fixture, points: -40 }).points).toBe(-40);
   });

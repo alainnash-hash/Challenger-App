@@ -27,7 +27,8 @@ export type SurvivorRows = {
 
 export type Survivor = {
   name: string; label: string; week: number; weeks: number; sessions: number; target: number;
-  reward: string | null; joined: boolean; running: boolean; startsOn: string; lapsed: boolean;
+  // startsOn: the first day anything shows (the pre-season); weekOneOn: when the real count starts.
+  reward: string | null; joined: boolean; running: boolean; startsOn: string; weekOneOn: string; lapsed: boolean;
   mission: { id: string; title: string; body: string; place: "app" | "gym"; points: number; done: boolean } | null;
   share: { points: number; claimed: boolean };
   // from/to: the days of this season week (the holiday pass shows them).
@@ -80,7 +81,7 @@ export function survivorProgress(rows: SurvivorRows, today: string): Survivor {
 
   return {
     name: season.name, label: season.label, week, weeks, sessions: sessionDays.size, target: season.target_sessions,
-    reward: season.reward_text, joined: rows.joined, running, startsOn: opens, lapsed, mission,
+    reward: season.reward_text, joined: rows.joined, running, startsOn: opens, weekOneOn: season.starts_on, lapsed, mission,
     share: { points: season.share_points, claimed: rows.shareWeeks.includes(thisWeek) },
     holiday: {
       on: rows.holidayWeeks.includes(thisWeek), weeksUsed: rows.holidayWeeks.length, weeksMax: season.holiday_weeks_max,

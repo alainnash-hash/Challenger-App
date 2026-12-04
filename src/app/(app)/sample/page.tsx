@@ -13,11 +13,15 @@ const sample = {
   displayName: "Nash",
   weeklyStreak: 6,
   points: 1240,
-  history: ["completed", "completed", "completed", "completed", "completed", "completed", "missed", "missed"],
+  history: ["completed", "missed", "completed", "completed", "completed", "completed", "completed", "protected"],
+  // Streak savers: one banked, and one used for last week (the kind notice shows).
+  savers: 1,
+  savedLastWeek: true,
   core: { completed: 2, target: 3, days: [true, false, true, false, false, false, false] },
   entitlements: { recovery_access: true, included_coaching_per_week: 1 },
   bonusMissions: [{ kind: "recovery", points: 50 }, { kind: "coaching", points: 100 }],
   season: { label: "Summer season", name: "Summer Survivor", week: 3, weeks: 7, sessions: 5, target: 12, reward: "tee" },
+  recap: { weekStart: "2026-11-23", days: [true, false, true, true, false, true, false], visits: 4, target: 3, streak: 4, points: 85, missionsDone: 1, highlight: { kind: "personal_best" } },
 };
 
 const sampleRewards = {

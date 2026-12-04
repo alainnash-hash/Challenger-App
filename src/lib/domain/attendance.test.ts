@@ -74,6 +74,115 @@ describe("weekly streaks", () => {
   });
 });
 
+// Streak savers (Nash's defaults, 2026-12-05): one saver is earned by every 4th consecutive met week of a streak, at most 2 are banked; a finished
+// week that misses the core target uses one automatically ("protected": the streak carries on, nothing added). A holiday week is protected, earns
+// nothing and uses nothing. The current, unfinished week never uses or earns one. Derived from history each time: nothing is stored.
+describe("streak savers", () => {
+  const today = "2026-12-03"; // Thursday; this week started Monday 30 Nov. The last finished week started 23 Nov.
+  const mondays = (first: string, count: number) => Array.from({ length: count }, (_, i) => addDays(first, 7 * i));
+  // Three visits (the target) on each of these weeks.
+  const met = (starts: string[]) => starts.flatMap((monday) => [0, 1, 2].map((i) => addDays(monday, i)));
+  const sum = (attended: string[], holidays: string[] = []) => summariseWeeks(attended, today, 3, 8, holidays);
+
+  it("earn one saver on the 4th consecutive met week", () => {
+    const s = sum(met(mondays("2026-11-02", 4)));
+    expect(s.savers).toBe(1);
+    expect(s.weeklyStreak).toBe(4);
+    expect(sum(met(mondays("2026-11-09", 3))).savers).toBe(0);
+  });
+  it("earn another on the 8th and never bank more than 2", () => {
+    expect(sum(met(mondays("2026-10-05", 8))).savers).toBe(2);
+    const twelve = sum(met(mondays("2026-09-07", 12)));
+    expect(twelve.savers).toBe(2);
+    expect(twelve.weeklyStreak).toBe(12);
+  });
+  it("use a banked saver on a missed finished week: protected, the streak carries on without counting it", () => {
+    // 4 met (a saver earned), 1 met more, then last week (23 Nov) has no visits.
+    const missedLast = sum(met(mondays("2026-10-19", 5)));
+    expect(missedLast.history.at(-1)).toBe("protected");
+    expect(missedLast.savedLastWeek).toBe(true);
+    expect(missedLast.savers).toBe(0);
+    expect(missedLast.weeklyStreak).toBe(5);
+  });
+  it("say savedLastWeek only when LAST week used a saver", () => {
+    const early = sum(met(["2026-10-19", "2026-10-26", "2026-11-02", "2026-11-09", "2026-11-16", "2026-11-23"]));
+    expect(early.savedLastWeek).toBe(false);
+    // the saver was used 3 weeks ago, last week was met
+    const older = sum(met(["2026-10-12", "2026-10-19", "2026-10-26", "2026-11-02", "2026-11-16", "2026-11-23"]));
+    expect(older.history.slice(-3)).toEqual(["protected", "completed", "completed"]);
+    expect(older.savedLastWeek).toBe(false);
+  });
+  it("keep a streak alive through a saver, then add to it again", () => {
+    const s = sum(met(["2026-10-05", "2026-10-12", "2026-10-19", "2026-10-26", "2026-11-09", "2026-11-16", "2026-11-23"]));
+    expect(s.history).toEqual(["completed", "completed", "completed", "completed", "protected", "completed", "completed", "completed"]);
+    expect(s.weeklyStreak).toBe(7);
+    expect(s.savers).toBe(0);
+  });
+  it("break the streak on the second of two missed weeks in a row when only one saver is banked", () => {
+    const s = sum(met(["2026-10-05", "2026-10-12", "2026-10-19", "2026-10-26", "2026-11-16", "2026-11-23"]));
+    expect(s.history).toEqual(["completed", "completed", "completed", "completed", "protected", "missed", "completed", "completed"]);
+    expect(s.weeklyStreak).toBe(2);
+    expect(s.savers).toBe(0);
+  });
+  it("earn nothing from a run that was broken: the count starts again after a miss", () => {
+    const s = sum(met(["2026-10-12", "2026-10-19", "2026-10-26", "2026-11-09", "2026-11-16", "2026-11-23"]));
+    expect(s.history.at(-4)).toBe("missed");
+    expect(s.weeklyStreak).toBe(3);
+    expect(s.savers).toBe(0);
+  });
+  it("never spend or earn a saver on the current, unfinished week", () => {
+    // 4 finished met weeks bank one; this week has no visits yet: it is not spent, and nothing is protected.
+    const s = sum(met(mondays("2026-11-02", 4)));
+    expect(s.savers).toBe(1);
+    expect(s.history.includes("protected")).toBe(false);
+    expect(s.current.completed).toBe(0);
+    // meeting the target this week does not earn the saver until the week is finished
+    const fifth = sum(met(["2026-11-09", "2026-11-16", "2026-11-23", "2026-11-30"]));
+    expect(fifth.weeklyStreak).toBe(4);
+    expect(fifth.savers).toBe(0);
+  });
+  it("protect a holiday week without using or earning a saver", () => {
+    // 4 met weeks bank one; two holiday weeks follow, then a met week: the saver is still banked, the streak went on.
+    const s = sum(met(["2026-10-12", "2026-10-19", "2026-10-26", "2026-11-02", "2026-11-23"]), ["2026-11-09", "2026-11-16"]);
+    expect(s.history.slice(-4)).toEqual(["completed", "protected", "protected", "completed"]);
+    expect(s.savers).toBe(1);
+    expect(s.weeklyStreak).toBe(5);
+    expect(s.savedLastWeek).toBe(false);
+  });
+  it("not let a holiday week be the 4th week that earns a saver", () => {
+    const s = sum(met(["2026-11-02", "2026-11-09", "2026-11-16"]), ["2026-11-23"]);
+    expect(s.history.at(-1)).toBe("protected");
+    expect(s.weeklyStreak).toBe(3);
+    expect(s.savers).toBe(0);
+    expect(s.savedLastWeek).toBe(false);
+  });
+  it("read a holiday week from any date inside it", () => {
+    const s = sum(met(["2026-11-02", "2026-11-09", "2026-11-16"]), ["2026-11-26"]);
+    expect(s.history.at(-1)).toBe("protected");
+    expect(s.weeklyStreak).toBe(3);
+  });
+  it("treat a holiday week as protected even when the member trained in it (nothing is earned or counted)", () => {
+    const s = sum(met(["2026-11-02", "2026-11-09", "2026-11-16", "2026-11-23"]), ["2026-11-23"]);
+    expect(s.history.at(-1)).toBe("protected");
+    expect(s.weeklyStreak).toBe(3);
+    expect(s.savers).toBe(0);
+  });
+  it("not protect weeks before the member's first visit, and give a member with no visits nothing", () => {
+    expect(sum([]).savers).toBe(0);
+    expect(sum([]).savedLastWeek).toBe(false);
+    expect(sum(met(["2026-11-23"]), ["2026-10-05"]).history).toEqual(["completed"]);
+  });
+  it("is the same every time it is worked out (nothing is stored, so a saver cannot be spent twice)", () => {
+    const attended = met(["2026-10-05", "2026-10-12", "2026-10-19", "2026-10-26", "2026-11-09"]);
+    expect(sum(attended)).toEqual(sum([...attended].reverse()));
+    expect(sum(attended)).toEqual(sum(attended));
+  });
+  it("leave the existing streak numbers alone when nobody has a saver to spend", () => {
+    expect(sum(met(["2026-11-16", "2026-11-23"])).weeklyStreak).toBe(2);
+    expect(sum([...met(["2026-11-09"]), "2026-11-23"]).weeklyStreak).toBe(0);
+  });
+});
+
 describe("shared numbers", () => {
   it("leave out days that were only physio and/or coaching", () => {
     expect(countsPublicly(["physio"])).toBe(false);

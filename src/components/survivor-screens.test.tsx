@@ -36,6 +36,13 @@ describe("Summer Survivor on Home", () => {
   });
 });
 
+describe("Summer Survivor pre-season", () => {
+  it("says the pre-season is practice and when the count starts", () => {
+    render(<HomeDashboard data={{ weeklyStreak: 0, points: 0, core: null, season: { ...season, week: 0, weekOneOn: "2026-12-07" } }} />);
+    expect(screen.getByText(/^Pre-season is practice\. Your count starts Mon,? 7 Dec\.$/)).toBeTruthy();
+  });
+});
+
 describe("Summer Survivor on Missions", () => {
   it("sends an app mission to Community, tagged with the mission", () => {
     render(<SurvivorMissions season={season} />);

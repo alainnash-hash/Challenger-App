@@ -35,10 +35,28 @@ describe("Home dashboard presentation", () => {
     expect(screen.getByRole("heading", { name: "Check in 5 times this week" })).toBeTruthy();
     expect(screen.getByLabelText("Monday: check-in recorded")).toBeTruthy();
     expect(screen.getByLabelText("Tuesday: no check-in recorded")).toBeTruthy();
-    expect(screen.getByLabelText("2 weeks ago: holiday protected")).toBeTruthy();
+    expect(screen.getByLabelText("2 weeks ago: protected (holiday or streak saver)")).toBeTruthy();
     expect(screen.getByLabelText("Last week: core mission not met")).toBeTruthy();
     expect(screen.getByRole("link", { name: /Try the recovery room/ })).toBeTruthy();
     expect(screen.getByRole("link", { name: /Book a 1:1 coaching session/ })).toBeTruthy();
+  });
+  it("shows how many streak savers are banked, and a kind note only when one was used for last week", () => {
+    const { rerender } = render(<HomeDashboard data={{ ...fixture, savers: 2 }} />);
+    expect(screen.getByText("Savers: 2")).toBeTruthy();
+    expect(screen.queryByText("We used a streak saver for last week")).toBeNull();
+    rerender(<HomeDashboard data={{ ...fixture, savers: 0, savedLastWeek: true }} />);
+    expect(screen.getByText("Savers: 0")).toBeTruthy();
+    const note = screen.getByText("We used a streak saver for last week");
+    expect(note.closest("[role='status']")).toBeTruthy();
+  });
+  it("shows no savers line when there is no progress to show", () => {
+    render(<HomeDashboard />);
+    expect(screen.queryByText(/^Savers:/)).toBeNull();
+    expect(screen.queryByText(/streak saver/)).toBeNull();
+  });
+  it("labels a protected week as holiday or saver", () => {
+    render(<HomeDashboard data={fixture} />);
+    expect(screen.getByLabelText("2 weeks ago: protected (holiday or streak saver)")).toBeTruthy();
   });
   it("keeps zero distinct from unavailable and preserves ledger totals", () => {
     render(<HomeDashboard data={{ ...fixture, weeklyStreak: 0, points: -40 }} />);

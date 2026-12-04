@@ -1,5 +1,39 @@
 # Session history
 
+## 2026-12-04 — "Last week" recap card on Home (Claude)
+
+- Branch `claude/weekly-recap`, based on main `496ae28`. Read-only UI; not pushed.
+- A quiet card under the Summer Survivor card (no water, no accent bar) shows how
+  the week that just finished (Mon-Sun in `settings.timezone`) went: visit days
+  (any attended day), the core target met or not (`settings.core_checkins_per_week`),
+  points earned, Survivor missions done (only for a member in Survivor), the
+  streak counted back from last week, and ONE true, kind line. It shows all week
+  until dismissed; dismissal is in localStorage keyed by the week's Monday
+  (try/catch, falling back to this visit only).
+- The line, most impressive first: new personal best (2+ visits and 3+ earlier
+  weeks), a streak of 4+, "best week since the week of <date>" (beats at least
+  the last 4 weeks), a streak of 2-3, target met, "showed up N times", else "a
+  fresh week is ahead". No card until the member has a visit before this week.
+- Points: visit points from the days with `pointsForDay`; mission, share and
+  workout points from `points_ledger` rows (`season_mission`, `story_share`,
+  `workout`) whose local created date falls in last week. Visit rows in the
+  ledger are never read, so nothing counts twice.
+- Data: still ONE parallel round in `progress.server.ts`: one more read of the
+  member's own ledger rows from the last 15 days (the time zone isn't known until
+  the same round returns, so `weeklyRecap` picks the week) and two more `settings`
+  columns. A failed ledger read just leaves the card out. `summariseWeeks` is
+  untouched (the streak savers work); the recap counts its own streak. Nothing is
+  hard-coded: the Survivor target is not used here at all.
+- Files: `src/lib/domain/recap.ts` (+ tests), `src/components/weekly-recap.tsx`
+  (+ test), additive edits to `home.ts` (optional `recap`), `progress.ts`,
+  `progress.server.ts`, `home-dashboard.tsx`, `globals.css` (new `recap-*`
+  classes, appended), the `/sample` fixture, and `tests/e2e/recap.spec.ts`.
+- No packages, migrations or env names.
+- Verified: tsc, lint, 613 unit tests, 20 Chromium journeys. Screenshots at
+  390x844 of three states (personal best, a week with no visits, the pre-season
+  week 30 Nov-6 Dec) were checked for overflow and read. Not checked: a real
+  signed-in member's data on the hosted database, or the ledger RLS read there.
+
 ## 2026-12-03 — Rewards connected to ahp-sync (Claude)
 
 - Contract: ahp-sync `outputs/rewards-connect/BRIEF-rewards-connect-build-2026-12-03.md`
