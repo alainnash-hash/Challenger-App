@@ -18,6 +18,11 @@ const serverEnvSchema = publicEnvSchema.extend({
   AHP_SYNC_WEBHOOK_SECRET: optionalText,
   REWARDS_ADMIN_KEY: optionalText,
   CRON_SECRET: optionalText,
+  // Security Watch (design v2, 4 Dec): the dashboard's read-only key for
+  // /api/admin/security/*, separate from the admin key that can write; and the
+  // key that turns addresses, emails and user ids into short hashes.
+  REWARDS_SECURITY_KEY: optionalText,
+  REWARDS_SECURITY_HASH_KEY: optionalText,
   // Self-linking stays off unless this is exactly "true". Turned off on
   // 2026-12-03 after the security review found a sign-in email could be changed
   // to someone else's before linking; back on once that is fixed and reviewed.

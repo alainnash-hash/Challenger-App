@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getAuthEnv } from "@/lib/auth/env";
 import { privateAuthResponse, readAuthJson } from "@/lib/auth/http";
 import { isSameOriginPost, signInEmailSchema } from "@/lib/domain/auth";
+import { recordSecurityEvent } from "@/lib/security/events";
 import { clientAddress, takeRateLimit } from "@/lib/security/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -38,7 +39,12 @@ export async function POST(request: Request) {
       takeRateLimit("auth-email-recipient", input.data.email, MAX_PER_EMAIL, WINDOW_SECONDS),
     ]);
     if (limits.includes("unavailable")) return unavailable();
-    if (limits.includes("limited")) return slowDown();
+    // Security Watch: the account is the typed email, stored only as a keyed hash.
+    const email = input.data.email;
+    if (limits.includes("limited")) {
+      recordSecurityEvent(request, "email_limited", { email, detail: limits[0] === "limited" ? "address" : "recipient" });
+      return slowDown();
+    }
 
     const client = await createClient();
     // Supabase creates the code (8 digits on the hosted project) and hands it to the send-email hook
@@ -48,8 +54,12 @@ export async function POST(request: Request) {
       email: input.data.email,
       options: { shouldCreateUser: true },
     });
-    if (error?.status === 429) return slowDown();
+    if (error?.status === 429) {
+      recordSecurityEvent(request, "email_limited", { email, detail: "supabase" });
+      return slowDown();
+    }
     if (error && (!error.status || error.status >= 500)) return unavailable();
+    recordSecurityEvent(request, "email_requested", { email });
     // Keep account existence and provider-specific validation failures private.
     return privateAuthResponse(Response.json({ ok: true }));
   } catch {

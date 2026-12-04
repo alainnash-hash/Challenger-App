@@ -3,6 +3,7 @@ import { entitlementsFrom, type MembershipChangedEvent } from "@/lib/domain/memb
 import { ahpSyncWebhookSchema } from "@/lib/domain/webhook";
 import { getServerEnv } from "@/lib/env.server";
 import { verifyAhpSyncSignature } from "@/lib/security/ahp-sync-signature";
+import { recordSecurityEvent } from "@/lib/security/events";
 import { clientAddress, takeRateLimit } from "@/lib/security/rate-limit";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -53,6 +54,7 @@ export async function POST(request: Request) {
   if (body === null) return reply({ error: "too_large" }, 413);
 
   if (!verifyAhpSyncSignature({ secret, time: request.headers.get("x-ahp-time"), signature: request.headers.get("x-ahp-signature"), body })) {
+    recordSecurityEvent(request, "webhook_bad_signature");
     return reply({ error: "bad_signature" }, 401);
   }
 
@@ -63,7 +65,10 @@ export async function POST(request: Request) {
 
   const limit = await takeRateLimit("ahp-sync-webhook", clientAddress(request), 120, 60);
   if (limit === "unavailable") return reply({ error: "unavailable" }, 503);
-  if (limit === "limited") return reply({ error: "rate_limited" }, 429);
+  if (limit === "limited") {
+    recordSecurityEvent(request, "webhook_429");
+    return reply({ error: "rate_limited" }, 429);
+  }
 
   const days = parsed.data.events.filter((event): event is AttendanceEvent => event.type === "attendance.day");
   const memberships = parsed.data.events.filter((event): event is MembershipChangedEvent => event.type === "membership.changed");

@@ -4,6 +4,7 @@ import { adminStore } from "@/lib/admin/store";
 import { localDate } from "@/lib/domain/attendance";
 import { getServerEnv } from "@/lib/env.server";
 import { adminKeyMatches } from "@/lib/security/admin-key";
+import { recordSecurityEvent } from "@/lib/security/events";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -19,9 +20,19 @@ export const runtime = "nodejs";
 export async function GET(request: Request) {
   let secret: string | undefined;
   try { secret = getServerEnv().CRON_SECRET; } catch { secret = undefined; }
-  if (!secret) return reply({ error: "not_configured" }, 503);
-  if (!adminKeyMatches(request.headers.get("authorization"), secret)) return reply({ error: "unauthorized" }, 401);
+  if (!secret) {
+    recordSecurityEvent(request, "cron_not_configured");
+    return reply({ error: "not_configured" }, 503);
+  }
+  if (!adminKeyMatches(request.headers.get("authorization"), secret)) {
+    recordSecurityEvent(request, "cron_401");
+    return reply({ error: "unauthorized" }, 401);
+  }
 
+  // Security Watch's dead-man check (RW17): every run that got past the key
+  // leaves one cron_run row with counts only, whatever happened.
+  let counts: [number, number, number] = [0, 0, 0];
+  let ok = false;
   try {
     const store = adminStore();
     const today = localDate(Date.now(), await store.gymTimeZone());
@@ -34,8 +45,14 @@ export async function GET(request: Request) {
     let seasonPrizes: { result: string; winners?: number };
     try { seasonPrizes = await store.awardSeason(); } catch { seasonPrizes = { result: "unavailable" }; }
     const failed = weeks.some((week) => week.result === "unavailable") || seasonPrizes.result === "unavailable";
+    const awarded = weeks.filter((week) => week.result === "awarded");
+    counts = [awarded.length, awarded.reduce((sum, week) => sum + (week.winners ?? 0), 0),
+      seasonPrizes.result === "awarded" ? seasonPrizes.winners ?? 0 : 0];
+    ok = !failed;
     return reply({ today, weeks, seasonPrizes }, failed ? 503 : 200);
   } catch {
     return reply({ error: "unavailable" }, 503);
+  } finally {
+    recordSecurityEvent(request, "cron_run", { detail: ok ? "ok" : "unavailable", counts });
   }
 }

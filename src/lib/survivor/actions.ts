@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getAuthEnv } from "@/lib/auth/env";
 import { privateAuthResponse } from "@/lib/auth/http";
 import { isSameOriginPost } from "@/lib/domain/auth";
+import { recordSecurityEvent } from "@/lib/security/events";
 import { takeRateLimit } from "@/lib/security/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 
@@ -95,6 +96,11 @@ const outcomes = new Set(["joined", "already", "not_running", "not_linked", "not
   "posted", "replied", "workout_done", "invalid", "on", "off", "high_fived", "high_five_removed", "deleted", "not_found", "limit", "in_use", "logged", "holiday_off", "on_holiday", "claimed", "unavailable", "limited", "board_on", "board_off",
   "started", "already_started", "too_short", "expired", "not_started", "cancelled"]);
 
+// The actions that pay points for a claim (story share, gym mission, coach
+// workout, away workout), and the answers that mean the claim was refused.
+const claimActions = new Set(["survivor/share", "survivor/gym-mission", "survivor/workout", "survivor/workout-finish"]);
+const refusedClaims = new Set(["not_linked", "not_current", "invalid"]);
+
 // A plain form gets a redirect back to its page; the app's own scripts ask for
 // JSON (Accept: application/json) and update the screen without a reload
 // (Nash, 4 Dec: "does the whole page need to refresh").
@@ -133,6 +139,7 @@ export async function runMemberAction(request: Request, area: "survivor" | "comm
     if (!args) return back(action.back, "invalid");
 
     const limit = await takeRateLimit("member-action", data.user.id, 30, 60);
+    if (limit === "limited") recordSecurityEvent(request, "member_limited", { userId: data.user.id, detail: "member-action" });
     if (limit !== "ok") return back(action.back, limit === "limited" ? "limited" : "unavailable");
 
     if (action.run) return back(action.back, await action.run(client, data.user.id, args));
@@ -143,6 +150,11 @@ export async function runMemberAction(request: Request, area: "survivor" | "comm
     const reply = result.data as { result?: unknown; mission?: unknown };
     // A post that completed (or tried) a mission reports the mission outcome.
     const outcome = typeof reply.mission === "string" ? reply.mission : reply.result;
+    // Security Watch RW9: a refused claim, from the answer the function gave
+    // (the functions that pay points are not changed).
+    if (claimActions.has(`${area}/${name}`) && typeof outcome === "string" && refusedClaims.has(outcome)) {
+      recordSecurityEvent(request, "claim_refused", { userId: data.user.id, detail: outcome });
+    }
     return back(action.back, typeof outcome === "string" ? action.rename?.[outcome] ?? outcome : "unavailable");
   } catch {
     return back(action.back, "unavailable");

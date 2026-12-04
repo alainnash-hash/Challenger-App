@@ -4,6 +4,7 @@ import { z } from "zod";
 import { memberNumberSchema } from "@/lib/domain/attendance";
 import { getServerEnv } from "@/lib/env.server";
 import { adminKeyMatches } from "@/lib/security/admin-key";
+import { recordSecurityEvent } from "@/lib/security/events";
 import { clientAddress, takeRateLimit } from "@/lib/security/rate-limit";
 
 // Shared checks for /api/admin/* (contract agreed with the dashboard side,
@@ -13,17 +14,35 @@ import { clientAddress, takeRateLimit } from "@/lib/security/rate-limit";
 export const reply = (body: unknown, status: number) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
-export async function guardAdmin(request: Request): Promise<Response | null> {
+// Each refusal leaves a Security Watch event (design v2, 4.2); the write never
+// changes or delays the answer. detail says which key's routes were called.
+async function guardKey(request: Request, name: "REWARDS_ADMIN_KEY" | "REWARDS_SECURITY_KEY", detail: "admin" | "security"): Promise<Response | null> {
   let key: string | undefined;
-  try { key = getServerEnv().REWARDS_ADMIN_KEY; } catch { key = undefined; }
-  if (!key) return reply({ error: "not_configured" }, 503);
-  if (request.headers.has("origin") || request.headers.has("cookie")) return reply({ error: "server_only" }, 403);
-  if (!adminKeyMatches(request.headers.get("authorization"), key)) return reply({ error: "unauthorized" }, 401);
-  const limit = await takeRateLimit("admin-api", clientAddress(request), 120, 60);
+  try { key = getServerEnv()[name]; } catch { key = undefined; }
+  if (!key) {
+    recordSecurityEvent(request, "admin_not_configured", { detail });
+    return reply({ error: "not_configured" }, 503);
+  }
+  if (request.headers.has("origin") || request.headers.has("cookie")) {
+    recordSecurityEvent(request, "admin_server_only", { detail });
+    return reply({ error: "server_only" }, 403);
+  }
+  if (!adminKeyMatches(request.headers.get("authorization"), key)) {
+    recordSecurityEvent(request, "admin_401", { detail });
+    return reply({ error: "unauthorized" }, 401);
+  }
+  const limit = await takeRateLimit(detail === "admin" ? "admin-api" : "security-api", clientAddress(request), 120, 60);
   if (limit === "unavailable") return reply({ error: "unavailable" }, 503);
-  if (limit === "limited") return reply({ error: "rate_limited" }, 429);
+  if (limit === "limited") {
+    recordSecurityEvent(request, "admin_429", { detail });
+    return reply({ error: "rate_limited" }, 429);
+  }
   return null;
 }
+
+export const guardAdmin = (request: Request) => guardKey(request, "REWARDS_ADMIN_KEY", "admin");
+// Security Watch's read-only routes: their own key, never the admin key (Jimmy, 4 Dec).
+export const guardSecurity = (request: Request) => guardKey(request, "REWARDS_SECURITY_KEY", "security");
 
 const MAX_BYTES = 8192;
 export async function readAdminJson(request: Request): Promise<unknown> {

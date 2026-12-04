@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ env: vi.fn(), limit: vi.fn(), single: vi.fn(), rpc: vi.fn() }));
 vi.mock("@/lib/env.server", () => ({ getServerEnv: mocks.env }));
+// Security Watch events are proved in src/lib/security/writers.test.ts.
+vi.mock("@/lib/security/events", () => ({ recordSecurityEvent: () => undefined }));
 vi.mock("@/lib/security/rate-limit", () => ({ clientAddress: () => "203.0.113.9", takeRateLimit: mocks.limit }));
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({ from: () => ({ select: () => ({ single: mocks.single }) }), rpc: mocks.rpc }),
