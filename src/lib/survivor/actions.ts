@@ -1,0 +1,101 @@
+import "server-only";
+
+import { z } from "zod";
+import { getAuthEnv } from "@/lib/auth/env";
+import { privateAuthResponse } from "@/lib/auth/http";
+import { isSameOriginPost } from "@/lib/domain/auth";
+import { takeRateLimit } from "@/lib/security/rate-limit";
+import { createClient } from "@/lib/supabase/server";
+
+// Member actions for Summer Survivor and Community: plain form POSTs, so they
+// work without JavaScript. Each is one database function that checks the
+// season, dates and caps and awards points in one step (migration
+// 20261204150000). Order: same origin, signed in, valid fields, rate limit,
+// then the function; always back to a fixed page with the outcome.
+const uuid = z.uuid();
+const field = (form: FormData, name: string) => {
+  const value = form.get(name);
+  return typeof value === "string" ? value : undefined;
+};
+
+type Action = { fn: string; back: "/" | "/missions" | "/community"; args: (form: FormData) => Record<string, unknown> | null };
+const actions: Record<string, Record<string, Action>> = {
+  survivor: {
+    join: { fn: "survivor_join", back: "/", args: () => ({}) },
+    "gym-mission": { fn: "survivor_mark_gym_mission", back: "/missions", args: (form) => {
+      const mission = uuid.safeParse(field(form, "mission"));
+      return mission.success ? { p_mission: mission.data } : null;
+    } },
+    holiday: { fn: "survivor_set_holiday", back: "/missions", args: (form) => {
+      const on = field(form, "on");
+      return on === "1" || on === "0" ? { p_on: on === "1" } : null;
+    } },
+    away: { fn: "survivor_log_away", back: "/missions", args: (form) => {
+      const workout = z.enum(["run", "walk", "swim", "ride", "home", "other"]).safeParse(field(form, "workout"));
+      return workout.success ? { p_workout: workout.data } : null;
+    } },
+    share: { fn: "survivor_claim_share", back: "/missions", args: () => ({}) },
+  },
+  community: {
+    post: { fn: "community_post", back: "/community", args: (form) => {
+      const body = z.string().trim().min(1).max(500).safeParse(field(form, "body"));
+      const rawMission = field(form, "mission");
+      const mission = rawMission ? uuid.safeParse(rawMission) : null;
+      if (!body.success || (mission && !mission.success)) return null;
+      return { p_body: body.data, ...(mission?.success ? { p_mission: mission.data } : {}) };
+    } },
+    "high-five": { fn: "community_high_five", back: "/community", args: (form) => {
+      const post = uuid.safeParse(field(form, "post"));
+      return post.success ? { p_post: post.data } : null;
+    } },
+    delete: { fn: "community_delete_post", back: "/community", args: (form) => {
+      const post = uuid.safeParse(field(form, "post"));
+      return post.success ? { p_post: post.data } : null;
+    } },
+  },
+};
+
+const MAX_BYTES = 4096;
+const outcomes = new Set(["joined", "already", "not_running", "not_linked", "not_current", "done", "not_joined", "not_this_week", "not_gym",
+  "posted", "invalid", "on", "off", "deleted", "not_found", "limit", "in_use", "logged", "holiday_off", "claimed", "unavailable", "limited"]);
+
+const back = (path: string, outcome: string) => privateAuthResponse(new Response(null, {
+  status: 303, headers: { Location: `${path}?survivor=${outcomes.has(outcome) ? outcome : "unavailable"}` },
+}));
+
+export async function runMemberAction(request: Request, area: "survivor" | "community", name: string): Promise<Response> {
+  const action = actions[area]?.[name];
+  if (!action || !Object.hasOwn(actions[area]!, name)) return privateAuthResponse(new Response(null, { status: 404 }));
+
+  let siteUrl: string | undefined;
+  try { siteUrl = getAuthEnv().siteUrl; } catch { /* fail closed below */ }
+  if (!siteUrl || !isSameOriginPost(request.headers.get("origin"), siteUrl)) {
+    return privateAuthResponse(Response.json({ error: "Use the app to do this." }, { status: 403 }));
+  }
+
+  try {
+    const client = await createClient();
+    const { data, error } = await client.auth.getUser();
+    if (error || !data.user) return privateAuthResponse(new Response(null, { status: 303, headers: { Location: "/join" } }));
+
+    if (Number(request.headers.get("content-length") ?? 0) > MAX_BYTES) return back(action.back, "invalid");
+    let form: FormData;
+    try { form = await request.formData(); } catch { return back(action.back, "invalid"); }
+    const args = action.args(form);
+    if (!args) return back(action.back, "invalid");
+
+    const limit = await takeRateLimit("member-action", data.user.id, 30, 60);
+    if (limit !== "ok") return back(action.back, limit === "limited" ? "limited" : "unavailable");
+
+    // The function name comes from the fixed table above, never from the request.
+    const rpc = client.rpc.bind(client) as unknown as (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
+    const result = await rpc(action.fn, args);
+    if (result.error || !result.data || typeof result.data !== "object") return back(action.back, "unavailable");
+    const reply = result.data as { result?: unknown; mission?: unknown };
+    // A post that completed (or tried) a mission reports the mission outcome.
+    const outcome = typeof reply.mission === "string" ? reply.mission : reply.result;
+    return back(action.back, typeof outcome === "string" ? outcome : "unavailable");
+  } catch {
+    return back(action.back, "unavailable");
+  }
+}
