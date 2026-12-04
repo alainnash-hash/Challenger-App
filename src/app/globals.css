@@ -79,6 +79,13 @@
   --chart-4: var(--muted-foreground);
   --chart-5: var(--raised);
   --season-sand: #F4EADB;
+  /* One type scale for the app (Nash, 4 Dec): page title > card title > body > meta.
+     The Summer Survivor title is the one hero above it. */
+  --type-hero: 600 2.5rem/0.95 var(--font-space-grotesk), sans-serif;
+  --type-page: 600 1.75rem/1.15 var(--font-space-grotesk), sans-serif;
+  --type-card: 600 1.125rem/1.3 var(--font-space-grotesk), sans-serif;
+  --type-body-size: 0.9375rem;
+  --type-meta-size: 0.75rem;
   --season-coral: var(--coral);
   --season-teal: #3E8E9A;
   --holiday-sand: #F5EFE4;
@@ -109,10 +116,8 @@
     @apply font-sans;
   }
   h1 {
-    font-family: var(--font-space-grotesk), sans-serif;
-    font-size: 1.5rem;
-    font-weight: 600;
-    line-height: 1.25;
+    font: var(--type-page);
+    letter-spacing: -0.01em;
   }
 }
 
@@ -152,6 +157,17 @@
   border-top: 1px solid var(--border);
   background: #15171C;
   padding: 8px 8px calc(18px + env(safe-area-inset-bottom));
+}
+/* Frosted glass where the browser can blur (Nash, 4 Dec). 85% dark keeps the
+   grey labels at 4.5:1 or better even over the brightest card; otherwise the
+   solid bar above stays. */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .bottom-nav {
+    background: rgb(21 23 28 / 0.85);
+    -webkit-backdrop-filter: saturate(160%) blur(18px);
+    backdrop-filter: saturate(160%) blur(18px);
+    border-top-color: rgb(255 255 255 / 0.08);
+  }
 }
 
 .bottom-nav-items {
@@ -269,7 +285,7 @@ a:focus-visible {
 
 .home-dashboard { display: flex; flex-direction: column; gap: 16px; }
 .home-dashboard h1, .home-dashboard h2, .home-mission-copy { overflow-wrap: anywhere; }
-.home-dashboard h2 { font: 600 1.125rem/1.4 var(--font-space-grotesk), sans-serif; }
+.home-dashboard h2 { font: var(--type-card); }
 .home-card { background: var(--card); border: 1px solid var(--border); border-radius: 24px; padding: 20px; }
 .home-muted { color: var(--muted-foreground); font-size: 0.8125rem; line-height: 1.5; }
 .home-intro { display: grid; gap: 12px; padding: 20px; border: 1px solid var(--border); border-radius: 24px; background: var(--raised); }
@@ -311,7 +327,7 @@ a:focus-visible {
 
 .missions-dashboard { display: grid; gap: 14px; }
 .missions-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.missions-heading h1 { font-size: 1.625rem; }
+.missions-heading h1 { font: var(--type-page); }
 .missions-heading p, .missions-muted { color: var(--muted-foreground); font-size: 0.8125rem; line-height: 1.5; }
 .missions-dashboard h2, .missions-dashboard h3, .missions-dashboard p { overflow-wrap: anywhere; }
 .missions-access { display: grid; gap: 6px; color: var(--muted-foreground); font-size: 0.875rem; line-height: 1.6; }
@@ -333,7 +349,7 @@ a:focus-visible {
 .missions-bonus { display: grid; gap: 10px; }
 .missions-bonus > h2 { color: var(--muted-foreground); font-size: 0.8125rem; font-weight: 400; }
 .missions-card { display: grid; gap: 12px; background: var(--card); border: 1px solid var(--border); border-radius: 22px; padding: 18px; }
-.missions-card h2 { font: 600 1.25rem/1.3 var(--font-space-grotesk), sans-serif; }
+.missions-card h2 { font: var(--type-card); }
 .missions-eyebrow { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; color: var(--primary); }
 .missions-list { display: grid; gap: 10px; list-style: none; margin: 0; padding: 0; }
 .missions-bonus-row { display: flex; align-items: center; gap: 12px; background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 12px 14px; }
@@ -414,11 +430,14 @@ a:focus-visible {
 /* Shade on the text side keeps white type readable over the bright water. */
 .season-card > .season-water::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(100deg, rgb(0 42 52 / 0.62) 0%, rgb(0 42 52 / 0.38) 50%, transparent 80%); }
 .season-label { color: #FFE9A8; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; text-shadow: 0 1px 6px rgb(8 40 90 / 0.6); }
-.home-dashboard .season-card h2 { max-width: 190px; font: 600 2rem/1.02 var(--font-space-grotesk), sans-serif; letter-spacing: -0.01em; }
+.home-dashboard .season-card h2 { max-width: 260px; font: var(--type-hero); letter-spacing: -0.02em; text-wrap: balance; }
 .season-copy { max-width: 200px; color: rgb(255 255 255 / 0.86); font-size: 0.8125rem; line-height: 1.4; }
 .season-progress { align-self: end; display: grid; gap: 6px; margin-top: 2px; }
 .season-progress p { display: flex; justify-content: space-between; gap: 12px; font-size: 0.8125rem; text-shadow: 0 1px 6px rgb(8 40 90 / 0.55); }
 .season-progress span { color: rgb(255 255 255 / 0.9); }
+/* The count stays on one line; the reward line wraps under it on narrow phones. */
+.season-progress p { flex-wrap: wrap; row-gap: 2px; }
+.season-progress strong { white-space: nowrap; }
 .season-join { align-self: end; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
 .season-join button { min-height: 48px; padding: 0 22px; border: 0; border-radius: 14px; background: var(--season-sand); color: #0B2A4A; font-weight: 700; font-size: 0.9375rem; }
 .season-join button:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 3px; }
@@ -582,9 +601,10 @@ html[data-intro="seen"] .intro { display: none; }
    shown switched off. */
 .community-feed { display: grid; gap: 14px; }
 .community-feed h1, .community-feed h2, .community-feed p { overflow-wrap: anywhere; }
-.community-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.community-heading h1 { font-size: 1.625rem; }
-.community-league { min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid var(--border); background: var(--card); color: var(--primary); font-size: 0.8125rem; font-weight: 600; }
+.community-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; }
+/* The title never breaks mid-word; the pill drops below it when there isn't room (Nash's phone, 4 Dec). */
+.community-heading h1 { font: var(--type-page); white-space: nowrap; }
+.community-league { min-height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--border); background: var(--card); color: var(--primary); font-size: var(--type-meta-size); font-weight: 600; white-space: nowrap; }
 .community-feed button:disabled { cursor: not-allowed; opacity: 0.6; }
 .community-muted { color: var(--muted-foreground); font-size: 0.75rem; line-height: 1.45; }
 .community-composer { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 18px; background: var(--card); border: 1px solid var(--border); }
@@ -628,7 +648,7 @@ html[data-intro="seen"] .intro { display: none; }
 .missions-season > :not(.missions-season-water) { position: relative; }
 .missions-season-water { position: absolute; inset: 0; z-index: -1; }
 .missions-season-water::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(100deg, rgb(0 42 52 / 0.55), rgb(0 42 52 / 0.15)); }
-.missions-season h2 { font: 600 1.375rem/1.1 var(--font-space-grotesk), sans-serif; letter-spacing: -0.01em; }
+.missions-season h2 { font: 600 1.875rem/1 var(--font-space-grotesk), sans-serif; letter-spacing: -0.02em; }
 .missions-season-count { color: rgb(255 255 255 / 0.88); font-size: 0.8125rem; text-shadow: 0 1px 6px rgb(0 40 48 / 0.5); }
 
 /* Account: the dark app look. Badges not yet earned are shown dim and grey; earned ones will be in colour. */
@@ -671,7 +691,7 @@ html[data-intro="seen"] .intro { display: none; }
 
 /* Coach workouts on Missions. The note is the member's alone. */
 .coach-workouts { display: grid; gap: 14px; }
-.coach-workout-title { display: flex; align-items: center; gap: 8px; font: 600 1.125rem/1.3 var(--font-space-grotesk), sans-serif; }
+.coach-workout-title { display: flex; align-items: center; gap: 8px; font: var(--type-card); }
 .coach-note { display: flex; align-items: flex-start; gap: 10px; }
 .coach-note-avatar { display: grid; place-items: center; flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; background: var(--raised); color: var(--foreground); font-size: 0.8125rem; font-weight: 600; }
 .coach-note-body { display: grid; gap: 4px; min-width: 0; }
@@ -681,7 +701,7 @@ html[data-intro="seen"] .intro { display: none; }
 
 /* Summer Survivor on Missions and Community. */
 .survivor { display: grid; gap: 14px; }
-.survivor h3 { font: 600 1.125rem/1.3 var(--font-space-grotesk), sans-serif; }
+.survivor h3 { font: var(--type-card); }
 .survivor-card-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--primary); }
 .survivor-button { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 20px; border: 0; border-radius: 14px; background: var(--primary); color: var(--background); font-weight: 600; text-decoration: none; }
 .survivor-button[data-tone="quiet"] { background: var(--raised); color: var(--foreground); border: 1px solid var(--border); }

@@ -1,7 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-const navigation = vi.hoisted(() => ({ replace: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => navigation }));
 import { SignInForm } from "./sign-in-form";
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
@@ -33,8 +31,11 @@ describe("sign-in form", () => {
   it("checks the code with the same address and opens the account on success", async () => {
     const fetch = await reachCodeStep();
     fireEvent.change(screen.getByLabelText("Sign-in code"), { target: { value: "123 456" } });
+    // A full page load, so no previous member's cached pages can show (shared phones).
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
-    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/account"));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/account"));
     expect(fetch.mock.calls[1]?.[0]).toBe("/api/auth/verify");
     expect(fetch.mock.calls[1]?.[1].body).toBe('{"email":"member@example.test","code":"123456"}');
   });

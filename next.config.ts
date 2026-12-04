@@ -6,6 +6,10 @@ const nextConfig: NextConfig = {
   // The health route uses the brief's force-dynamic route configuration.
   cacheComponents: false,
   partialPrefetching: false,
+  // Going back to a tab seen in the last 30 seconds shows it at once instead of
+  // asking the server again (speed, Nash 4 Dec). Every form action redirects,
+  // which loads fresh data, so a member never sees their own change late.
+  experimental: { staleTimes: { dynamic: 30 } },
   // Fixed headers for every response. Pages also get a per-request policy with a
   // script nonce from src/proxy.ts, which replaces the Content-Security-Policy here.
   async headers() {

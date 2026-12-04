@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,7 +11,6 @@ import { signInCodeSchema, signInEmailSchema } from "@/lib/domain/auth";
 // code is typed into this page, so sign-in finishes in the app the member is
 // using, not in whichever browser their email app opens.
 export function SignInForm({ enabled }: { enabled: boolean }) {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [sentTo, setSentTo] = useState("");
@@ -66,7 +64,9 @@ export function SignInForm({ enabled }: { enabled: boolean }) {
     try {
       const response = await post("/api/auth/verify", input.data);
       // The session cookies are already set, so the account page renders signed in.
-      if (response.ok) { router.replace("/account"); return; }
+      // A full page load, so nothing a previous member left in the app's page
+      // cache can show after signing in on a shared phone (Jimmy, 4 Dec).
+      if (response.ok) { window.location.assign("/account"); return; }
       const reason = response.status === 400 ? "That code didn’t work. Check it, or request a new one."
         : response.status === 429 ? "Too many tries. Request a new code in 15 minutes."
         : "Sign-in is unavailable. Please try again later.";

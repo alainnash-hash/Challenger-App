@@ -14,13 +14,19 @@ type FeedRow = { id: string; name: string; initial: string; posted_at: string; b
 export async function getCommunity(): Promise<CommunityLoad> {
   try {
     const client = await createClient();
-    const { data: auth, error: authError } = await client.auth.getUser();
-    if (authError || !auth.user) return { kind: "signed_out" };
-    const { data: member, error: memberError } = await client.from("members").select("status").eq("auth_user_id", auth.user.id).maybeSingle();
-    if (memberError) return { kind: "unavailable" };
+    // Checked locally (getClaims), then both reads at once (speed, Nash 4 Dec).
+    // The feed returns nothing to anyone who isn't a linked member anyway.
+    const { data: auth, error: authError } = await client.auth.getClaims();
+    const userId = auth?.claims?.sub;
+    if (authError || !userId) return { kind: "signed_out" };
+    const [memberRow, feed] = await Promise.all([
+      client.from("members").select("status").eq("auth_user_id", userId).maybeSingle(),
+      client.rpc("community_feed", { p_limit: 50 }),
+    ]);
+    if (memberRow.error) return { kind: "unavailable" };
+    const member = memberRow.data;
     if (!member || member.status !== "active") return { kind: "unlinked" };
-
-    const { data, error } = await client.rpc("community_feed", { p_limit: 50 });
+    const { data, error } = feed;
     if (error) return { kind: "unavailable" };
     return { kind: "linked", data: feedToCommunity((data ?? []) as FeedRow[]) };
   } catch {

@@ -19,9 +19,10 @@ export async function getMembershipStatus(): Promise<MembershipStatus> {
   } catch { canLink = false; }
   try {
     const client = await createClient();
-    const { data: auth } = await client.auth.getUser();
-    if (!auth.user) return { linked: false, linkIssue: null, canLink };
-    const { data } = await client.from("members").select("status, clubfit_member_id, link_issue").eq("auth_user_id", auth.user.id).maybeSingle();
+    const { data: auth } = await client.auth.getClaims();
+    const userId = auth?.claims?.sub;
+    if (!userId) return { linked: false, linkIssue: null, canLink };
+    const { data } = await client.from("members").select("status, clubfit_member_id, link_issue").eq("auth_user_id", userId).maybeSingle();
     if (data?.status === "active" && data.clubfit_member_id) return { linked: true, memberNumber: data.clubfit_member_id };
     return { linked: false, linkIssue: (data?.link_issue as LinkIssue | null) ?? null, canLink };
   } catch {
