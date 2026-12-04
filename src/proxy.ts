@@ -3,7 +3,7 @@ import { buildCsp } from "@/lib/security/csp";
 import { updateSession } from "@/lib/supabase/proxy";
 
 // Pages that read the signed-in member get their session refreshed first.
-const sessionPath = /^\/(?:|missions|join|account|auth(?:\/.*)?)$/;
+const sessionPath = /^\/(?:|missions|join|account|recipes(?:\/.*)?|auth(?:\/.*)?)$/;
 
 export async function proxy(request: NextRequest) {
   // A fresh nonce per request; Next.js reads it from the forwarded policy and

@@ -991,3 +991,71 @@ html[data-holiday] .season-card :focus-visible, html[data-holiday] .holiday-pass
 .holiday-timer-finish:disabled { background: rgb(255 255 255 / 0.25); color: rgb(255 255 255 / 0.7); }
 .holiday-timer-cancel { min-height: 48px; padding: 0 16px; border: 0; border-radius: 14px; background: transparent; color: #FFFFFF; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .holiday-timer-finish:focus-visible, .holiday-timer-cancel:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; }
+
+/* ===== FUEL THE ASSET recipes (home card, /recipes/[slug]) ===== */
+/* The Home card: the Survivor teal, like the season card above it. */
+.fuel-card { position: relative; display: grid; gap: 6px; padding: 18px 56px 18px 20px; border-radius: 26px; background: linear-gradient(100deg, #0A5A66 0%, var(--pool-base) 60%, var(--season-teal) 100%); color: #FFFFFF; text-decoration: none; transition: scale 160ms var(--ease-out); }
+.fuel-card:active { scale: 0.98; }
+.fuel-card:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 3px; }
+.fuel-eyebrow { color: #FFE9A8; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.fuel-title { font: var(--type-card); overflow-wrap: anywhere; text-wrap: balance; }
+.fuel-meta { color: rgb(255 255 255 / 0.86); font-size: 0.8125rem; }
+.fuel-go { position: absolute; right: 18px; top: 50%; translate: 0 -50%; }
+
+/* The recipe page, in the app's cards and fonts. */
+.recipe-page { display: grid; gap: 16px; }
+.recipe-back { display: inline-flex; align-items: center; gap: 2px; justify-self: start; min-height: 44px; margin-left: -6px; padding-right: 10px; color: var(--primary); font-size: 0.875rem; font-weight: 600; }
+.recipe-header { display: grid; gap: 10px; padding: 8px 0 4px; }
+.recipe-header h1 { font: var(--type-page); overflow-wrap: anywhere; text-wrap: balance; }
+.recipe-eyebrow { color: var(--primary); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+.recipe-summary, .recipe-muted { color: var(--muted-foreground); font-size: var(--type-body-size); line-height: 1.55; }
+.recipe-chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0; }
+.recipe-chips li { padding: 6px 12px; border-radius: 999px; background: var(--raised); border: 1px solid var(--border); font-size: 0.8125rem; font-weight: 600; }
+.recipe-macros { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.recipe-tile { margin: 0; padding: 14px 8px; border-radius: 18px; background: var(--card); border: 1px solid var(--border); text-align: center; }
+.recipe-macros .recipe-tile { display: grid; gap: 2px; }
+.recipe-macros dt { color: var(--muted-foreground); font-size: 0.6875rem; }
+.recipe-macros dd { margin: 0; font: 600 1.0625rem/1.2 var(--font-space-grotesk), sans-serif; overflow-wrap: anywhere; }
+.recipe-macros-soon { padding: 16px; color: var(--muted-foreground); font-size: 0.875rem; }
+.recipe-block, .recipe-tips, .recipe-share { display: grid; gap: 12px; padding: 18px; border-radius: 22px; background: var(--card); border: 1px solid var(--border); }
+.recipe-page h2 { font: var(--type-card); display: flex; align-items: center; gap: 8px; overflow-wrap: anywhere; }
+.recipe-ingredients, .recipe-steps, .recipe-tips ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
+.recipe-ingredients label { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; padding: 8px 4px; cursor: pointer; line-height: 1.45; }
+.recipe-ingredients input { appearance: none; flex-shrink: 0; width: 24px; height: 24px; margin-top: 1px; border-radius: 8px; border: 2px solid var(--muted-foreground); background: transparent; display: grid; place-items: center; }
+.recipe-ingredients input::after { content: ""; width: 12px; height: 7px; border: solid var(--background); border-width: 0 0 2.5px 2.5px; rotate: -45deg; translate: 0 -1px; opacity: 0; }
+.recipe-ingredients input:checked { background: var(--primary); border-color: var(--primary); }
+.recipe-ingredients input:checked::after { opacity: 1; }
+.recipe-ingredients input:focus-visible { outline: 2px solid var(--foreground); outline-offset: 3px; }
+.recipe-ingredients label[data-ticked] .recipe-ingredient-text { color: var(--muted-foreground); text-decoration: line-through; }
+.recipe-ingredient-item { font-weight: 600; }
+.recipe-ingredient-amount, .recipe-ingredient-note { color: var(--muted-foreground); }
+.recipe-ingredient-note::before { content: "· "; }
+.recipe-pill { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--raised); border: 1px solid var(--border); font-size: 0.6875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; vertical-align: 1px; }
+.recipe-steps { gap: 14px; }
+.recipe-steps li { display: flex; gap: 12px; align-items: flex-start; }
+.recipe-steps p { line-height: 1.55; overflow-wrap: anywhere; }
+.recipe-step-number { display: grid; place-items: center; flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--primary); color: var(--background); font: 700 0.875rem/1 var(--font-space-grotesk), sans-serif; }
+.recipe-tips { background: var(--raised); }
+.recipe-tips svg { color: var(--primary); }
+.recipe-tips ul { gap: 8px; }
+.recipe-tips li { line-height: 1.5; }
+.recipe-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border: 0; border-radius: 14px; background: var(--primary); color: var(--background); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+.recipe-button[data-tone="quiet"] { background: var(--raised); color: var(--foreground); border: 1px solid var(--border); }
+.recipe-button:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 3px; }
+.recipe-button:disabled { opacity: 0.6; cursor: default; }
+.recipe-share-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.recipe-points { flex-shrink: 0; padding: 5px 10px; border-radius: 10px; background: #2A3016; color: var(--primary); font-size: 0.75rem; font-weight: 600; }
+html[data-holiday] .recipe-points { background: rgb(11 107 122 / 0.1); }
+.recipe-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.recipe-actions .recipe-button { padding: 0 12px; font-size: 0.875rem; white-space: nowrap; }
+.recipe-watch { width: 100%; }
+.recipe-done { width: 100%; }
+.recipe-status { display: flex; align-items: center; gap: 8px; min-height: 1.4em; font-size: 0.875rem; line-height: 1.4; color: var(--muted-foreground); }
+.recipe-status:empty { margin-top: -12px; } /* stays in the page for screen readers; takes no room */
+.recipe-status[data-tone="good"] { color: var(--primary); font-weight: 600; }
+.recipe-link { justify-self: start; color: var(--primary); font-weight: 600; }
+html[data-holiday] .fuel-card :focus-visible { outline-color: #FFFFFF; }
+html[data-holiday] .recipe-button:focus-visible { outline-color: var(--foreground); }
+@media (max-width: 380px) { .recipe-macros, .recipe-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 340px) { .recipe-actions { grid-template-columns: 1fr; } }
+/* ===== end FUEL THE ASSET recipes ===== */
