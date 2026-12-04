@@ -665,6 +665,26 @@ html[data-intro="seen"] .intro { display: none; }
 .auth-button:focus-visible, .account-next:focus-visible, [role="tab"]:focus-visible, .page-error-retry:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 3px; }
 .page-error-retry { justify-self: start; min-height: 44px; padding: 0 18px; border: 0; border-radius: 14px; background: var(--primary); color: var(--background); font-weight: 600; }
 
+/* Skeleton loader: the page's shape in grey while its data loads. One slow
+   sweep of light crosses every shape together; reduced motion leaves them still. */
+.page-skeleton-shapes { display: flex; flex-direction: column; gap: 16px; }
+.skeleton-card { display: flex; flex-direction: column; justify-content: center; gap: 14px; background: var(--card); border: 1px solid var(--border); border-radius: 24px; padding: 20px; }
+.skeleton-split { display: flex; align-items: center; gap: 16px; }
+.skeleton-split > .skeleton-lines { flex: 1; }
+.skeleton-lines { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.skeleton-end { align-items: flex-end; align-self: flex-start; }
+.skeleton-row { display: flex; align-items: center; gap: 14px; min-height: 56px; }
+.skeleton-row > .skeleton-lines { flex: 1; }
+.skeleton-bar, .skeleton-dot, .skeleton-ring {
+  display: block; flex-shrink: 0; border-radius: 8px;
+  background: linear-gradient(100deg, var(--raised) 40%, #2C3039 50%, var(--raised) 60%) var(--raised);
+  background-size: 300% 100%; background-attachment: fixed;
+  animation: skeleton-sweep 1.6s linear infinite;
+}
+.skeleton-dot { width: 40px; height: 40px; border-radius: 12px; }
+.skeleton-ring { width: 84px; height: 84px; border-radius: 50%; }
+@keyframes skeleton-sweep { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation: none !important;
