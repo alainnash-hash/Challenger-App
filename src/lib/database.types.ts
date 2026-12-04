@@ -132,6 +132,8 @@ export type Database = {
         Row: {
           body: string
           created_at: string
+          hidden_at: string | null
+          hidden_by: string | null
           id: string
           member_id: string
           mission_id: string | null
@@ -140,6 +142,8 @@ export type Database = {
         Insert: {
           body: string
           created_at?: string
+          hidden_at?: string | null
+          hidden_by?: string | null
           id?: string
           member_id: string
           mission_id?: string | null
@@ -147,6 +151,8 @@ export type Database = {
         Update: {
           body?: string
           created_at?: string
+          hidden_at?: string | null
+          hidden_by?: string | null
           id?: string
           member_id?: string
           mission_id?: string | null
@@ -610,6 +616,7 @@ export type Database = {
           posted_at: string
         }[]
       }
+      community_hide_post: { Args: { p_post: string; p_staff: string }; Returns: Json }
       community_high_five: { Args: { p_post: string }; Returns: Json }
       community_post: { Args: { p_body: string; p_mission?: string }; Returns: Json }
       survivor_claim_share: { Args: Record<PropertyKey, never>; Returns: Json }

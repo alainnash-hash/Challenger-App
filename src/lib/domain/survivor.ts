@@ -1,4 +1,4 @@
-import { addDays, weekStart } from "./attendance";
+import { addDays } from "./attendance";
 
 // Summer Survivor progress from a member's own rows (rules v1, Nash 4 Dec:
 // ahp-sync outputs/rewards-connect/SUMMER-SURVIVOR-RULES-2026-12-04.md).
@@ -59,8 +59,11 @@ export function survivorProgress(rows: SurvivorRows, today: string): Survivor {
     done: rows.completions.some((done) => done.mission_id === thisWeekMission.id),
   } : null;
 
-  const thisWeek = weekStart(today);
-  const endOfWeek = addDays(thisWeek, 6);
+  // The season week, worked out from the season like the database does
+  // (season_week_start): the final day belongs to the last week, which then
+  // runs eight days.
+  const thisWeek = addDays(season.starts_on, 7 * (week - 1));
+  const endOfWeek = week === weeks ? season.ends_on : addDays(thisWeek, 6);
   const awayThisWeek = rows.away.filter((away) => away.local_date >= thisWeek && away.local_date <= endOfWeek).length;
 
   return {

@@ -7,7 +7,14 @@
 -- member with current_member_id(), checks the season, the dates (in the gym's
 -- time zone) and the caps, and writes the row and its points in one step.
 -- Points go in the append-only ledger with a unique source, so nothing can be
--- awarded twice.
+-- awarded twice. Reviewed by Jimmy (C1, H1-H2, M1, L1-L8 of his 4 Dec review).
+
+-- The gym is in Melbourne (same offsets as Sydney, but the right name; L3).
+update public.settings set timezone = 'Australia/Melbourne' where timezone = 'Australia/Sydney';
+
+-- New functions are not executable by anyone until granted (L8).
+alter default privileges in schema public revoke execute on functions from anon, authenticated;
+alter default privileges revoke execute on functions from public;
 
 -- Seasons. Every number lives here, not in code.
 create table public.seasons (
@@ -16,14 +23,15 @@ create table public.seasons (
   name text not null,
   label text not null,
   starts_on date not null,
-  ends_on date not null check (ends_on >= starts_on),
+  ends_on date not null check (ends_on >= starts_on + 7),
   target_sessions int not null check (target_sessions > 0),
   -- Null until Nash decides it: the app says "Survivor reward: coming soon".
   reward_text text,
   away_per_week int not null check (away_per_week >= 0),
   holiday_weeks_max int not null check (holiday_weeks_max >= 0),
-  mission_points int not null check (mission_points >= 0),
-  share_points int not null check (share_points >= 0)
+  -- The ledger has no zero rows (L2).
+  mission_points int not null check (mission_points > 0),
+  share_points int not null check (share_points > 0)
 );
 
 create table public.season_missions (
@@ -36,6 +44,7 @@ create table public.season_missions (
   -- Shown instead to members whose plan has no Recovery Room (week 4).
   alt_title text,
   alt_body text,
+  -- The Monday the mission's season week starts.
   unlocks_on date not null,
   unique (season_id, week)
 );
@@ -66,10 +75,15 @@ create table public.community_posts (
   id uuid primary key default gen_random_uuid(),
   member_id uuid not null references public.members on delete cascade,
   mission_id uuid references public.season_missions on delete set null,
-  body text not null check (char_length(btrim(body)) between 1 and 500),
-  created_at timestamptz not null default now()
+  body text not null check (char_length(body) between 1 and 500),
+  created_at timestamptz not null default now(),
+  -- Staff can hide a post (H2); hidden posts never reach the feed.
+  hidden_at timestamptz,
+  hidden_by text
 );
-create index community_posts_created_at on public.community_posts (created_at desc);
+create index community_posts_visible on public.community_posts (created_at desc) where hidden_at is null;
+create index community_posts_member on public.community_posts (member_id, created_at desc);
+create index community_posts_mission on public.community_posts (mission_id);
 
 create table public.mission_completions (
   member_id uuid not null references public.members on delete cascade,
@@ -79,6 +93,7 @@ create table public.mission_completions (
   created_at timestamptz not null default now(),
   primary key (member_id, mission_id)
 );
+create index mission_completions_mission on public.mission_completions (mission_id);
 
 create table public.share_claims (
   member_id uuid not null references public.members on delete cascade,
@@ -93,6 +108,7 @@ create table public.high_fives (
   created_at timestamptz not null default now(),
   primary key (post_id, member_id)
 );
+create index high_fives_member on public.high_fives (member_id);
 
 -- Access: RLS on everywhere; members read their own rows (seasons and missions
 -- are the same for everyone); nobody writes these tables directly.
@@ -150,15 +166,23 @@ create or replace function public.running_season(p_today date) returns public.se
 language sql stable security definer set search_path = ''
 as $$ select * from public.seasons where ends_on >= p_today order by starts_on limit 1 $$;
 
--- A lapsed membership (membership.changed sent current = false) gets no Survivor
--- actions; snapshots from before that flag existed count as current.
+-- The Monday that starts the season week holding p_today. Worked out from the
+-- season, never date_trunc (which follows the session time zone a client can
+-- set); the season's final day belongs to its last week (M1).
+create or replace function public.season_week_start(p_season public.seasons, p_today date) returns date
+language sql immutable security definer set search_path = ''
+as $$ select p_season.starts_on + 7 * least((p_today - p_season.starts_on) / 7, (p_season.ends_on - p_season.starts_on) / 7 - 1) $$;
+
+-- A lapsed membership (membership.changed sent current = false) gets no
+-- Survivor actions; snapshots from before that flag existed count as current (L7).
 create or replace function public.member_current(p_member uuid) returns boolean
 language sql stable security definer set search_path = ''
-as $ select coalesce((select (m.entitlements->>'current')::boolean from public.members m where m.id = p_member), true) $;
+as $$ select not coalesce((select m.entitlements @> '{"current": false}'::jsonb from public.members m where m.id = p_member), false) $$;
 
 revoke all on function public.gym_today() from public, anon, authenticated;
-revoke all on function public.member_current(uuid) from public, anon, authenticated;
 revoke all on function public.running_season(date) from public, anon, authenticated;
+revoke all on function public.season_week_start(public.seasons, date) from public, anon, authenticated;
+revoke all on function public.member_current(uuid) from public, anon, authenticated;
 
 -- Join the season (allowed before it starts, not after it ends).
 create or replace function public.survivor_join()
@@ -197,7 +221,7 @@ begin
     return jsonb_build_object('result', 'not_joined');
   end if;
   select * into v_mission from public.season_missions where id = p_mission and season_id = v_season.id;
-  if v_mission.id is null or v_mission.unlocks_on > v_today or v_mission.unlocks_on + 6 < least(v_today, v_season.ends_on - 1) then
+  if v_mission.id is null or v_mission.unlocks_on <> public.season_week_start(v_season, v_today) then
     return jsonb_build_object('result', 'not_this_week');
   end if;
   if v_mission.place <> 'gym' then return jsonb_build_object('result', 'not_gym'); end if;
@@ -211,13 +235,15 @@ begin
 end $$;
 
 -- A Community post; with a mission, it also completes this week's app mission.
+-- Rate limited here too, since members can call it directly (H1).
 create or replace function public.community_post(p_body text, p_mission uuid default null)
 returns jsonb language plpgsql security definer set search_path = ''
 as $$
 declare
   v_member uuid := public.current_member_id();
   v_today date := public.gym_today();
-  v_body text := btrim(coalesce(p_body, ''));
+  -- Trims every kind of space, so a post of only spaces or line breaks is refused (L4).
+  v_body text := regexp_replace(coalesce(p_body, ''), '^[[:space:]]+|[[:space:]]+$', '', 'g');
   v_post uuid;
   v_season public.seasons;
   v_mission public.season_missions;
@@ -226,13 +252,16 @@ declare
 begin
   if v_member is null then return jsonb_build_object('result', 'not_linked'); end if;
   if char_length(v_body) not between 1 and 500 then return jsonb_build_object('result', 'invalid'); end if;
+  if not public.take_rate_limit('community-post:' || v_member::text, 5, 60)
+     or not public.take_rate_limit('community-post-day:' || v_member::text, 30, 86400) then
+    return jsonb_build_object('result', 'limited');
+  end if;
 
   if p_mission is not null then
     v_season := public.running_season(v_today);
     select * into v_mission from public.season_missions where id = p_mission and season_id = v_season.id;
     if v_season.id is null or v_today < v_season.starts_on or v_mission.id is null
-       or v_mission.unlocks_on > v_today or v_mission.unlocks_on + 6 < least(v_today, v_season.ends_on - 1)
-       or v_mission.place <> 'app' then
+       or v_mission.unlocks_on <> public.season_week_start(v_season, v_today) or v_mission.place <> 'app' then
       v_mission_result := 'not_this_week';
     elsif not exists (select 1 from public.season_members where season_id = v_season.id and member_id = v_member) then
       v_mission_result := 'not_joined';
@@ -270,7 +299,12 @@ declare
   v_rows int;
 begin
   if v_member is null then return jsonb_build_object('result', 'not_linked'); end if;
-  if not exists (select 1 from public.community_posts where id = p_post) then return jsonb_build_object('result', 'not_found'); end if;
+  if not public.take_rate_limit('community-high-five:' || v_member::text, 60, 60) then
+    return jsonb_build_object('result', 'limited');
+  end if;
+  if not exists (select 1 from public.community_posts where id = p_post and hidden_at is null) then
+    return jsonb_build_object('result', 'not_found');
+  end if;
   delete from public.high_fives where post_id = p_post and member_id = v_member;
   get diagnostics v_rows = row_count;
   if v_rows = 1 then return jsonb_build_object('result', 'off'); end if;
@@ -292,6 +326,24 @@ begin
   return jsonb_build_object('result', case when v_rows = 1 then 'deleted' else 'not_found' end);
 end $$;
 
+-- Staff hide a post from the dashboard, through an admin endpoint (H2).
+create or replace function public.community_hide_post(p_post uuid, p_staff text)
+returns jsonb language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_rows int;
+begin
+  if p_post is null or p_staff is null or char_length(btrim(p_staff)) not between 1 and 80 then
+    raise exception 'invalid hide arguments';
+  end if;
+  update public.community_posts set hidden_at = now(), hidden_by = btrim(p_staff) where id = p_post and hidden_at is null;
+  get diagnostics v_rows = row_count;
+  if v_rows = 0 then return jsonb_build_object('result', 'not_found'); end if;
+  insert into public.admin_audit (staff_name, action, target_type, target_id, details)
+    values (btrim(p_staff), 'community.hide_post', 'community_post', p_post::text, '{}'::jsonb);
+  return jsonb_build_object('result', 'hidden');
+end $$;
+
 -- Holiday mode for this week. At most holiday_weeks_max weeks a season; it
 -- can be switched off only while no away workout is logged this week.
 create or replace function public.survivor_set_holiday(p_on boolean)
@@ -300,24 +352,26 @@ as $$
 declare
   v_member uuid := public.current_member_id();
   v_today date := public.gym_today();
-  v_week date := date_trunc('week', v_today)::date;
   v_season public.seasons;
+  v_week date;
   v_used int;
 begin
   if v_member is null then return jsonb_build_object('result', 'not_linked'); end if;
   if not public.member_current(v_member) then return jsonb_build_object('result', 'not_current'); end if;
+  if p_on is null then return jsonb_build_object('result', 'invalid'); end if;
   v_season := public.running_season(v_today);
   if v_season.id is null or v_today < v_season.starts_on then return jsonb_build_object('result', 'not_running'); end if;
-  if not exists (select 1 from public.season_members where season_id = v_season.id and member_id = v_member) then
-    return jsonb_build_object('result', 'not_joined');
-  end if;
+  -- One change at a time per member, so the caps hold (L1).
+  perform 1 from public.season_members where season_id = v_season.id and member_id = v_member for update;
+  if not found then return jsonb_build_object('result', 'not_joined'); end if;
+  v_week := public.season_week_start(v_season, v_today);
   if p_on then
     if exists (select 1 from public.holiday_weeks where season_id = v_season.id and member_id = v_member and week_start = v_week) then
       return jsonb_build_object('result', 'on');
     end if;
     select count(*) into v_used from public.holiday_weeks where season_id = v_season.id and member_id = v_member;
     if v_used >= v_season.holiday_weeks_max then return jsonb_build_object('result', 'limit'); end if;
-    insert into public.holiday_weeks (season_id, member_id, week_start) values (v_season.id, v_member, v_week);
+    insert into public.holiday_weeks (season_id, member_id, week_start) values (v_season.id, v_member, v_week) on conflict do nothing;
     return jsonb_build_object('result', 'on');
   end if;
   if exists (select 1 from public.away_workouts where member_id = v_member and local_date between v_week and v_week + 6) then
@@ -334,8 +388,8 @@ as $$
 declare
   v_member uuid := public.current_member_id();
   v_today date := public.gym_today();
-  v_week date := date_trunc('week', v_today)::date;
   v_season public.seasons;
+  v_week date;
   v_count int;
   v_rows int;
 begin
@@ -346,13 +400,15 @@ begin
   end if;
   v_season := public.running_season(v_today);
   if v_season.id is null or v_today < v_season.starts_on then return jsonb_build_object('result', 'not_running'); end if;
-  if not exists (select 1 from public.season_members where season_id = v_season.id and member_id = v_member) then
-    return jsonb_build_object('result', 'not_joined');
-  end if;
+  perform 1 from public.season_members where season_id = v_season.id and member_id = v_member for update;
+  if not found then return jsonb_build_object('result', 'not_joined'); end if;
+  v_week := public.season_week_start(v_season, v_today);
   if not exists (select 1 from public.holiday_weeks where season_id = v_season.id and member_id = v_member and week_start = v_week) then
     return jsonb_build_object('result', 'holiday_off');
   end if;
-  select count(*) into v_count from public.away_workouts where member_id = v_member and local_date between v_week and v_week + 6;
+  -- The final day belongs to week 7, so its week runs eight days.
+  select count(*) into v_count from public.away_workouts
+    where member_id = v_member and local_date >= v_week and local_date <= least(v_season.ends_on, v_week + 6 + case when v_week + 7 = v_season.ends_on then 1 else 0 end);
   if v_count >= v_season.away_per_week then return jsonb_build_object('result', 'limit'); end if;
   insert into public.away_workouts (member_id, local_date, workout) values (v_member, v_today, p_workout) on conflict do nothing;
   get diagnostics v_rows = row_count;
@@ -366,8 +422,8 @@ as $$
 declare
   v_member uuid := public.current_member_id();
   v_today date := public.gym_today();
-  v_week date := date_trunc('week', v_today)::date;
   v_season public.seasons;
+  v_week date;
   v_rows int;
 begin
   if v_member is null then return jsonb_build_object('result', 'not_linked'); end if;
@@ -377,6 +433,7 @@ begin
   if not exists (select 1 from public.season_members where season_id = v_season.id and member_id = v_member) then
     return jsonb_build_object('result', 'not_joined');
   end if;
+  v_week := public.season_week_start(v_season, v_today);
   insert into public.share_claims (member_id, week_start) values (v_member, v_week) on conflict do nothing;
   get diagnostics v_rows = row_count;
   if v_rows = 0 then return jsonb_build_object('result', 'already'); end if;
@@ -408,22 +465,33 @@ begin
     from public.community_posts p
     join public.members m on m.id = p.member_id
     left join public.season_missions sm on sm.id = p.mission_id
+    where p.hidden_at is null
     order by p.created_at desc
     limit least(greatest(coalesce(p_limit, 50), 1), 100);
 end $$;
 
-do $$
-declare f text;
-begin
-  foreach f in array array[
-    'public.survivor_join()', 'public.survivor_mark_gym_mission(uuid)', 'public.community_post(text, uuid)',
-    'public.community_high_five(uuid)', 'public.community_delete_post(uuid)', 'public.survivor_set_holiday(boolean)',
-    'public.survivor_log_away(text)', 'public.survivor_claim_share()', 'public.community_feed(int)'
-  ] loop
-    execute format('revoke all on function %s from public, anon', f);
-    execute format('grant execute on function %s to authenticated', f);
-  end loop;
-end $$;
+-- Members call these with their own session.
+revoke all on function public.survivor_join() from public, anon;
+grant execute on function public.survivor_join() to authenticated;
+revoke all on function public.survivor_mark_gym_mission(uuid) from public, anon;
+grant execute on function public.survivor_mark_gym_mission(uuid) to authenticated;
+revoke all on function public.community_post(text, uuid) from public, anon;
+grant execute on function public.community_post(text, uuid) to authenticated;
+revoke all on function public.community_high_five(uuid) from public, anon;
+grant execute on function public.community_high_five(uuid) to authenticated;
+revoke all on function public.community_delete_post(uuid) from public, anon;
+grant execute on function public.community_delete_post(uuid) to authenticated;
+revoke all on function public.survivor_set_holiday(boolean) from public, anon;
+grant execute on function public.survivor_set_holiday(boolean) to authenticated;
+revoke all on function public.survivor_log_away(text) from public, anon;
+grant execute on function public.survivor_log_away(text) to authenticated;
+revoke all on function public.survivor_claim_share() from public, anon;
+grant execute on function public.survivor_claim_share() to authenticated;
+revoke all on function public.community_feed(int) from public, anon;
+grant execute on function public.community_feed(int) to authenticated;
+-- Staff only, through the server.
+revoke all on function public.community_hide_post(uuid, text) from public, anon, authenticated;
+grant execute on function public.community_hide_post(uuid, text) to service_role;
 
 -- The season and its missions (rules v1; Nash may tweak mission text later).
 insert into public.seasons (slug, name, label, starts_on, ends_on, target_sessions, reward_text,

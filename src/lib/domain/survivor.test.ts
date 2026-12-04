@@ -53,6 +53,10 @@ describe("Summer Survivor progress", () => {
     });
     expect(survivorProgress(rows, "2026-12-22")).toMatchObject({ holiday: { on: false, awayThisWeek: 0, loggedToday: false }, share: { claimed: false } });
   });
+  it("the final day shares week 7 for holiday, away and share", () => {
+    const rows = { ...base, holidayWeeks: ["2027-01-18"], away: [{ local_date: "2027-01-24" }, { local_date: "2027-01-25" }], shareWeeks: ["2027-01-18"] };
+    expect(survivorProgress(rows, "2027-01-25")).toMatchObject({ holiday: { on: true, awayThisWeek: 2, loggedToday: true }, share: { claimed: true } });
+  });
   it("after the end: week stays 7 and nothing is running", () => {
     expect(survivorProgress(base, "2027-02-02")).toMatchObject({ week: 7, running: false, mission: null });
   });
