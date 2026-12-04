@@ -73,7 +73,7 @@ describe("member actions", () => {
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
   it.each([
-    ["survivor", "holiday", { on: "yes" }], ["survivor", "away", { workout: "skydive" }], ["community", "high-five", { post: "not-a-uuid" }],
+    ["survivor", "holiday", { on: "yes" }], ["survivor", "workout-start", { workout: "skydive" }], ["community", "high-five", { post: "not-a-uuid" }],
   ] as const)("refuses bad fields for %s/%s", async (area, name, fields) => {
     expect((await runMemberAction(post(fields), area, name)).headers.get("location")).toMatch(/survivor=invalid$/);
     expect(mocks.rpc).not.toHaveBeenCalled();
@@ -107,6 +107,10 @@ describe("member actions", () => {
     expect((await runMemberAction(post({ post: mission }), "community", "high-five")).headers.get("location")).toBe("/community?survivor=high_fived");
     mocks.rpc.mockResolvedValueOnce({ data: { result: "on_holiday" }, error: null });
     expect((await runMemberAction(post({ mission }), "survivor", "gym-mission")).headers.get("location")).toBe("/missions?survivor=on_holiday");
+  });
+  it("away workouts only through the timer: the old direct action is gone", async () => {
+    expect((await runMemberAction(post({ workout: "run" }), "survivor", "away")).status).toBe(404);
+    expect(mocks.rpc).not.toHaveBeenCalled();
   });
   it("only knows the listed actions", async () => {
     expect((await runMemberAction(post({}), "survivor", "toString")).status).toBe(404);
