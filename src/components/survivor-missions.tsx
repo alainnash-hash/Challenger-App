@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { Check, Palmtree, Share2 } from "lucide-react";
+import { Check, Share2 } from "lucide-react";
 import type { HomeDashboardData } from "@/lib/domain/home";
+import { HolidayPass } from "./holiday-pass";
 import { SurvivorShare } from "./survivor-share";
 import { TiltCard } from "./tilt-card";
 import { UnderwaterLogo } from "./underwater-logo";
@@ -8,7 +9,6 @@ import { UnderwaterLogo } from "./underwater-logo";
 type Season = NonNullable<HomeDashboardData["season"]>;
 const numbers = new Intl.NumberFormat("en-AU");
 const startDate = new Intl.DateTimeFormat("en-AU", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
-const workouts = [["run", "Run"], ["walk", "Walk"], ["swim", "Swim"], ["ride", "Ride"], ["home", "Home workout"], ["other", "Something else"]] as const;
 
 // Summer Survivor on Missions (rules v1, Nash 4 Dec): the season strip, this
 // week's mission, Share to your story and holiday mode. Every button is a plain
@@ -43,7 +43,7 @@ export function SurvivorMissions({ season }: { season: Season }) {
               name={season.name} points={season.share.points} claimed={season.share.claimed} />
           </TiltCard>
         )}
-        {season.running && season.holiday && <HolidayCard holiday={season.holiday} />}
+        {season.running && season.holiday && <HolidayPass holiday={season.holiday} />}
       </>}
     </section>
   );
@@ -62,38 +62,6 @@ function MissionCard({ mission, week, running, starts }: { mission: NonNullable<
           ? <Link className="survivor-button" href={`/community?mission=${mission.id}`}>Post in Community</Link>
           : <form method="post" action="/api/survivor/gym-mission"><input type="hidden" name="mission" value={mission.id} />
             <button type="submit" className="survivor-button">Mark as done</button></form>}
-    </TiltCard>
-  );
-}
-
-function HolidayCard({ holiday }: { holiday: NonNullable<Season["holiday"]> }) {
-  const left = Math.max(holiday.weeksMax - holiday.weeksUsed, 0);
-  return (
-    <TiltCard max={4} className="missions-card" aria-labelledby="survivor-holiday-heading">
-      <div className="survivor-card-top"><Palmtree size={20} aria-hidden="true" />
-        <span className="missions-muted">{holiday.on ? "On this week" : `${left} of ${holiday.weeksMax} weeks left`}</span></div>
-      <h3 id="survivor-holiday-heading">Holiday mode</h3>
-      <p className="missions-muted">Away this week? Turn on holiday mode and log up to {holiday.awayMax} away workouts. Each one counts as a session.</p>
-      {holiday.on ? <>
-        <p className="survivor-count">{holiday.awayThisWeek} of {holiday.awayMax} away workouts this week</p>
-        {holiday.loggedToday ? <p className="survivor-done"><Check size={18} aria-hidden="true" />Logged today</p>
-          : holiday.awayThisWeek < holiday.awayMax && (
-            <form className="survivor-away" method="post" action="/api/survivor/away">
-              <label htmlFor="survivor-workout">Today’s workout</label>
-              <select id="survivor-workout" name="workout" defaultValue="run">
-                {workouts.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </select>
-              <button type="submit" className="survivor-button">Log an away workout</button>
-            </form>
-          )}
-        {holiday.awayThisWeek === 0 && (
-          <form method="post" action="/api/survivor/holiday"><input type="hidden" name="on" value="0" />
-            <button type="submit" className="survivor-button" data-tone="quiet">Turn off holiday mode</button></form>
-        )}
-      </> : left > 0 ? (
-        <form method="post" action="/api/survivor/holiday"><input type="hidden" name="on" value="1" />
-          <button type="submit" className="survivor-button" data-tone="quiet">Turn on holiday mode</button></form>
-      ) : <p className="missions-muted">You’ve used your holiday weeks this season.</p>}
     </TiltCard>
   );
 }

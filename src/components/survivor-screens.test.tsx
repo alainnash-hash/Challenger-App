@@ -50,18 +50,25 @@ describe("Summer Survivor on Missions", () => {
     render(<SurvivorMissions season={{ ...season, mission: { ...season.mission, done: true } }} />);
     expect(screen.getByText("Done this week")).toBeTruthy();
   });
-  it("holiday mode: turn on, then log away workouts up to the cap", () => {
+  it("holiday mode: a switch to slide on, then a pass with stamps up to the cap", () => {
     render(<SurvivorMissions season={season} />);
-    expect(screen.getByRole("button", { name: "Turn on holiday mode" })).toBeTruthy();
+    const off = screen.getByRole("switch", { name: "Holiday mode, off. Turn on" });
+    expect(off.getAttribute("aria-checked")).toBe("false");
+    expect((off.closest("form")?.querySelector("input[name=on]") as HTMLInputElement).value).toBe("1");
     cleanup();
-    render(<SurvivorMissions season={{ ...season, holiday: { ...season.holiday, on: true, weeksUsed: 1, awayThisWeek: 1 } }} />);
-    expect(screen.getByText("1 of 3 away workouts this week")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Log an away workout" })).toBeTruthy();
+    render(<SurvivorMissions season={{ ...season, holiday: { ...season.holiday, on: true, weeksUsed: 1, awayThisWeek: 1, from: "2026-12-07", to: "2026-12-13" } }} />);
+    expect(screen.getByRole("img", { name: "1 of 3 away workouts this week" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Log it" }).closest("form")?.getAttribute("action")).toBe("/api/survivor/away");
+    expect(screen.getByText(/Mon,? 7 Dec/)).toBeTruthy();
     // With a workout logged this week, it can't be switched off.
-    expect(screen.queryByRole("button", { name: "Turn off holiday mode" })).toBeNull();
+    expect(screen.queryByRole("switch")).toBeNull();
+    cleanup();
+    render(<SurvivorMissions season={{ ...season, holiday: { ...season.holiday, on: true, awayThisWeek: 0 } }} />);
+    expect(screen.getByRole("switch", { name: "Holiday mode, on. Turn off" }).getAttribute("aria-checked")).toBe("true");
     cleanup();
     render(<SurvivorMissions season={{ ...season, holiday: { ...season.holiday, on: true, awayThisWeek: 3 } }} />);
-    expect(screen.queryByRole("button", { name: "Log an away workout" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Log it" })).toBeNull();
+    expect(screen.getByText("All 3 away workouts logged this week.")).toBeTruthy();
   });
   it("offers share with its points, and says when it's claimed", () => {
     render(<SurvivorMissions season={season} />);
