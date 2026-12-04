@@ -40,7 +40,9 @@ export function adminStore(admin = createAdminClient()) {
         .eq("status", "active").ilike("clubfit_member_id", memberNumber).limit(2)) ?? [];
       if (rows.length > 1) return "several";
       const row = rows[0];
-      // The link time: completeLink writes the membership snapshot as it links.
+      // "Linked or last refreshed": completeLink writes the membership snapshot
+      // as it links, and a future membership refresh would move it. A real
+      // linked_at column comes with the next migration (Jimmy, 4 Dec).
       return row ? { id: row.id, emailMasked: maskEmail(row.email), linkedAt: row.entitlements_updated_at } : null;
     },
     // Claims a request id. Returns the stored answer when it was already used,
