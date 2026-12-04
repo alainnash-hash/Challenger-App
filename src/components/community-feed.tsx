@@ -6,15 +6,19 @@ import { communitySchema, goalRatio, timeAgo, type CommunityData } from "@/lib/d
 
 const numbers = new Intl.NumberFormat("en-AU");
 
-// Layout and copy from design/Community.dc.html. Posting, high-fives, replying
-// and the weekly league are not built yet, so those controls are shown but
-// switched off, and counts are shown as text.
+// Layout and copy from design/Community.dc.html. Linked members post text and
+// high-five (plain forms to /api/community/*); photos, replies and the weekly
+// league are not built yet, so those controls stay switched off.
 // now: the request time, for "2h ago" (passed in so rendering stays pure).
-export function CommunityFeed({ data, state = "empty", now, timeZone = "Australia/Sydney" }: {
+// canPost: a linked member. mission: this week's Survivor app mission, when the
+// member came from "Post in Community"; the post completes it.
+export function CommunityFeed({ data, state = "empty", now, timeZone = "Australia/Melbourne", canPost = false, mission }: {
   data?: unknown;
   state?: "empty" | "loading" | "error";
   now: number;
   timeZone?: string;
+  canPost?: boolean;
+  mission?: { id: string; title: string };
 }) {
   const parsed = data == null ? null : communitySchema.safeParse(data);
   const unavailable = state === "error" || (parsed !== null && !parsed.success);
@@ -24,7 +28,7 @@ export function CommunityFeed({ data, state = "empty", now, timeZone = "Australi
     <div className="community-feed" aria-busy={state === "loading"}>
       <header className="community-heading">
         <h1>Community</h1>
-        <button type="button" className="community-league" disabled title="Coming soon">Weekly league</button>
+        <button type="button" className="community-league" disabled>Leaderboard opens week 2</button>
       </header>
 
       {!community && <div className="missions-access">
@@ -34,18 +38,32 @@ export function CommunityFeed({ data, state = "empty", now, timeZone = "Australi
         <Link href="/account" prefetch={false}>Open your account</Link>
       </div>}
 
-      <div className="community-composer">
-        <button type="button" className="community-composer-prompt" disabled>Share something with the gym…</button>
-        <button type="button" className="community-composer-photo" disabled aria-label="Add a photo"><Camera size={20} aria-hidden="true" /></button>
-      </div>
+      {canPost ? (
+        <form className="community-form" method="post" action="/api/community/post">
+          {mission && <><span className="community-mission-tag">Week mission · {mission.title}</span>
+            <input type="hidden" name="mission" value={mission.id} /></>}
+          <label htmlFor="community-body">{mission ? "Your post for this week’s mission" : "Share something with the gym"}</label>
+          <textarea id="community-body" name="body" required maxLength={500} autoFocus={Boolean(mission)}
+            placeholder={mission ? "Tell the gym…" : "Share something with the gym…"} />
+          <div className="community-form-actions">
+            <span className="community-muted">Everyone in the gym can see this. Up to 500 characters.</span>
+            <button type="submit" className="survivor-button">Post</button>
+          </div>
+        </form>
+      ) : (
+        <div className="community-composer">
+          <button type="button" className="community-composer-prompt" disabled>Share something with the gym…</button>
+          <button type="button" className="community-composer-photo" disabled aria-label="Add a photo"><Camera size={20} aria-hidden="true" /></button>
+        </div>
+      )}
 
       {community?.goal ? <GymGoal goal={community.goal} /> : null}
 
       {community && community.posts.length > 0 ? (
         <ul className="community-posts">
-          {community.posts.map((post) => <Post key={post.id} post={post} now={now} timeZone={timeZone} />)}
+          {community.posts.map((post) => <Post key={post.id} post={post} now={now} timeZone={timeZone} interactive={canPost} />)}
         </ul>
-      ) : <div className="missions-card"><p className="missions-muted">Shout-outs and posts from the gym will appear here.</p></div>}
+      ) : <div className="missions-card"><p className="missions-muted">{canPost ? "No posts yet. Be the first to say hello!" : "Shout-outs and posts from the gym will appear here."}</p></div>}
     </div>
   );
 }
@@ -76,7 +94,7 @@ function Avatar({ initials, colour, small = false }: { initials: string; colour:
   return <span className="community-avatar" data-colour={colour} data-small={small || undefined} aria-hidden="true">{initials}</span>;
 }
 
-function Post({ post, now, timeZone }: { post: CommunityData["posts"][number]; now: number; timeZone: string }) {
+function Post({ post, now, timeZone, interactive }: { post: CommunityData["posts"][number]; now: number; timeZone: string; interactive: boolean }) {
   const when = timeAgo(post.postedAt, now, timeZone);
   const earlier = post.replies.slice(0, -1);
   const latest = post.replies.at(-1);
@@ -95,9 +113,22 @@ function Post({ post, now, timeZone }: { post: CommunityData["posts"][number]; n
         </p>
       </div>
       {post.photo && <Image className="community-photo" src={post.photo.src} alt={post.photo.alt} width={720} height={480} unoptimized />}
+      {post.mission && <span className="community-mission-tag">Week mission · {post.mission}</span>}
       {post.kind !== "milestone" && <p className="community-text">{post.text}</p>}
       <div className="community-actions">
-        <span className="community-chip">High-five · {numbers.format(post.highFives)}</span>
+        {interactive ? (
+          <form method="post" action="/api/community/high-five">
+            <input type="hidden" name="post" value={post.id} />
+            <button type="submit" className="community-chip" aria-pressed={post.highFived}
+              aria-label={`${post.highFived ? "Remove your high-five" : "High-five"} (${post.highFives})`}>High-five · {numbers.format(post.highFives)}</button>
+          </form>
+        ) : <span className="community-chip">High-five · {numbers.format(post.highFives)}</span>}
+        {interactive && post.mine && (
+          <form method="post" action="/api/community/delete">
+            <input type="hidden" name="post" value={post.id} />
+            <button type="submit" className="community-chip">Delete</button>
+          </form>
+        )}
         {post.replies.length > 0 && <span className="community-chip"><MessageCircle size={16} aria-hidden="true" />{post.replies.length} {post.replies.length === 1 ? "reply" : "replies"}</span>}
       </div>
       {latest && (

@@ -3,6 +3,7 @@ import { Droplet, UserRoundCheck } from "lucide-react";
 import { eligibleHomeMissions, missionProgressRatio } from "@/lib/domain/home";
 import { missionsDashboardSchema, type MissionsDashboardData } from "@/lib/domain/missions";
 import { MissionsTabs } from "./missions-tabs";
+import { SurvivorMissions } from "./survivor-missions";
 import { TiltCard } from "./tilt-card";
 import { UnderwaterLogo } from "./underwater-logo";
 
@@ -40,7 +41,8 @@ export function MissionsDashboard({ data, state = "empty" }: {
           : <p>Your missions and progress will appear once your gym membership is linked.</p>}
         <Link href="/account" prefetch={false}>Open your account</Link>
       </div>}
-      {progress?.season && <SeasonStrip season={progress.season} />}
+      {progress?.season && (progress.season.share || progress.season.holiday || !progress.season.joined
+        ? <SurvivorMissions season={progress.season} /> : <SeasonStrip season={progress.season} />)}
       <MissionsTabs weekly={<>
         {/* Quiet until a coach-set workout exists; the mockup's lime card is for a real one. */}
         <TiltCard max={4} className="missions-card" aria-labelledby="missions-workout-heading">

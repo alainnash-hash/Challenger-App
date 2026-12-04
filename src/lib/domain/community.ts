@@ -34,6 +34,11 @@ export const communitySchema = z.object({
     detail: z.string().trim().max(120).optional(),
     photo: z.object({ src: z.string().regex(/^\/[A-Za-z0-9/_.-]+$/).max(200), alt: z.string().trim().min(1).max(160) }).strict().optional(),
     highFives: count,
+    // From the real feed: whether it is the viewer's own post, whether they
+    // high-fived it, and the Survivor mission it completed.
+    mine: z.boolean().default(false),
+    highFived: z.boolean().default(false),
+    mission: z.string().trim().min(1).max(80).optional(),
     replies: z.array(z.object({ ...person, id: z.string().trim().min(1).max(64), postedAt: isoTime, text: z.string().trim().min(1).max(400) }).strict()).max(50).default([]),
   }).strict()).max(50).default([]),
 }).strict();

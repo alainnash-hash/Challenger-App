@@ -1,0 +1,47 @@
+import "server-only";
+
+import type { CommunityData } from "@/lib/domain/community";
+import { createClient } from "@/lib/supabase/server";
+
+export type CommunityLoad =
+  | { kind: "signed_out" | "unlinked" | "unavailable" }
+  | { kind: "linked"; data: CommunityData };
+
+type FeedRow = { id: string; name: string; initial: string; posted_at: string; body: string; mission_title: string | null; high_fives: number; mine: boolean; high_fived: boolean };
+
+// The Community feed for the signed-in member, through community_feed() with
+// their own session: other members come back only as a nickname or first name.
+export async function getCommunity(): Promise<CommunityLoad> {
+  try {
+    const client = await createClient();
+    const { data: auth, error: authError } = await client.auth.getUser();
+    if (authError || !auth.user) return { kind: "signed_out" };
+    const { data: member, error: memberError } = await client.from("members").select("status").eq("auth_user_id", auth.user.id).maybeSingle();
+    if (memberError) return { kind: "unavailable" };
+    if (!member || member.status !== "active") return { kind: "unlinked" };
+
+    const { data, error } = await client.rpc("community_feed", { p_limit: 50 });
+    if (error) return { kind: "unavailable" };
+    return { kind: "linked", data: feedToCommunity((data ?? []) as FeedRow[]) };
+  } catch {
+    return { kind: "unavailable" };
+  }
+}
+
+export function feedToCommunity(rows: FeedRow[]): CommunityData {
+  return {
+    goal: null,
+    posts: rows.map((row) => ({
+      id: row.id,
+      author: { name: row.name.slice(0, 40), initials: row.initial.slice(0, 3) || "M", colour: row.mine ? "lime" : "grey" },
+      postedAt: new Date(row.posted_at).toISOString(),
+      kind: "post",
+      text: row.body,
+      highFives: row.high_fives,
+      mine: row.mine,
+      highFived: row.high_fived,
+      ...(row.mission_title ? { mission: row.mission_title.slice(0, 80) } : {}),
+      replies: [],
+    })),
+  };
+}
