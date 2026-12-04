@@ -773,6 +773,13 @@ export type Database = {
         }
         Relationships: []
       }
+      security_event_drops: {
+        Row: { count: number; hour: string; kind: string }
+        ComputedFields: never
+        Insert: { count?: number; hour: string; kind: string }
+        Update: { count?: number; hour?: string; kind?: string }
+        Relationships: []
+      }
       security_events: {
         Row: { at: string; counts: number[] | null; country: string | null; detail: string | null; id: number; ip_hash: string | null; kind: string; subject: string | null }
         ComputedFields: never
@@ -1427,7 +1434,8 @@ export type Database = {
         Returns: string
       }
       security_grants_report: { Args: Record<PropertyKey, never>; Returns: Json }
-      security_signals: { Args: { p_known: string[]; p_limit: number; p_since: string }; Returns: Json }
+      security_signals: { Args: { p_known: string[]; p_per_kind: number; p_since: string }; Returns: Json }
+      security_try_date: { Args: { p_text: string }; Returns: string | null }
       set_singlet_size: { Args: { p_size: string }; Returns: Json }
       survivor_cancel_workout: {
         Args: Record<PropertyKey, never>

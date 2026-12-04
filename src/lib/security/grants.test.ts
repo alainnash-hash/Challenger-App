@@ -1,8 +1,9 @@
+// @vitest-environment node
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { grantsDigest, grantStatements } from "../../../scripts/grants-digest.mjs";
 import { tables as checkedTables } from "../../../scripts/check-rls.mjs";
+import { expectedGrants } from "../../../scripts/pglite-db.mjs";
 import expected from "./expected-grants.json";
 import { grantsAnswer, grantsDifferences, grantsReportSchema, MAX_DIFFERENCES } from "./grants";
 import { KNOWN_LEDGER_SOURCES } from "./known-sources";
@@ -12,36 +13,28 @@ const dir = path.resolve(process.cwd(), "supabase/migrations");
 const migrations = readdirSync(dir).filter((file) => file.endsWith(".sql")).sort();
 
 describe("expected-grants.json", () => {
-  it("was rebuilt after the last migration that changed grants (else: npm run security:expected-grants -- <pglite folder>)", () => {
-    expect(expected.migrationsDigest).toBe(grantsDigest(dir));
-  });
-  it("is a names-only report of the right shape that covers every table the code knows", () => {
+  it("is exactly what the migrations produce (else: npm run security:expected-grants)", async () => {
+    const rebuilt = await expectedGrants(dir);
+    expect(expected.generatedFrom).toBe(rebuilt.generatedFrom);
+    expect(grantsDifferences(grantsReportSchema.parse(expected.report), grantsReportSchema.parse(rebuilt.report))).toEqual([]);
+    expect(expected.report).toEqual(rebuilt.report);
+  }, 120_000);
+  it("is a names-only report of the right shape that covers every table the code knows, all with RLS on", () => {
     const report = grantsReportSchema.parse(expected.report);
-    expect(report.tables.map((t) => t.name).sort()).toEqual([...checkedTables].sort());
-    expect(report.tables.every((t) => t.rls)).toBe(true);
+    const tables = report.tables.filter((t) => t.kind === "table");
+    expect(tables.map((t) => t.name).sort()).toEqual([...checkedTables].sort());
+    expect(tables.every((t) => t.rls)).toBe(true);
     expect(JSON.stringify(report)).not.toMatch(/@|\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}/);
   });
   it("lets nobody but the server role write or read security events", () => {
-    const touching = expected.report.grants.filter((line) => /security_events|record_security_event|security_signals|security_grants_report/.test(line));
+    const touching = expected.report.grants.filter((line) => /security_|record_security_event/.test(line));
     expect(touching).toEqual([]);
   });
-});
-
-describe("the grants digest", () => {
-  const last = readFileSync(path.join(dir, migrations.at(-1)!), "utf8");
-  it("changes when a migration adds a grant, a policy, a table, a function or turns RLS off", () => {
-    const base = grantStatements(last).join("\n");
-    for (const extra of [
-      "grant select on public.members to anon;",
-      "create policy \"x\" on public.members for select to anon using (true);",
-      "create table public.sneaky (id int);",
-      "create or replace function public.sneaky() returns int language sql as $$ select 1 $$;",
-      "alter table public.members disable row level security;",
-    ]) expect(grantStatements(`${last}\n${extra}`).join("\n"), extra).not.toBe(base);
-  });
-  it("ignores comments and a function body's own text", () => {
-    const base = grantStatements(last).join("\n");
-    expect(grantStatements(`${last}\n-- grant select on public.members to anon;`).join("\n")).toBe(base);
+  it("has every security function as definer with an empty search_path (the helper as invoker)", () => {
+    const security = expected.report.functions.filter((line) => /security_/.test(line));
+    expect(security.length).toBe(4);
+    for (const line of security) expect(line, line).toMatch(/\|(definer|invoker)\|search_path=""$/);
+    expect(security.filter((line) => line.includes("|invoker|"))).toEqual(['public.security_try_date(text)|invoker|search_path=""']);
   });
 });
 
@@ -49,11 +42,12 @@ describe("grantsDifferences", () => {
   const report = grantsReportSchema.parse(expected.report);
   it("finds a missing table, an unknown table, and a missing or unknown function", () => {
     const live = structuredClone(report);
-    live.tables = [...live.tables.filter((t) => t.name !== "members"), { name: "sneaky", rls: true }];
-    live.functions = [...live.functions.slice(1), "public.sneaky()"];
+    live.tables = [...live.tables.filter((t) => t.name !== "members"), { name: "sneaky", kind: "table", rls: true, securityInvoker: null }];
+    const [firstFn, ...restFns] = live.functions;
+    live.functions = [...restFns, "public.sneaky()|invoker|"];
     expect(grantsDifferences(report, live)).toEqual([
       { kind: "table_missing", name: "members" }, { kind: "table_unknown", name: "sneaky" },
-      { kind: "function_missing", name: report.functions[0] }, { kind: "function_unknown", name: "public.sneaky()" },
+      { kind: "function_missing", name: firstFn!.split("|")[0] }, { kind: "function_unknown", name: "public.sneaky()" },
     ]);
   });
   it("finds a removed grant and an added policy", () => {
@@ -64,6 +58,23 @@ describe("grantsDifferences", () => {
     expect(grantsDifferences(report, live)).toEqual([
       { kind: "grant_removed", name: first!.split("|")[0], role: first!.split("|")[1], privilege: first!.split("|")[2] },
       { kind: "policy_added", name: "members|sneaky|select|anon" },
+    ]);
+  });
+  it("names a definer turned invoker, and a dropped search_path (review L4)", () => {
+    const live = structuredClone(report);
+    const target = live.functions.find((line) => line.startsWith("public.security_signals("))!;
+    live.functions = live.functions.map((line) => (line === target ? line.replace("|definer|search_path=\"\"", "|invoker|") : line));
+    expect(grantsDifferences(report, live)).toEqual([
+      { kind: "function_changed", name: target.split("|")[0], expected: 'definer|search_path=""', live: "invoker|" },
+    ]);
+  });
+  it("always names a view that runs with its owner's rights, and never one with security_invoker (review M1)", () => {
+    const live = structuredClone(report);
+    live.tables.push({ name: "member_view", kind: "view", rls: false, securityInvoker: false },
+      { name: "safe_view", kind: "view", rls: false, securityInvoker: true });
+    expect(grantsDifferences(report, live)).toEqual([
+      { kind: "table_unknown", name: "member_view" }, { kind: "table_unknown", name: "safe_view" },
+      { kind: "view_not_invoker", name: "member_view" },
     ]);
   });
   it("caps the names it sends and says so", () => {

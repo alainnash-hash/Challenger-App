@@ -7,6 +7,9 @@ import { z } from "zod";
 // emails, phones, typed text, raw addresses, or a member's points by source type.
 
 export const SIGNALS_MAX_ROWS = 2000;
+// The newest of each kind, so a flood of one kind never crowds out another (review H1).
+// 16 kinds (cron_run is reported apart) x 125 = 2,000 at most.
+export const SIGNALS_PER_KIND = 125;
 export const SINCE_MAX_MS = 48 * 60 * 60 * 1000;
 
 /** The `since` query value as a time no more than 48 hours back and not in the future, else null. */
@@ -35,6 +38,11 @@ export const signalsSchema = z.object({
     country: z.string().regex(/^[A-Z]{2}$/).nullable(),
     detail: z.string().regex(/^[a-z0-9_-]{1,32}$/).nullable(),
   }).strict()).max(SIGNALS_MAX_ROWS),
+  kindCounts: z.array(z.object({ kind: z.string().regex(/^[a-z0-9_]{1,32}$/), stored: count, dropped: count }).strict()),
+  // Events with no address hash (all of them when the hash key is missing; review M2).
+  nullHashRows: count,
+  // Event writes that failed on the server instance that answered (a counter only).
+  writeFailures: count,
   pointJumps: z.array(z.object({ memberNumber, points60m: z.number().int(), points24h: z.number().int(), rows24h: count }).strict()),
   claimBursts: z.array(z.object({ memberNumber, claims5m: count, refused60m: count }).strict()),
   takeBacks: z.object({
@@ -43,7 +51,7 @@ export const signalsSchema = z.object({
     byStaffToday: z.array(z.object({ staffName: z.string().max(80), count }).strict()),
     repeatMembers: z.array(z.object({ memberNumber, count7d: count }).strict()),
   }).strict(),
-  ledgerSources: z.object({ unknown: z.array(z.object({ sourceType: z.string().max(64), rows24h: count }).strict()) }).strict(),
+  ledgerSources: z.object({ unknown: z.array(z.object({ sourceType: z.string().max(64), rows24h: count }).strict()), badSourceIds: count }).strict(),
   cronRuns: z.array(z.object({
     at: time, result: z.enum(["ok", "unavailable"]).nullable(), weeks: count.nullable(), membersPaid: count.nullable(),
     pointsPaid: z.number().int(), seasonPrizes: count.nullable(),

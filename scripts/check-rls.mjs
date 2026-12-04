@@ -34,6 +34,7 @@ export const tables = [
   "week_awards",
   "season_winners",
   "security_events",
+  "security_event_drops",
 ];
 
 /**

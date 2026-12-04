@@ -32,6 +32,7 @@ import { GET as cron } from "@/app/api/cron/week-bonus/route";
 import { POST as webhook } from "@/app/api/webhooks/ahp-sync/route";
 import { runMemberAction } from "@/lib/survivor/actions";
 import { claimRecipeShare } from "@/lib/recipes/share";
+import { resetSecurityEventBrake } from "@/lib/security/events";
 
 const hashKey = "fixture-security-hash-key-0123456789abcdef";
 const adminKey = "fixture-admin-key-not-real-0123456789abcdef";
@@ -65,6 +66,7 @@ const hookPost = () => new Request(`${site}/api/webhooks/ahp-sync`, { method: "P
 
 beforeEach(() => {
   vi.resetAllMocks();
+  resetSecurityEventBrake();
   mocks.env.mockReturnValue({ REWARDS_SECURITY_HASH_KEY: hashKey, REWARDS_ADMIN_KEY: adminKey, CRON_SECRET: cronSecret, AHP_SYNC_WEBHOOK_SECRET: "fixture-webhook-secret-0123456789abcdef" });
   mocks.limit.mockResolvedValue("ok");
   mocks.adminRpc.mockImplementation(() => ({ abortSignal: async () => ({ data: null, error: null }) }));

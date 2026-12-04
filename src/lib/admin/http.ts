@@ -18,9 +18,17 @@ export const reply = (body: unknown, status: number) =>
 // changes or delays the answer. detail says which key's routes were called.
 async function guardKey(request: Request, name: "REWARDS_ADMIN_KEY" | "REWARDS_SECURITY_KEY", detail: "admin" | "security"): Promise<Response | null> {
   let key: string | undefined;
-  try { key = getServerEnv()[name]; } catch { key = undefined; }
+  try {
+    const env = getServerEnv();
+    key = env[name];
+    // The read-only key must never be the admin key that can write (Jimmy's review L1).
+    if (name === "REWARDS_SECURITY_KEY" && key && key === env.REWARDS_ADMIN_KEY) key = undefined;
+  } catch { key = undefined; }
   if (!key) {
-    recordSecurityEvent(request, "admin_not_configured", { detail });
+    // A security key not set yet is its own kind (review L7): bots probing the routes
+    // before setup must not read as "the staff Rewards screen is down" (RW14c).
+    if (detail === "security") recordSecurityEvent(request, "security_not_configured");
+    else recordSecurityEvent(request, "admin_not_configured", { detail });
     return reply({ error: "not_configured" }, 503);
   }
   if (request.headers.has("origin") || request.headers.has("cookie")) {

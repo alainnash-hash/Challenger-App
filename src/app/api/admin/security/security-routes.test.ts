@@ -9,13 +9,14 @@ const mocks = vi.hoisted(() => ({ env: vi.fn(), limit: vi.fn(), rpc: vi.fn(), ev
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/env.server", () => ({ getServerEnv: mocks.env }));
 vi.mock("@/lib/security/rate-limit", () => ({ clientAddress: () => "203.0.113.7", takeRateLimit: mocks.limit }));
-vi.mock("@/lib/security/events", () => ({ recordSecurityEvent: mocks.events }));
+vi.mock("@/lib/security/events", () => ({ recordSecurityEvent: mocks.events, securityEventFailures: () => 2 }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ rpc: mocks.rpc }) }));
 import { GET as signals } from "./signals/route";
 import { GET as grants } from "./grants/route";
 
 const securityKey = "fixture-security-key-not-real-0123456789ab";
 const adminKey = "fixture-admin-key-not-real-0123456789abcdef";
+const hashKey = "fixture-security-hash-key-0123456789abcdef";
 const now = new Date();
 const ago = (ms: number) => new Date(now.getTime() - ms).toISOString();
 
@@ -29,10 +30,12 @@ const signalsAt = (since = ago(75 * 60 * 1000), headers: Record<string, string> 
 const answer = () => ({
   generatedAt: "2026-12-04T09:46:26.774+00:00", since: "2026-12-04T08:31:26.774+00:00", until: "2026-12-04T09:46:26.774+00:00", truncated: false,
   events: [{ at: "2026-12-04T09:40:00.000+00:00", kind: "code_wrong", subject: "e:0123456789ab", ipHash: "abcdefabcdef", country: "AU", detail: null }],
+  kindCounts: [{ kind: "admin_401", stored: 10, dropped: 3 }, { kind: "code_wrong", stored: 1, dropped: 0 }],
+  nullHashRows: 0,
   pointJumps: [{ memberNumber: "ASSE0001", points60m: 320, points24h: 640, rows24h: 4 }],
   claimBursts: [{ memberNumber: "1015", claims5m: 4, refused60m: 0 }],
   takeBacks: { today: 1, avg14d: 0.07, byStaffToday: [{ staffName: "Reception One", count: 1 }], repeatMembers: [{ memberNumber: "ASSE0002", count7d: 2 }] },
-  ledgerSources: { unknown: [{ sourceType: "mystery", rows24h: 1 }] },
+  ledgerSources: { unknown: [{ sourceType: "mystery", rows24h: 1 }], badSourceIds: 0 },
   cronRuns: [{ at: "2026-12-04T00:00:05.000+00:00", result: "ok", weeks: 1, membersPaid: 3, pointsPaid: 190, seasonPrizes: 0 }],
   prizeCheck: [{ weekStart: "2026-11-30", paid: 190, expected: 190, ok: true, issues: [] }],
   couldNot: [{ check: "supabase_direct_sign_in", why: "not_built" }],
@@ -40,7 +43,7 @@ const answer = () => ({
 
 beforeEach(() => {
   vi.resetAllMocks();
-  mocks.env.mockReturnValue({ REWARDS_SECURITY_KEY: securityKey, REWARDS_ADMIN_KEY: adminKey });
+  mocks.env.mockReturnValue({ REWARDS_SECURITY_KEY: securityKey, REWARDS_ADMIN_KEY: adminKey, REWARDS_SECURITY_HASH_KEY: hashKey });
   mocks.limit.mockResolvedValue("ok");
   mocks.rpc.mockImplementation((fn: string) => ({
     abortSignal: async () => fn === "security_signals" ? { data: answer(), error: null } : { data: expected.report, error: null },
@@ -48,15 +51,35 @@ beforeEach(() => {
 });
 
 describe("GET /api/admin/security/signals", () => {
-  it("answers the exact shape, no-store, and passes the known ledger sources and the 2,000-row cap", async () => {
+  it("answers the exact shape, no-store, with this instance's failed writes, and passes the known sources and the per-kind cap", async () => {
     const response = await signalsAt();
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("no-store");
-    expect(await response.json()).toEqual(answer());
+    expect(await response.json()).toEqual({ ...answer(), writeFailures: 2 });
     const [fn, args] = mocks.rpc.mock.calls[0]!;
     expect(fn).toBe("security_signals");
     expect(args.p_known).toEqual([...KNOWN_LEDGER_SOURCES]);
-    expect(args.p_limit).toBe(2000);
+    expect(args.p_per_kind).toBe(125);
+  });
+  it("says so in couldNot when the hash key is missing, short, or the same as another secret (review M2, L1)", async () => {
+    const envs: Record<string, string>[] = [{}, { REWARDS_SECURITY_HASH_KEY: "short" }, { REWARDS_SECURITY_HASH_KEY: adminKey }, { REWARDS_SECURITY_HASH_KEY: securityKey },
+      { REWARDS_SECURITY_HASH_KEY: hashKey, SUPABASE_SECRET_KEY: hashKey }, { REWARDS_SECURITY_HASH_KEY: hashKey, CRON_SECRET: hashKey }];
+    for (const env of envs) {
+      mocks.env.mockReturnValue({ REWARDS_SECURITY_KEY: securityKey, REWARDS_ADMIN_KEY: adminKey, ...env });
+      const body = await (await signalsAt()).json();
+      expect(body.couldNot, JSON.stringify(Object.keys(env))).toEqual([...answer().couldNot, { check: "ip_hash", why: "no_hash_key" }]);
+    }
+  });
+  it("treats a security key equal to the admin key as not set (review L1)", async () => {
+    mocks.env.mockReturnValue({ REWARDS_SECURITY_KEY: adminKey, REWARDS_ADMIN_KEY: adminKey });
+    expect((await signalsAt(undefined, { authorization: "Bearer " + adminKey })).status).toBe(503);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(mocks.events.mock.calls.map((call) => call[1])).toEqual(["security_not_configured"]);
+  });
+  it("records a security key not set yet as its own kind, not as the admin key missing (review L7)", async () => {
+    mocks.env.mockReturnValue({ REWARDS_ADMIN_KEY: adminKey });
+    expect((await signalsAt()).status).toBe(503);
+    expect(mocks.events.mock.calls.map((call) => [call[1], call[2]])).toEqual([["security_not_configured", undefined]]);
   });
   it("is off without its key, and never accepts the admin key", async () => {
     mocks.env.mockReturnValueOnce({ REWARDS_ADMIN_KEY: adminKey });
@@ -91,6 +114,7 @@ describe("GET /api/admin/security/signals", () => {
     expect((await signalsAt(ago(47 * 60 * 60 * 1000))).status).toBe(200);
   });
   it("passes truncated through when the database hit the cap", async () => {
+    // (truncated: some kind had more than 125 events; kindCounts still has its total.)
     mocks.rpc.mockImplementation(() => ({ abortSignal: async () => ({ data: { ...answer(), truncated: true }, error: null }) }));
     expect((await (await signalsAt()).json()).truncated).toBe(true);
   });

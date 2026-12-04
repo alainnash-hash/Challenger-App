@@ -1,19 +1,24 @@
 -- Security Watch for the Rewards app, Part A (design: DESIGN-rewards-security-watch.md v2,
 -- approved by Jimmy 4 Dec; Nash's rulings 4 Dec: "Country + scrambled code", 30 days,
--- member numbers only, no health or kind-of-session data in any signal).
+-- member numbers only, no health or kind-of-session data in any signal). Revised after
+-- Jimmy's review (4 Dec): flood caps, per-kind answers, views in the grants report.
 --
 -- security_events: a small record of sign-in attempts, refusals, limit hits and the
 -- daily prize run, written by our own routes (Supabase's auth table is empty on this
 -- project, so the two sign-in routes are the only sign-in source). No raw address,
 -- email or code is ever stored: the server sends a keyed hash (its own key, not the
--- Supabase secret key) and a two-letter country. Rows older than 30 days are removed
--- as a side effect of each insert, like rate_limits.
+-- Supabase secret key) and a two-letter country. Rows older than 30 days are removed,
+-- at most 500 per insert, as a side effect of inserting (like rate_limits).
 --
--- RLS on, no policies, every right revoked from every role (as rate_limits). It is
--- written only through record_security_event() and read only through
--- security_signals(), both server-role only. security_grants_report() lists names
--- and privileges from the catalogue for the weekly drift check, never row data.
--- No existing function that pays points is changed.
+-- Flooding: most of these events can be caused by anyone on the internet, so a source
+-- that repeats itself is capped. Over the cap the row is not stored; only a count per
+-- kind and hour is kept (security_event_drops), so "a flood happened" is never lost.
+--
+-- RLS on, no policies, every right revoked from every role (as rate_limits). Written
+-- only through record_security_event() and read only through security_signals(), both
+-- server-role only. security_grants_report() lists names and privileges from the
+-- catalogue for the weekly drift check, never row data. No existing function that pays
+-- points is changed.
 
 create table public.security_events (
   id bigint generated always as identity primary key,
@@ -21,7 +26,7 @@ create table public.security_events (
   kind text not null check (kind in (
     'email_requested', 'email_limited', 'code_wrong', 'code_ok', 'code_limited',
     'claim_refused', 'member_limited',
-    'admin_401', 'admin_server_only', 'admin_not_configured', 'admin_429',
+    'admin_401', 'admin_server_only', 'admin_not_configured', 'admin_429', 'security_not_configured',
     'cron_401', 'cron_not_configured', 'cron_run',
     'webhook_bad_signature', 'webhook_429')),
   -- A member number, or "u:"/"e:" plus a short keyed hash; never an email or a name.
@@ -30,64 +35,124 @@ create table public.security_events (
   country text check (country is null or country ~ '^[A-Z]{2}$'),
   -- A small closed code (for example "recipient" or "not_linked"), never free text.
   detail text check (detail is null or detail ~ '^[a-z0-9_-]{1,32}$'),
-  -- Counts only, for cron_run: weeks awarded, members paid, season prizes.
+  -- Counts only, for cron_run: weeks awarded, members paid (every winner row written,
+  -- including a 0-point rank), season prizes.
   counts int[] constraint security_events_counts_check check (counts is null or (kind = 'cron_run' and cardinality(counts) = 3
                                           and array_position(counts, null) is null and 0 <= all (counts)))
 );
 create index security_events_at_idx on public.security_events (at);
+create index security_events_kind_source_idx on public.security_events (kind, ip_hash, at);
+create index security_events_kind_at_idx on public.security_events (kind, at);
 alter table public.security_events enable row level security;
 revoke all on public.security_events from public, anon, authenticated, service_role;
 
+-- Rows not stored because a cap was reached: a count per kind and hour.
+create table public.security_event_drops (
+  kind text not null check (kind ~ '^[a-z0-9_]{1,32}$'),
+  hour timestamptz not null,
+  count int not null default 1 check (count > 0),
+  primary key (kind, hour)
+);
+alter table public.security_event_drops enable row level security;
+revoke all on public.security_event_drops from public, anon, authenticated, service_role;
+
 -- One event. p_user, when given, turns the subject into the member number if that
 -- account is linked (otherwise the "u:" hash the server sent is kept).
+-- Caps (placeholders, tune after the dry run): the same kind from the same source more
+-- than 10 times in a minute; and per kind per hour, 1,000 for the sign-in kinds and 300
+-- for the admin, cron and webhook refusals. Member kinds (a signed-in member, already
+-- rate limited per member) and the prize run are never capped by the hour.
 create or replace function public.record_security_event(p_kind text, p_subject text, p_user uuid, p_ip_hash text,
                                                         p_country text, p_detail text, p_counts int[])
 returns void language plpgsql security definer set search_path = ''
 as $$
 declare
   v_subject text := p_subject;
+  v_hour_cap int := case
+    when p_kind in ('email_requested', 'email_limited', 'code_wrong', 'code_ok', 'code_limited') then 1000
+    when p_kind in ('claim_refused', 'member_limited', 'cron_run') then null
+    else 300 end;
 begin
+  delete from public.security_events where id in (
+    select e.id from public.security_events e where e.at < now() - interval '30 days' order by e.id limit 500);
+  delete from public.security_event_drops where hour < now() - interval '30 days';
+
+  if p_kind <> 'cron_run' and (
+       (select count(*) from public.security_events e
+        where e.kind = p_kind and e.ip_hash is not distinct from p_ip_hash and e.at > now() - interval '1 minute') >= 10
+       or (v_hour_cap is not null and (select count(*) from public.security_events e
+                                       where e.kind = p_kind and e.at > now() - interval '1 hour') >= v_hour_cap)) then
+    insert into public.security_event_drops as d (kind, hour) values (p_kind, date_trunc('hour', now() at time zone 'UTC') at time zone 'UTC')
+      on conflict (kind, hour) do update set count = d.count + 1;
+    return;
+  end if;
+
   if p_user is not null then
     v_subject := coalesce((select m.clubfit_member_id from public.members m
                            where m.auth_user_id = p_user and m.clubfit_member_id is not null), p_subject);
   end if;
-  delete from public.security_events where at < now() - interval '30 days';
   insert into public.security_events (kind, subject, ip_hash, country, detail, counts)
     values (p_kind, v_subject, p_ip_hash, p_country, p_detail, p_counts);
 end $$;
 revoke all on function public.record_security_event(text, text, uuid, text, text, text, int[]) from public, anon, authenticated;
 grant execute on function public.record_security_event(text, text, uuid, text, text, text, int[]) to service_role;
 
+-- A date from text, or null when it isn't one (a malformed ledger source_id must never
+-- make the whole signals answer fail).
+create or replace function public.security_try_date(p_text text) returns date
+language plpgsql immutable set search_path = ''
+as $$
+begin
+  if p_text !~ '^\d{4}-\d{2}-\d{2}$' then return null; end if;
+  return p_text::date;
+exception when others then
+  return null;
+end $$;
+revoke all on function public.security_try_date(text) from public, anon, authenticated;
+grant execute on function public.security_try_date(text) to service_role;
+
 -- The hourly read for the dashboard's Security Watch (GET /api/admin/security/signals).
 -- Named columns only: never points_ledger.reason, admin_audit.details, review_note,
 -- an email, a name of a member, or any breakdown of a member's points by source
 -- type (a source such as a clinic check-up must never be tied to a member).
 -- p_known: the ledger source types the code knows (src/lib/security/known-sources.ts).
-create or replace function public.security_signals(p_since timestamptz, p_known text[], p_limit int)
+-- p_per_kind: at most this many events of each kind, the newest, so a flood of one
+-- kind can never push another out of the answer; kindCounts has every kind's total.
+create or replace function public.security_signals(p_since timestamptz, p_known text[], p_per_kind int)
 returns jsonb language plpgsql stable security definer set search_path = ''
 as $$
 declare
   v_now timestamptz := now();
   v_tz text := (select s.timezone from public.settings s limit 1);
   v_today date := (now() at time zone (select s.timezone from public.settings s limit 1))::date;
-  v_events jsonb;
-  v_total int;
 begin
   if p_since is null or p_since < v_now - interval '48 hours' or p_since > v_now
-     or p_limit is null or p_limit not between 1 and 2000 or p_known is null then
+     or p_per_kind is null or p_per_kind not between 1 and 125 or p_known is null then
     raise exception 'invalid security_signals arguments';
   end if;
 
-  select count(*) into v_total from public.security_events e where e.at >= p_since and e.kind <> 'cron_run';
-  select coalesce(jsonb_agg(jsonb_build_object('at', e.at, 'kind', e.kind, 'subject', e.subject, 'ipHash', e.ip_hash,
-                                               'country', e.country, 'detail', e.detail) order by e.at, e.id), '[]'::jsonb)
-    into v_events
-    from (select x.id, x.at, x.kind, x.subject, x.ip_hash, x.country, x.detail from public.security_events x
-          where x.at >= p_since and x.kind <> 'cron_run' order by x.at, x.id limit p_limit) e;
-
   return jsonb_build_object(
-    'generatedAt', v_now, 'since', p_since, 'until', v_now, 'truncated', v_total > p_limit,
-    'events', v_events,
+    'generatedAt', v_now, 'since', p_since, 'until', v_now,
+    'truncated', exists (select 1 from public.security_events e where e.at >= p_since and e.kind <> 'cron_run'
+                         group by e.kind having count(*) > p_per_kind),
+
+    'events', (select coalesce(jsonb_agg(jsonb_build_object('at', e.at, 'kind', e.kind, 'subject', e.subject, 'ipHash', e.ip_hash,
+                                                            'country', e.country, 'detail', e.detail) order by e.at, e.id), '[]'::jsonb)
+      from (select x.id, x.at, x.kind, x.subject, x.ip_hash, x.country, x.detail,
+                   row_number() over (partition by x.kind order by x.at desc, x.id desc) as n
+            from public.security_events x where x.at >= p_since and x.kind <> 'cron_run') e
+      where e.n <= p_per_kind),
+
+    -- Every kind seen in the window: rows stored, and rows not stored because a cap was
+    -- reached (counted by the hour, so the first hour may include a little before since).
+    'kindCounts', (select coalesce(jsonb_agg(jsonb_build_object('kind', k.kind, 'stored', k.stored, 'dropped', k.dropped) order by k.kind), '[]'::jsonb)
+      from (select coalesce(s.kind, d.kind) as kind, coalesce(s.n, 0) as stored, coalesce(d.n, 0) as dropped
+            from (select e.kind, count(*)::int as n from public.security_events e where e.at >= p_since and e.kind <> 'cron_run' group by e.kind) s
+            full join (select d.kind, sum(d.count)::int as n from public.security_event_drops d
+                       where d.hour >= date_trunc('hour', p_since at time zone 'UTC') at time zone 'UTC' group by d.kind) d on d.kind = s.kind) k),
+
+    -- Events in the window with no address hash: all of them when the hash key is missing.
+    'nullHashRows', (select count(*)::int from public.security_events e where e.at >= p_since and e.kind <> 'cron_run' and e.ip_hash is null),
 
     -- Points gained per member (all sources together), only members over a floor
     -- (half the dashboard's thresholds, so it has room to judge).
@@ -143,13 +208,17 @@ begin
                                 group by t.member_id having count(*) >= 2) x
                           join public.members m on m.id = x.member_id))),
 
-    -- Ledger rows in the last 24 hours from a source the code doesn't know. Totals
-    -- per unknown source only, never per member.
-    'ledgerSources', jsonb_build_object('unknown', (select coalesce(jsonb_agg(jsonb_build_object('sourceType', x.source_type, 'rows24h', x.n)
-                                                                     order by x.source_type), '[]'::jsonb)
-      from (select l.source_type, count(*)::int as n from public.points_ledger l
-            where l.created_at >= v_now - interval '24 hours' and not (l.source_type = any (p_known))
-            group by l.source_type) x)),
+    -- Ledger rows in the last 24 hours from a source the code doesn't know (totals per
+    -- unknown source only, never per member), and week_bonus rows of the last 7 days
+    -- whose source_id isn't '<member uuid>:<date>' (the prize check can't read them).
+    'ledgerSources', jsonb_build_object(
+      'unknown', (select coalesce(jsonb_agg(jsonb_build_object('sourceType', x.source_type, 'rows24h', x.n) order by x.source_type), '[]'::jsonb)
+        from (select l.source_type, count(*)::int as n from public.points_ledger l
+              where l.created_at >= v_now - interval '24 hours' and not (l.source_type = any (p_known))
+              group by l.source_type) x),
+      'badSourceIds', (select count(*)::int from public.points_ledger l
+        where l.source_type = 'week_bonus' and l.created_at >= v_now - interval '7 days'
+          and (l.source_id !~ '^[0-9a-f-]{36}:' or public.security_try_date(split_part(l.source_id, ':', 2)) is null))),
 
     -- The last 3 prize runs. pointsPaid: week_bonus rows written in the 15 minutes
     -- up to the run's record (one run is far shorter than that).
@@ -159,14 +228,16 @@ begin
                    'seasonPrizes', r.counts[3]) order by r.at desc), '[]'::jsonb)
       from (select e.at, e.detail, e.counts from public.security_events e where e.kind = 'cron_run' order by e.at desc limit 3) r),
 
-    -- Prize accuracy over the last 7 days: every week awarded, or paid, in that
-    -- time. Expected is the winners table (ties each get their rank's bonus).
+    -- Prize accuracy over the last 7 days: every week awarded, or paid, in that time.
+    -- It compares the LEDGER with week_winners (what the award run wrote down: each
+    -- winner's rank bonus at award time, ties each with their own row). It does not
+    -- re-rank the week, so a wrong winner chosen by award_week_bonus would not show here.
     'prizeCheck', (with paid as (
-        select l.member_id, split_part(l.source_id, ':', 2)::date as week_start, l.amount, l.created_at
+        select l.member_id, public.security_try_date(split_part(l.source_id, ':', 2)) as week_start, l.amount, l.created_at
         from public.points_ledger l where l.source_type = 'week_bonus'
       ), weeks as (
         select w.week_start from public.week_awards w where w.awarded_at >= v_now - interval '7 days'
-        union select p.week_start from paid p where p.created_at >= v_now - interval '7 days'
+        union select p.week_start from paid p where p.created_at >= v_now - interval '7 days' and p.week_start is not null
       ), checked as (
         select wk.week_start,
           (select coalesce(sum(p.amount), 0)::int from paid p where p.week_start = wk.week_start) as paid,
@@ -198,24 +269,32 @@ revoke all on function public.security_signals(timestamptz, text[], int) from pu
 grant execute on function public.security_signals(timestamptz, text[], int) to service_role;
 
 -- The weekly drift check: what the catalogue says, names and privileges only.
--- Tables and functions in public (not those an extension owns), what anon and
--- authenticated can do with them (PUBLIC grants included, as Postgres counts them),
--- column-only grants, and every policy.
+-- Tables, views, materialized views and foreign tables in public (not those an extension
+-- owns), with whether a view runs with the caller's rights (security_invoker); what anon
+-- and authenticated can do with each (PUBLIC grants included, as Postgres counts them),
+-- column-only grants, every policy, and every function with its security definer flag
+-- and its settings (search_path), so a definer/invoker flip or a dropped search_path shows.
 create or replace function public.security_grants_report()
 returns jsonb language sql stable security definer set search_path = ''
 as $$
   with t as (
-    select c.oid, c.relname, c.relrowsecurity from pg_catalog.pg_class c
-    where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p')
+    select c.oid, c.relname, c.relkind, c.relrowsecurity, c.reloptions from pg_catalog.pg_class c
+    where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p', 'v', 'm', 'f')
       and not exists (select 1 from pg_catalog.pg_depend d where d.objid = c.oid and d.deptype = 'e')
   ), f as (
-    select p.oid, p.oid::regprocedure::text as signature from pg_catalog.pg_proc p
+    select p.oid, p.oid::regprocedure::text as signature, p.prosecdef, p.proconfig from pg_catalog.pg_proc p
     where p.pronamespace = 'public'::regnamespace and p.prokind in ('f', 'p')
       and not exists (select 1 from pg_catalog.pg_depend d where d.objid = p.oid and d.deptype = 'e')
   ), roles(role) as (values ('anon'), ('authenticated')),
   privs(priv) as (values ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE'))
   select jsonb_build_object(
-    'tables', (select coalesce(jsonb_agg(jsonb_build_object('name', t.relname, 'rls', t.relrowsecurity) order by t.relname), '[]'::jsonb) from t),
+    'tables', (select coalesce(jsonb_agg(jsonb_build_object(
+        'name', t.relname,
+        'kind', case t.relkind when 'v' then 'view' when 'm' then 'matview' when 'f' then 'foreign' else 'table' end,
+        'rls', t.relrowsecurity,
+        'securityInvoker', case when t.relkind = 'v'
+          then coalesce(t.reloptions && array['security_invoker=true', 'security_invoker=on', 'security_invoker=1'], false) end
+      ) order by t.relname), '[]'::jsonb) from t),
     'grants', (select coalesce(jsonb_agg(g.line order by g.line), '[]'::jsonb) from (
         select t.relname || '|' || r.role || '|' || lower(pv.priv) as line
         from t cross join roles r cross join privs pv where pg_catalog.has_table_privilege(r.role, t.oid, pv.priv)
@@ -228,7 +307,8 @@ as $$
         union
         select f.signature || '|' || r.role || '|execute'
         from f cross join roles r where pg_catalog.has_function_privilege(r.role, f.oid, 'EXECUTE')) g),
-    'functions', (select coalesce(jsonb_agg(f.signature order by f.signature), '[]'::jsonb) from f),
+    'functions', (select coalesce(jsonb_agg(f.signature || '|' || case when f.prosecdef then 'definer' else 'invoker' end
+                                            || '|' || coalesce(array_to_string(f.proconfig, ','), '') order by f.signature), '[]'::jsonb) from f),
     'policies', (select coalesce(jsonb_agg(p.line order by p.line), '[]'::jsonb) from (
         select pol.tablename || '|' || pol.policyname || '|' || lower(pol.cmd) || '|' || array_to_string(pol.roles, ',') as line
         from pg_catalog.pg_policies pol where pol.schemaname = 'public') p)

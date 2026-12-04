@@ -9,6 +9,22 @@ import { createHmac } from "node:crypto";
 export const HASH_CHARS = 12;
 const MIN_KEY = 32;
 
+type SecretNames = {
+  REWARDS_SECURITY_HASH_KEY?: string; SUPABASE_SECRET_KEY?: string; REWARDS_ADMIN_KEY?: string;
+  REWARDS_SECURITY_KEY?: string; CRON_SECRET?: string; AHP_SYNC_WEBHOOK_SECRET?: string;
+};
+/**
+ * The hash key, or undefined when it is missing, under 32 characters, or the same
+ * value as any other secret (Jimmy's review L1): a reused secret would let anyone
+ * who holds that other secret reverse the hashes of known addresses.
+ */
+export function hashKeyFrom(env: SecretNames): string | undefined {
+  const key = env.REWARDS_SECURITY_HASH_KEY;
+  if (!key || key.length < MIN_KEY) return undefined;
+  const others = [env.SUPABASE_SECRET_KEY, env.REWARDS_ADMIN_KEY, env.REWARDS_SECURITY_KEY, env.CRON_SECRET, env.AHP_SYNC_WEBHOOK_SECRET];
+  return others.includes(key) ? undefined : key;
+}
+
 /** The keyed hash (12 hex characters), or null when the key is missing or too short. */
 export function securityHash(key: string | undefined, value: string): string | null {
   if (!key || key.length < MIN_KEY) return null;

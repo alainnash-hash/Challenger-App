@@ -3,7 +3,7 @@ import { createHmac } from "node:crypto";
 import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { hashIp } from "../../../scripts/security-hash-ip.mjs";
-import { countryOf, emailSubject, securityHash, userSubject } from "./event-hash";
+import { countryOf, emailSubject, hashKeyFrom, securityHash, userSubject } from "./event-hash";
 
 // Security Watch Part A, design tests 2 and 12: no raw address is stored, the
 // hash uses its own key (never the Supabase secret key), and the helper prints
@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({ env: vi.fn(), rpc: vi.fn(), signal: vi.fn() })
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/env.server", () => ({ getServerEnv: mocks.env }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({ rpc: mocks.rpc }) }));
-import { recordSecurityEvent, securityEventFailures } from "./events";
+import { recordSecurityEvent, resetSecurityEventBrake, securityEventFailures } from "./events";
 
 const hashKey = "fixture-security-hash-key-0123456789abcdef";
 const supabaseSecret = "fixture-supabase-secret-key-0123456789abcd";
@@ -22,6 +22,7 @@ const request = (headers: Record<string, string>) => new Request("https://reward
 
 beforeEach(() => {
   vi.resetAllMocks();
+  resetSecurityEventBrake();
   mocks.env.mockReturnValue({ REWARDS_SECURITY_HASH_KEY: hashKey, SUPABASE_SECRET_KEY: supabaseSecret });
   mocks.signal.mockResolvedValue({ error: null });
   mocks.rpc.mockImplementation(() => ({ abortSignal: mocks.signal }));
@@ -41,6 +42,39 @@ describe("event hashing", () => {
     expect(countryOf(new Headers({ "x-vercel-ip-country": "au" }))).toBe("AU");
     expect(countryOf(new Headers({ "x-vercel-ip-country": "Australia" }))).toBeNull();
     expect(countryOf(new Headers())).toBeNull();
+  });
+});
+
+describe("the hash key rule (review L1)", () => {
+  it("refuses a hash key equal to the Supabase secret key, the admin key, the security key, the cron secret or the webhook secret", () => {
+    expect(hashKeyFrom({ REWARDS_SECURITY_HASH_KEY: hashKey })).toBe(hashKey);
+    for (const name of ["SUPABASE_SECRET_KEY", "REWARDS_ADMIN_KEY", "REWARDS_SECURITY_KEY", "CRON_SECRET", "AHP_SYNC_WEBHOOK_SECRET"]) {
+      expect(hashKeyFrom({ REWARDS_SECURITY_HASH_KEY: hashKey, [name]: hashKey }), name).toBeUndefined();
+    }
+    expect(hashKeyFrom({ REWARDS_SECURITY_HASH_KEY: "short" })).toBeUndefined();
+  });
+  it("leaves every hash out when the hash key is the same as the admin key", async () => {
+    mocks.env.mockReturnValue({ REWARDS_SECURITY_HASH_KEY: hashKey, REWARDS_ADMIN_KEY: hashKey });
+    recordSecurityEvent(request({ "x-real-ip": address }), "code_wrong", { email: "anon0001@example.test" });
+    await flush();
+    expect(mocks.rpc.mock.calls[0]![1]).toMatchObject({ p_ip_hash: null, p_subject: null });
+  });
+});
+
+describe("the per-instance brake (review H1)", () => {
+  it("stops calling the database past 30 a minute from one address, but still records other addresses and member kinds", async () => {
+    for (let i = 0; i < 35; i += 1) recordSecurityEvent(request({ "x-real-ip": address }), "admin_401");
+    recordSecurityEvent(request({ "x-real-ip": "198.51.100.99" }), "admin_401");
+    for (let i = 0; i < 35; i += 1) recordSecurityEvent(request({ "x-real-ip": address }), "claim_refused", { detail: "not_linked" });
+    await flush();
+    const kinds = mocks.rpc.mock.calls.map(([, args]) => args.p_kind);
+    expect(kinds.filter((k) => k === "admin_401")).toHaveLength(31);
+    expect(kinds.filter((k) => k === "claim_refused")).toHaveLength(35);
+  });
+  it("stops past 120 a minute of one kind from many addresses", async () => {
+    for (let i = 0; i < 130; i += 1) recordSecurityEvent(request({ "x-real-ip": "198.51.100." + (i % 250) }), "webhook_bad_signature");
+    await flush();
+    expect(mocks.rpc).toHaveBeenCalledTimes(120);
   });
 });
 
@@ -93,13 +127,14 @@ describe("npm run security:hash-ip", () => {
   it("prints exactly the hash the writers store for the same address and key", async () => {
     recordSecurityEvent(request({ "x-real-ip": address }), "admin_401");
     await flush();
-    expect(hashIp(address, hashKey)).toEqual({ out: mocks.rpc.mock.calls[0]![1].p_ip_hash, code: 0 });
+    expect(hashIp(address, { REWARDS_SECURITY_HASH_KEY: hashKey })).toEqual({ out: mocks.rpc.mock.calls[0]![1].p_ip_hash, code: 0 });
   });
   it("prints the hash and nothing else from the command line, and refuses without a key or an address", () => {
     const script = path.resolve(process.cwd(), "scripts/security-hash-ip.mjs");
     const env = { ...process.env, REWARDS_SECURITY_HASH_KEY: hashKey };
     expect(execFileSync(process.execPath, [script, address], { env, encoding: "utf8" })).toBe(`${securityHash(hashKey, address)}\n`);
-    expect(hashIp("", hashKey).code).toBe(1);
-    expect(hashIp(address, undefined)).toEqual({ out: "REWARDS_SECURITY_HASH_KEY is not set (32+ characters) in .env.local.", code: 1 });
+    expect(hashIp("", { REWARDS_SECURITY_HASH_KEY: hashKey }).code).toBe(1);
+    expect(hashIp(address, {}).code).toBe(1);
+    expect(hashIp(address, { REWARDS_SECURITY_HASH_KEY: hashKey, REWARDS_ADMIN_KEY: hashKey })).toEqual({ out: "REWARDS_SECURITY_HASH_KEY is not set in .env.local, is under 32 characters, or is the same as another secret.", code: 1 });
   });
 });

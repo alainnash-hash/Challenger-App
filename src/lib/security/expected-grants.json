@@ -1,7 +1,6 @@
 {
-  "v": 1,
+  "v": 2,
   "generatedFrom": "20261208000000_security_events.sql",
-  "migrationsDigest": "e94977b9ac08d2967d195303829fbb81f3c7ef7145a6a7f16af1232b7acbd3d5",
   "report": {
     "grants": [
       "attendance_days|authenticated|select",
@@ -64,123 +63,189 @@
     "tables": [
       {
         "rls": true,
-        "name": "admin_audit"
+        "kind": "table",
+        "name": "admin_audit",
+        "securityInvoker": null
       },
       {
         "rls": true,
-        "name": "admin_requests"
+        "kind": "table",
+        "name": "admin_requests",
+        "securityInvoker": null
       },
       {
         "rls": true,
-        "name": "attendance_days"
+        "kind": "table",
+        "name": "attendance_days",
+        "securityInvoker": null
       },
       {
         "rls": true,
-        "name": "away_workouts"
+        "kind": "table",
+        "name": "away_workouts",
+        "securityInvoker": null
       },
       {
         "rls": true,
-        "name": "community_posts"
+        "kind": "table",
+        "name": "community_posts",
+        "securityInvoker": null
       },
       {
         "rls": true,
-        "name": "community_replies"
+        "kind": "table",
+        "name": "community_replies",
+        "securityInvoker": null
       },
       {
         "rls": true,
-        "name": "high_fives"
+        "kind": "table",
+        "name": "high_fives",
+        "securityInvoker": null
       },
       {
         "rls": true,
-        "name": "holiday_weeks"
+        "kind": "table",
+        "name": "holiday_weeks",
+        "securityInvoker": null
       },
       {
         "rls": true,
-        "name": "members"
+        "kind": "table",
+        "name": "members",
+        "securityInvoker": null
       },
       {
         "rls": true,
-        "name": "membership_rules"
+        "kind": "table",
+        "name": "membership_rules",
+        "securityInvoker": null
       },
       {
         "rls": true,
-        "name": "mission_completions"
+        "kind": "table",
+        "name": "mission_completions",
+        "securityInvoker": null
       },
       {
         "rls": true,
-        "name": "points_ledger"
+        "kind": "table",
+        "name": "points_ledger",
+        "securityInvoker": null
       },
       {
         "rls": true,
-        "name": "rate_limits"
+        "kind": "table",
+        "name": "rate_limits",
+        "securityInvoker": null
       },
       {
         "rls": true,
-        "name": "recipe_shares"
+        "kind": "table",
+        "name": "recipe_shares",
+        "securityInvoker": null
       },
       {
         "rls": true,
-        "name": "recipes"
+        "kind": "table",
+        "name": "recipes",
+        "securityInvoker": null
       },
       {
         "rls": true,
-        "name": "season_members"
+        "kind": "table",
+        "name": "season_members",
+        "securityInvoker": null
       },
       {
         "rls": true,
-        "name": "season_missions"
+        "kind": "table",
+        "name": "season_missions",
+        "securityInvoker": null
       },
       {
         "rls": true,
-        "name": "season_winners"
+        "kind": "table",
+        "name": "season_winners",
+        "securityInvoker": null
       },
       {
         "rls": true,
-        "name": "seasons"
+        "kind": "table",
+        "name": "seasons",
+        "securityInvoker": null
       },
       {
         "rls": true,
-        "name": "security_events"
+        "kind": "table",
+        "name": "security_event_drops",
+        "securityInvoker": null
       },
       {
         "rls": true,
-        "name": "settings"
+        "kind": "table",
+        "name": "security_events",
+        "securityInvoker": null
       },
       {
         "rls": true,
-        "name": "share_claims"
+        "kind": "table",
+        "name": "settings",
+        "securityInvoker": null
       },
       {
         "rls": true,
-        "name": "sync_events"
+        "kind": "table",
+        "name": "share_claims",
+        "securityInvoker": null
       },
       {
         "rls": true,
-        "name": "week_awards"
+        "kind": "table",
+        "name": "sync_events",
+        "securityInvoker": null
       },
       {
         "rls": true,
-        "name": "week_winners"
+        "kind": "table",
+        "name": "week_awards",
+        "securityInvoker": null
       },
       {
         "rls": true,
-        "name": "weekly_streaks"
+        "kind": "table",
+        "name": "week_winners",
+        "securityInvoker": null
       },
       {
         "rls": true,
-        "name": "workout_assignments"
+        "kind": "table",
+        "name": "weekly_streaks",
+        "securityInvoker": null
       },
       {
         "rls": true,
-        "name": "workout_exercises"
+        "kind": "table",
+        "name": "workout_assignments",
+        "securityInvoker": null
       },
       {
         "rls": true,
-        "name": "workout_starts"
+        "kind": "table",
+        "name": "workout_exercises",
+        "securityInvoker": null
       },
       {
         "rls": true,
-        "name": "workouts"
+        "kind": "table",
+        "name": "workout_starts",
+        "securityInvoker": null
+      },
+      {
+        "rls": true,
+        "kind": "table",
+        "name": "workouts",
+        "securityInvoker": null
       }
     ],
     "policies": [
@@ -205,65 +270,66 @@
       "workouts|member reads assigned workouts|select|authenticated"
     ],
     "functions": [
-      "public.admin_mission_archive(uuid)",
-      "public.admin_mission_save(uuid,date,text,text,text,integer)",
-      "public.admin_season_standings()",
-      "public.admin_set_bonus_points(integer[])",
-      "public.admin_share_claims(text,integer)",
-      "public.admin_share_new_count()",
-      "public.admin_share_review(uuid,text,text,text,uuid)",
-      "public.admin_week_standings(date)",
-      "public.admin_workout_archive(uuid)",
-      "public.admin_workout_create(text,text,text,date,integer,jsonb,text[],boolean,text)",
-      "public.apply_attendance_days(jsonb)",
-      "public.apply_membership_changes(jsonb)",
-      "public.award_season_prizes()",
-      "public.award_week_bonus(date)",
-      "public.away_refusal(uuid,public.seasons,date)",
-      "public.claim_member_number(uuid,text,uuid)",
-      "public.claim_recipe_share(text)",
-      "public.community_delete_post(uuid)",
-      "public.community_delete_reply(uuid)",
-      "public.community_feed(integer)",
-      "public.community_hide_post(uuid,text)",
-      "public.community_hide_reply(uuid,text)",
-      "public.community_high_five(uuid)",
-      "public.community_post(text,uuid)",
-      "public.community_reply(uuid,text)",
-      "public.complete_workout(uuid)",
-      "public.current_member_id()",
-      "public.gym_today()",
-      "public.holiday_on(uuid,public.seasons,date)",
-      "public.last_week_winners()",
-      "public.leaderboard_season()",
-      "public.leaderboard_week(date)",
-      "public.member_current(uuid)",
-      "public.mission_points(public.season_missions,public.seasons)",
-      "public.my_points_balance()",
-      "public.own_season_sessions(public.seasons,uuid)",
-      "public.range_standings(public.seasons,date,date)",
-      "public.record_security_event(text,text,uuid,text,text,text,integer[])",
-      "public.running_season(date)",
-      "public.season_mission_week(public.seasons,date)",
-      "public.season_opens(public.seasons)",
-      "public.season_standings(public.seasons)",
-      "public.season_week_end(public.seasons,date)",
-      "public.season_week_start(public.seasons,date)",
-      "public.security_grants_report()",
-      "public.security_signals(timestamp with time zone,text[],integer)",
-      "public.set_singlet_size(text)",
-      "public.set_updated_at()",
-      "public.survivor_cancel_workout()",
-      "public.survivor_claim_share()",
-      "public.survivor_finish_workout()",
-      "public.survivor_join()",
-      "public.survivor_log_away(text)",
-      "public.survivor_mark_gym_mission(uuid)",
-      "public.survivor_set_holiday(boolean)",
-      "public.survivor_start_workout(text)",
-      "public.take_rate_limit(text,integer,integer)",
-      "public.unlink_member(uuid,uuid)",
-      "public.week_standings(public.seasons,date)"
+      "public.admin_mission_archive(uuid)|definer|search_path=\"\"",
+      "public.admin_mission_save(uuid,date,text,text,text,integer)|definer|search_path=\"\"",
+      "public.admin_season_standings()|definer|search_path=\"\"",
+      "public.admin_set_bonus_points(integer[])|definer|search_path=\"\"",
+      "public.admin_share_claims(text,integer)|definer|search_path=\"\"",
+      "public.admin_share_new_count()|definer|search_path=\"\"",
+      "public.admin_share_review(uuid,text,text,text,uuid)|definer|search_path=\"\"",
+      "public.admin_week_standings(date)|definer|search_path=\"\"",
+      "public.admin_workout_archive(uuid)|definer|search_path=\"\"",
+      "public.admin_workout_create(text,text,text,date,integer,jsonb,text[],boolean,text)|definer|search_path=\"\"",
+      "public.apply_attendance_days(jsonb)|definer|search_path=\"\"",
+      "public.apply_membership_changes(jsonb)|definer|search_path=\"\"",
+      "public.award_season_prizes()|definer|search_path=\"\"",
+      "public.award_week_bonus(date)|definer|search_path=\"\"",
+      "public.away_refusal(uuid,public.seasons,date)|definer|search_path=\"\"",
+      "public.claim_member_number(uuid,text,uuid)|definer|search_path=\"\"",
+      "public.claim_recipe_share(text)|definer|search_path=\"\"",
+      "public.community_delete_post(uuid)|definer|search_path=\"\"",
+      "public.community_delete_reply(uuid)|definer|search_path=\"\"",
+      "public.community_feed(integer)|definer|search_path=\"\"",
+      "public.community_hide_post(uuid,text)|definer|search_path=\"\"",
+      "public.community_hide_reply(uuid,text)|definer|search_path=\"\"",
+      "public.community_high_five(uuid)|definer|search_path=\"\"",
+      "public.community_post(text,uuid)|definer|search_path=\"\"",
+      "public.community_reply(uuid,text)|definer|search_path=\"\"",
+      "public.complete_workout(uuid)|definer|search_path=\"\"",
+      "public.current_member_id()|definer|search_path=public",
+      "public.gym_today()|definer|search_path=\"\"",
+      "public.holiday_on(uuid,public.seasons,date)|definer|search_path=\"\"",
+      "public.last_week_winners()|definer|search_path=\"\"",
+      "public.leaderboard_season()|definer|search_path=\"\"",
+      "public.leaderboard_week(date)|definer|search_path=\"\"",
+      "public.member_current(uuid)|definer|search_path=\"\"",
+      "public.mission_points(public.season_missions,public.seasons)|definer|search_path=\"\"",
+      "public.my_points_balance()|definer|search_path=\"\"",
+      "public.own_season_sessions(public.seasons,uuid)|definer|search_path=\"\"",
+      "public.range_standings(public.seasons,date,date)|definer|search_path=\"\"",
+      "public.record_security_event(text,text,uuid,text,text,text,integer[])|definer|search_path=\"\"",
+      "public.running_season(date)|definer|search_path=\"\"",
+      "public.season_mission_week(public.seasons,date)|definer|search_path=\"\"",
+      "public.season_opens(public.seasons)|definer|search_path=\"\"",
+      "public.season_standings(public.seasons)|definer|search_path=\"\"",
+      "public.season_week_end(public.seasons,date)|definer|search_path=\"\"",
+      "public.season_week_start(public.seasons,date)|definer|search_path=\"\"",
+      "public.security_grants_report()|definer|search_path=\"\"",
+      "public.security_signals(timestamp with time zone,text[],integer)|definer|search_path=\"\"",
+      "public.security_try_date(text)|invoker|search_path=\"\"",
+      "public.set_singlet_size(text)|definer|search_path=\"\"",
+      "public.set_updated_at()|invoker|",
+      "public.survivor_cancel_workout()|definer|search_path=\"\"",
+      "public.survivor_claim_share()|definer|search_path=\"\"",
+      "public.survivor_finish_workout()|definer|search_path=\"\"",
+      "public.survivor_join()|definer|search_path=\"\"",
+      "public.survivor_log_away(text)|definer|search_path=\"\"",
+      "public.survivor_mark_gym_mission(uuid)|definer|search_path=\"\"",
+      "public.survivor_set_holiday(boolean)|definer|search_path=\"\"",
+      "public.survivor_start_workout(text)|definer|search_path=\"\"",
+      "public.take_rate_limit(text,integer,integer)|definer|search_path=\"\"",
+      "public.unlink_member(uuid,uuid)|definer|search_path=\"\"",
+      "public.week_standings(public.seasons,date)|definer|search_path=\"\""
     ]
   }
 }
