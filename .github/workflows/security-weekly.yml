@@ -17,9 +17,9 @@ jobs:
     timeout-minutes: 15
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5.1.0, pinned to its commit (review L3)
         with: { fetch-depth: 0, persist-credentials: false }
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444   # v5.0.0, pinned to its commit
         with: { node-version-file: .nvmrc }
       - name: npm audit (reads the lock file; installs nothing)
         continue-on-error: true
@@ -48,7 +48,8 @@ jobs:
         continue-on-error: true
         env:
           DRY_RUN: ${{ vars.SECURITY_WATCH_SEND == 'true' && 'false' || 'true' }}
-          SECURITY_REPORT_SECRET: ${{ secrets.SECURITY_REPORT_SECRET }}
+          # The signing secret reaches this step only when sending is switched on (review L3).
+          SECURITY_REPORT_SECRET: ${{ vars.SECURITY_WATCH_SEND == 'true' && secrets.SECURITY_REPORT_SECRET || '' }}
           SECURITY_REPORT_URL: ${{ vars.SECURITY_REPORT_URL }}
         # The dashboard's report reader knows this repo as "ahp-rewards" exactly (Jimmy, 4 Dec), not by its GitHub name.
         run: node scripts/security-weekly.mjs --repo ahp-rewards --run-id "${{ github.run_id }}-${{ github.run_attempt }}" --audit audit.json --gitleaks gitleaks.json --commits "$(cat commits.txt)" --dirs src,scripts,public
