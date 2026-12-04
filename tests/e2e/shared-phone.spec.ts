@@ -1,0 +1,29 @@
+import { expect, test } from "@playwright/test";
+
+// Pages are kept in the app's memory for 30 s so tab switches are instant
+// (next.config staleTimes). On a shared phone, signing out must clear that, so
+// the next person never sees the previous member's account (Jimmy, 4 Dec).
+test.use({ storageState: { cookies: [], origins: [] } });
+
+test("after sign-out, no previous member's page comes back from the app's cache", async ({ page }) => {
+  await page.goto("/join");
+  await page.getByLabel("Email address").fill("member@example.test");
+  await page.getByRole("button", { name: "Email me a code" }).click();
+  await page.getByLabel("Sign-in code").fill("123456");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL("/account");
+  await expect(page.getByText("member@example.test")).toBeVisible();
+
+  // Visit Home and come back, so Account is in the 30-second cache.
+  await page.getByRole("link", { name: "Close", exact: true }).click();
+  await expect(page).toHaveURL("/");
+  await page.getByRole("link", { name: "Account", exact: true }).click();
+  await expect(page.getByText("member@example.test")).toBeVisible();
+
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.waitForURL((url) => !url.pathname.startsWith("/auth/"));
+  await page.goto("/");
+  await page.getByRole("link", { name: "Account", exact: true }).click();
+  await expect(page.getByText("member@example.test")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+});
