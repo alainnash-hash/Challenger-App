@@ -1,4 +1,6 @@
-// Shown while a page's data loads (security review UI #9).
+import { PageSkeleton } from "@/components/page-skeleton";
+
+// Shown while a page's data loads (security review UI #9): Home's shape by default.
 export default function Loading() {
-  return <p role="status" className="placeholder-copy">Loading…</p>;
+  return <PageSkeleton variant="home" />;
 }
