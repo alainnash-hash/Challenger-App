@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { localDate, summariseWeeks } from "@/lib/domain/attendance";
 import type { HomeDashboardData } from "@/lib/domain/home";
+import type { ProfileData } from "@/lib/domain/profile";
 import { weeklyRecap } from "@/lib/domain/recap";
 import { survivorProgress, type SurvivorRows } from "@/lib/domain/survivor";
 import type { LinkIssue } from "./link";
@@ -20,7 +21,8 @@ export type MemberProgress =
   | { kind: "signed_out" }
   | { kind: "unavailable" }
   | { kind: "unlinked"; linkIssue: LinkIssue | null }
-  | { kind: "linked"; home: HomeDashboardData };
+  // profile: the "You" screen, built from the same rows (no extra reads).
+  | { kind: "linked"; home: HomeDashboardData; profile: ProfileData };
 
 // The season rows the page read, without what comes from the member (their
 // days and membership snapshot).

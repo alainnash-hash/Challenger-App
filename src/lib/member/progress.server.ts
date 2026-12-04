@@ -2,6 +2,7 @@ import "server-only";
 
 import { after } from "next/server";
 import { createAhpSyncClient } from "@/lib/ahp-sync/client";
+import { profileFromRows } from "@/lib/domain/profile";
 import { recapLedgerSources } from "@/lib/domain/recap";
 import { getServerEnv } from "@/lib/env.server";
 import { takeRateLimit } from "@/lib/security/rate-limit";
@@ -89,7 +90,12 @@ export async function getMemberProgress(now: number): Promise<MemberProgress> {
     }
     // Every holiday week the member has used, in any season (already read in the same round; RLS limits it to their own).
     const holidayWeeks = (holiday.data ?? []).map((entry) => entry.week_start);
-    return { kind: "linked", home: homeFromRows({ member, settings: settings.data, days: days.data ?? [], balance: balance.data, now, season, workouts, holidayWeeks, ledger: ledger.error ? null : ledger.data }) };
+    return {
+      kind: "linked",
+      home: homeFromRows({ member, settings: settings.data, days: days.data ?? [], balance: balance.data, now, season, workouts, holidayWeeks, ledger: ledger.error ? null : ledger.data }),
+      // The "You" screen reads the same rows again: an unreadable away list just leaves those days out.
+      profile: profileFromRows({ days: days.data ?? [], away: away.error ? [] : away.data ?? [], settings: settings.data, holidayWeeks, now }),
+    };
   } catch {
     return { kind: "unavailable" };
   }

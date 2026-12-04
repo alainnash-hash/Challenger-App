@@ -1133,3 +1133,88 @@ html[data-holiday] .recipe-button:focus-visible { outline-color: var(--foregroun
   .singlet-chip span { transition: none; }
 }
 /* ===== end Survivor singlet ===== */
+/* ===== "You" profile (/you): this week ring, past 12 weeks, streak calendar, training log ===== */
+.you { display: flex; flex-direction: column; gap: 16px; }
+.you > * { animation: rise-in 520ms var(--ease-out) backwards; }
+.you > :nth-child(2) { animation-delay: 60ms; }
+.you > :nth-child(3) { animation-delay: 120ms; }
+.you > :nth-child(n + 4) { animation-delay: 180ms; }
+.you h1, .you h2 { overflow-wrap: anywhere; }
+.you h2 { font: var(--type-card); }
+.you-card-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.you-empty { padding-top: 4px; }
+
+/* This week */
+.you-week { display: flex; align-items: center; gap: 18px; }
+.you-ring { flex-shrink: 0; }
+.you-ring-arc { animation: you-ring-in 900ms var(--ease-out) 200ms backwards; }
+@keyframes you-ring-in { from { stroke-dasharray: 0 290; } }
+.you-ring-number { fill: var(--foreground); font: 700 2.25rem var(--font-space-grotesk), sans-serif; }
+.you-ring-of { fill: var(--muted-foreground); font: 500 0.8125rem var(--font-inter), sans-serif; }
+.you-week-copy { display: grid; gap: 4px; min-width: 0; }
+.you-week-note { color: var(--primary); font-weight: 600; font-size: 0.9375rem; }
+
+/* Past 12 weeks */
+.you-weeks { display: grid; gap: 12px; }
+.you-chart { display: grid; gap: 10px; margin: 0; }
+.you-chart svg { width: 100%; height: auto; overflow: visible; }
+.you-target-line { stroke: var(--muted-foreground); stroke-width: 1; stroke-dasharray: 3 4; opacity: 0.7; }
+.you-chart-label { fill: var(--muted-foreground); font: 500 10px var(--font-inter), sans-serif; }
+.you-bar { transform-box: fill-box; transform-origin: bottom; animation: you-bar-grow 600ms var(--ease-out) backwards; }
+@keyframes you-bar-grow { from { scale: 1 0; } }
+.you-bar[data-bar="completed"], .you-legend [data-bar="completed"]::before { fill: var(--primary); background: var(--primary); }
+.you-bar[data-bar="holiday"], .you-legend [data-bar="holiday"]::before { fill: var(--blue); background: var(--blue); }
+.you-bar[data-bar="holiday"] { opacity: 0.55; }
+.you-bar[data-bar="saver"] { fill: none; stroke: var(--blue); stroke-width: 2; }
+.you-legend [data-bar="saver"]::before { background: transparent; border: 2px solid var(--blue); }
+.you-bar[data-bar="missed"], .you-legend [data-bar="missed"]::before { fill: #4A505C; background: #4A505C; }
+.you-bar[data-bar="current"] { fill: rgb(200 240 75 / 0.25); stroke: var(--primary); stroke-width: 1.5; }
+.you-bar[data-bar="before"] { fill: var(--border); }
+.you-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; list-style: none; padding: 0; margin: 0; color: var(--muted-foreground); font-size: 0.75rem; }
+.you-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.you-legend li::before { content: ""; width: 10px; height: 10px; border-radius: 3px; }
+
+/* Streak calendar */
+.you-calendar { display: grid; gap: 10px; }
+.you-calendar-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.you-calendar-title { display: grid; gap: 2px; text-align: center; min-width: 0; }
+.you-arrow { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; border: 1px solid var(--border); border-radius: 14px; background: var(--raised); color: var(--foreground); }
+.you-arrow:disabled { opacity: 0.35; }
+.you-arrow:focus-visible, .you-bubble-button:focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; }
+.you-month { animation: panel-in 260ms var(--ease-out) backwards; touch-action: pan-y; }
+.you-month table { width: 100%; border-collapse: separate; border-spacing: 0 2px; table-layout: fixed; }
+.you-month th { height: 28px; color: var(--muted-foreground); font-size: 0.6875rem; font-weight: 600; }
+.you-month td { position: relative; height: 46px; padding: 0; text-align: center; vertical-align: middle; }
+.you-month td[data-holiday] { background: rgb(141 180 255 / 0.12); }
+.you-month tr td[data-holiday]:first-child { border-radius: 12px 0 0 12px; }
+.you-month tr td[data-holiday]:last-child { border-radius: 0 12px 12px 0; }
+.you-day { display: block; font-size: 0.875rem; line-height: 22px; }
+.you-month td[data-outside] .you-day { opacity: 0.3; }
+.you-month td[data-future] .you-day { color: var(--muted-foreground); }
+.you-month td[data-today] .you-day { display: inline-grid; place-items: center; width: 26px; height: 26px; border: 1.5px solid var(--foreground); border-radius: 50%; line-height: 1; font-weight: 700; }
+.you-dot { display: block; width: 8px; height: 8px; margin: 3px auto 0; border-radius: 50%; background: transparent; }
+.you-month td[data-today] .you-dot { margin-top: 1px; }
+.you-dot[data-on] { background: var(--primary); }
+.you-month td[data-outside] .you-dot[data-on] { opacity: 0.4; }
+
+/* Training log */
+.you-log { display: grid; gap: 12px; }
+.you-bubbles { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; list-style: none; padding: 0; margin: 0; }
+.you-bubble-button { display: grid; justify-items: center; gap: 4px; width: 100%; min-height: 44px; padding: 4px 0; border: 0; border-radius: 14px; background: transparent; color: var(--muted-foreground); font: inherit; font-size: 0.75rem; font-weight: 600; }
+.you-bubble-button[aria-pressed="true"] { background: var(--raised); color: var(--foreground); }
+.you-bubble-button[data-today] .you-bubble-day { color: var(--primary); }
+.you-bubble-button[data-future] { opacity: 0.55; }
+.you-bubble-stage { display: grid; place-items: center; width: 100%; height: 48px; }
+.you-bubble { display: block; border-radius: 50%; background: var(--primary); transition: scale 200ms var(--ease-spring); }
+.you-bubble[data-level="0"] { width: 8px; height: 8px; background: var(--border); }
+.you-bubble[data-level="1"] { width: 20px; height: 20px; opacity: 0.65; }
+.you-bubble[data-level="2"] { width: 32px; height: 32px; opacity: 0.85; }
+.you-bubble[data-level="3"] { width: 44px; height: 44px; }
+.you-bubble-button:active .you-bubble { scale: 0.92; }
+.you-log-detail { font-size: 0.875rem; line-height: 1.5; min-height: 1.5em; }
+
+.you-account { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 0 20px; border: 1px solid var(--border); border-radius: 18px; background: var(--card); font-weight: 600; }
+.you-account:focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; }
+html[data-holiday] .you-bar[data-bar="current"] { fill: rgb(11 107 122 / 0.2); }
+html[data-holiday] .you-bar[data-bar="missed"], html[data-holiday] .you-legend [data-bar="missed"]::before { fill: #9DB2BC; background: #9DB2BC; }
+/* ===== end "You" profile ===== */

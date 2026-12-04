@@ -3,8 +3,9 @@ import Link from "next/link";
 import { UserRound, X } from "lucide-react";
 
 // The app's top bar (Nash's reference, 2026-12-03): the gym logo on the left,
-// the account button on the right. A page opened from the bar (Account) shows
-// a close button back to Home instead.
+// the You button on the right (the member's own training; the Account page is
+// one tap on from there). A page opened from the bar shows a close button back
+// to Home instead.
 export function AppBar({ closeHref }: { closeHref?: string }) {
   return (
     <header className="app-bar">
@@ -14,7 +15,7 @@ export function AppBar({ closeHref }: { closeHref?: string }) {
         </Link>
         {closeHref
           ? <Link className="profile-link" href={closeHref} aria-label="Close"><X size={20} aria-hidden="true" /></Link>
-          : <Link className="profile-link" href="/account" prefetch={false} aria-label="Account"><UserRound size={20} aria-hidden="true" /></Link>}
+          : <Link className="profile-link" href="/you" prefetch={false} aria-label="You"><UserRound size={20} aria-hidden="true" /></Link>}
       </div>
     </header>
   );
