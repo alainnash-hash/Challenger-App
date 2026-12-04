@@ -130,7 +130,8 @@ export function adminStore(admin = createAdminClient()) {
     },
     async saveMission(id: string | null, mission: { weekStart: string; title: string; description: string; place: "app" | "gym"; points: number }) {
       const data = check(await admin.rpc("admin_mission_save", {
-        p_id: id, p_week_start: mission.weekStart, p_title: mission.title, p_body: mission.description, p_place: mission.place, p_points: mission.points,
+        // The generated types can't say these arguments take null; the functions do.
+        p_id: id as string, p_week_start: mission.weekStart, p_title: mission.title, p_body: mission.description, p_place: mission.place, p_points: mission.points,
       })) as { result?: string; id?: string } | null;
       return { result: data?.result ?? "unavailable", id: data?.id };
     },
@@ -139,8 +140,8 @@ export function adminStore(admin = createAdminClient()) {
     },
     async createWorkout(workout: { title: string; coachName: string; note: string | null; dueOn: string; points: number; exercises: { name: string; detail?: string }[]; memberNumbers: string[] | null; all: boolean; staffName: string }) {
       const data = check(await admin.rpc("admin_workout_create", {
-        p_title: workout.title, p_coach: workout.coachName, p_note: workout.note, p_due: workout.dueOn, p_points: workout.points,
-        p_exercises: workout.exercises as unknown as Json, p_member_numbers: workout.memberNumbers, p_all: workout.all, p_staff: workout.staffName,
+        p_title: workout.title, p_coach: workout.coachName, p_note: workout.note as string, p_due: workout.dueOn, p_points: workout.points,
+        p_exercises: workout.exercises as unknown as Json, p_member_numbers: workout.memberNumbers as string[], p_all: workout.all, p_staff: workout.staffName,
       })) as { result?: string; id?: string; assigned?: number; not_found?: string[]; not_current?: string[] } | null;
       return { result: data?.result ?? "unavailable", id: data?.id, assigned: data?.assigned ?? 0, notFound: data?.not_found ?? [], notCurrent: data?.not_current ?? [] };
     },
