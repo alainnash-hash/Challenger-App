@@ -42,7 +42,9 @@ test.describe("first visit of the day", () => {
     await expect(intro).toHaveCount(0, { timeout: 3000 });
 
     for (let round = 0; round < 2; round += 1) {
-      await page.getByRole("link", { name: "Account", exact: true }).click();
+      await page.getByRole("link", { name: "You", exact: true }).click();
+      await expect(page).toHaveURL("/you");
+      await page.getByRole("link", { name: "Account and membership" }).click();
       await expect(page).toHaveURL("/account");
       await page.getByRole("link", { name: "Close", exact: true }).click();
       await expect(page).toHaveURL("/");

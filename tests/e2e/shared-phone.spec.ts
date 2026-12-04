@@ -17,13 +17,15 @@ test("after sign-out, no previous member's page comes back from the app's cache"
   // Visit Home and come back, so Account is in the 30-second cache.
   await page.getByRole("link", { name: "Close", exact: true }).click();
   await expect(page).toHaveURL("/");
-  await page.getByRole("link", { name: "Account", exact: true }).click();
+  await page.getByRole("link", { name: "You", exact: true }).click();
+  await page.getByRole("link", { name: "Account and membership" }).click();
   await expect(page.getByText("member@example.test")).toBeVisible();
 
   await page.getByRole("button", { name: "Sign out" }).click();
   await page.waitForURL((url) => !url.pathname.startsWith("/auth/"));
   await page.goto("/");
-  await page.getByRole("link", { name: "Account", exact: true }).click();
+  await page.getByRole("link", { name: "You", exact: true }).click();
+  await page.getByRole("link", { name: "Account and membership" }).click();
   await expect(page.getByText("member@example.test")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
 });
