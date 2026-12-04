@@ -742,18 +742,33 @@ export type Database = {
       share_claims: {
         Row: {
           created_at: string
+          id: string
           member_id: string
+          review_note: string | null
+          review_state: string
+          reviewed_at: string | null
+          reviewed_by: string | null
           week_start: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
+          id?: string
           member_id: string
+          review_note?: string | null
+          review_state?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           week_start: string
         }
         Update: {
           created_at?: string
+          id?: string
           member_id?: string
+          review_note?: string | null
+          review_state?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           week_start?: string
         }
         Relationships: [
@@ -1018,6 +1033,25 @@ export type Database = {
         }[]
       }
       admin_set_bonus_points: { Args: { p_points: number[] }; Returns: Json }
+      admin_share_claims: {
+        Args: { p_limit: number; p_state: string }
+        Returns: {
+          claimed_at: string
+          id: string
+          member_number: string | null
+          points: number
+          review_note: string | null
+          review_state: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          week_start: string
+        }[]
+      }
+      admin_share_new_count: { Args: Record<PropertyKey, never>; Returns: number }
+      admin_share_review: {
+        Args: { p_action: string; p_actor: string; p_id: string; p_note: string; p_request_id: string }
+        Returns: Json
+      }
       admin_week_standings: {
         Args: { p_week_start: string }
         Returns: {

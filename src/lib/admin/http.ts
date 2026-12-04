@@ -35,6 +35,21 @@ export async function readAdminJson(request: Request): Promise<unknown> {
 }
 
 export const actorSchema = z.object({ staffId: z.uuid(), name: z.string().trim().min(1).max(80) }).strict();
+// Story-share review (shapes agreed with Jimmy, 4 Dec).
+export const adminShareReviewSchema = z.object({
+  id: z.uuid(),
+  action: z.enum(["seen", "reverse"]),
+  note: z.string().trim().max(200).optional(),
+  actor: actorSchema,
+  requestId: z.uuid(),
+}).strict();
+export const adminShareListSchema = z.object({
+  state: z.enum(["new", "all"]).default("new"),
+  // Capped at 50 here and again in the database.
+  limit: z.coerce.number().int().min(1).transform((value) => Math.min(value, 50)).default(50),
+});
+// "invalid" with the first failing field's name (never its value).
+export const invalidField = (error: z.ZodError) => reply({ error: "invalid", field: error.issues[0]?.path.join(".") || "body" }, 400);
 export const adminLinkSchema = z.object({
   memberId: z.uuid(),
   memberNumber: memberNumberSchema,

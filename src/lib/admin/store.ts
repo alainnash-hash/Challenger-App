@@ -159,6 +159,27 @@ export function adminStore(admin = createAdminClient()) {
       })) as { result?: string; id?: string } | null;
       return { result: data?.result ?? "unavailable", id: data?.id };
     },
+    // Story shares for staff review, newest first, and how many still wait for a look.
+    async shareClaims(state: "new" | "all", limit: number) {
+      const rows = check(await admin.rpc("admin_share_claims", { p_state: state, p_limit: limit })) ?? [];
+      return rows.map((row) => ({
+        id: row.id, memberNumber: row.member_number, weekStart: row.week_start, claimedAt: new Date(row.claimed_at).toISOString(), points: row.points,
+        reviewState: row.review_state, reviewedAt: row.reviewed_at === null ? null : new Date(row.reviewed_at).toISOString(),
+        reviewedBy: row.reviewed_by, reviewNote: row.review_note,
+      }));
+    },
+    async shareNewCount(): Promise<number> {
+      return Number(check(await admin.rpc("admin_share_new_count")) ?? 0);
+    },
+    // Mark a share Seen or take its points back. The request id is claimed inside the
+    // function, in the same transaction as the work, so a repeat gets the first answer.
+    async reviewShare(review: { id: string; action: "seen" | "reverse"; note: string | null; actor: string; requestId: string }) {
+      const data = check(await admin.rpc("admin_share_review", {
+        // The generated types can't say the note takes null; the function does.
+        p_id: review.id, p_action: review.action, p_note: review.note as string, p_actor: review.actor, p_request_id: review.requestId,
+      })) as { result?: string; id?: string; review_state?: string; points_reversed?: number } | null;
+      return { result: data?.result ?? "unavailable", id: data?.id, reviewState: data?.review_state, pointsReversed: data?.points_reversed ?? 0 };
+    },
     async archiveMission(id: string): Promise<string> {
       return resultOf(check(await admin.rpc("admin_mission_archive", { p_id: id })));
     },
