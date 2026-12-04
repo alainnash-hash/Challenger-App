@@ -161,13 +161,16 @@ export function adminStore(admin = createAdminClient()) {
       })) as { result?: string; id?: string } | null;
       return { result: data?.result ?? "unavailable", id: data?.id };
     },
-    // Story shares for staff review, newest first, and how many still wait for a look.
+    // Story and recipe shares for staff review, newest first, and how many still wait for a look.
+    // kind and recipeTitle are the two fields added for recipe shares; a function that predates
+    // them (the code can deploy before the migration) answers as story shares.
     async shareClaims(state: "new" | "all", limit: number) {
       const rows = check(await admin.rpc("admin_share_claims", { p_state: state, p_limit: limit })) ?? [];
       return rows.map((row) => ({
         id: row.id, memberNumber: row.member_number, weekStart: row.week_start, claimedAt: new Date(row.claimed_at).toISOString(), points: row.points,
         reviewState: row.review_state, reviewedAt: row.reviewed_at === null ? null : new Date(row.reviewed_at).toISOString(),
         reviewedBy: row.reviewed_by, reviewNote: row.review_note,
+        kind: row.kind === "recipe" ? "recipe" as const : "story" as const, recipeTitle: row.recipe_title ?? null,
       }));
     },
     async shareNewCount(): Promise<number> {

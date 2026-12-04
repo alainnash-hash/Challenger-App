@@ -22,6 +22,8 @@ export const tables = [
   "community_posts",
   "mission_completions",
   "share_claims",
+  "recipes",
+  "recipe_shares",
   "high_fives",
   "workouts",
   "workout_exercises",
