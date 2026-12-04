@@ -2,6 +2,7 @@ import "server-only";
 
 import { after } from "next/server";
 import { createAhpSyncClient } from "@/lib/ahp-sync/client";
+import { recapLedgerSources } from "@/lib/domain/recap";
 import { getServerEnv } from "@/lib/env.server";
 import { takeRateLimit } from "@/lib/security/rate-limit";
 import { createClient } from "@/lib/supabase/server";
@@ -25,9 +26,9 @@ export async function getMemberProgress(now: number): Promise<MemberProgress> {
       return status >= 500 ? { kind: "unavailable" } : { kind: "signed_out" };
     }
 
-    const [memberRow, settings, days, balance, seasonRow, joined, away, completions, holiday, shares, workouts] = await Promise.all([
+    const [memberRow, settings, days, balance, seasonRow, joined, away, completions, holiday, shares, workouts, ledger] = await Promise.all([
       client.from("members").select("id, first_name, nickname, status, link_issue, entitlements, clubfit_member_id, backfilled_at").eq("auth_user_id", userId).maybeSingle(),
-      client.from("settings").select("timezone, core_checkins_per_week, points_start_date").single(),
+      client.from("settings").select("timezone, core_checkins_per_week, points_start_date, points_checkin, points_recovery").single(),
       // Newest first; about two and a half years of visits is plenty for a streak.
       client.from("attendance_days").select("local_date, kinds").order("local_date", { ascending: false }).limit(1000),
       client.rpc("my_points_balance"),
@@ -43,6 +44,11 @@ export async function getMemberProgress(now: number): Promise<MemberProgress> {
       client.from("holiday_weeks").select("season_id, week_start"),
       client.from("share_claims").select("week_start").order("week_start", { ascending: false }).limit(100),
       memberWorkouts(client),
+      // The "Last week" card's non-visit points. The gym's time zone isn't known yet in
+      // this round, so take every such row from the last 15 days (more than any week
+      // plus the last one can span in any time zone) and let weeklyRecap pick the week.
+      client.from("points_ledger").select("amount, source_type, created_at").in("source_type", [...recapLedgerSources])
+        .gte("created_at", new Date(now - 15 * 86_400_000).toISOString()).limit(500),
     ]);
     if (memberRow.error) return { kind: "unavailable" };
     const member = memberRow.data;
@@ -76,7 +82,7 @@ export async function getMemberProgress(now: number): Promise<MemberProgress> {
     }
     // Every holiday week the member has used, in any season (already read in the same round; RLS limits it to their own).
     const holidayWeeks = (holiday.data ?? []).map((entry) => entry.week_start);
-    return { kind: "linked", home: homeFromRows({ member, settings: settings.data, days: days.data ?? [], balance: balance.data, now, season, workouts, holidayWeeks }) };
+    return { kind: "linked", home: homeFromRows({ member, settings: settings.data, days: days.data ?? [], balance: balance.data, now, season, workouts, holidayWeeks, ledger: ledger.error ? null : ledger.data }) };
   } catch {
     return { kind: "unavailable" };
   }

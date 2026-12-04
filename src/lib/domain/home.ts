@@ -42,6 +42,7 @@ export const homeDashboardSchema = z.object({
     joined: z.boolean().default(true),
     running: z.boolean().default(true),
     startsOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    weekOneOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     lapsed: z.boolean().default(false),
     mission: z.object({
       id: z.string().min(1).max(64),
@@ -57,6 +58,24 @@ export const homeDashboardSchema = z.object({
       from: z.string().max(10).optional(), to: z.string().max(10).optional(),
     }).strict().optional(),
   }).strict().refine((season) => season.week <= season.weeks).optional(),
+  // How last week went (weeklyRecap in ./recap); absent until the member has a past visit.
+  recap: z.object({
+    weekStart: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    days: z.array(z.boolean()).length(7),
+    visits: count,
+    target: z.number().int().positive().safe(),
+    streak: count,
+    points: count,
+    missionsDone: count.optional(),
+    highlight: z.discriminatedUnion("kind", [
+      z.object({ kind: z.literal("personal_best") }).strict(),
+      z.object({ kind: z.literal("best_since"), since: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).strict(),
+      z.object({ kind: z.literal("streak"), weeks: count }).strict(),
+      z.object({ kind: z.literal("target_met") }).strict(),
+      z.object({ kind: z.literal("showed_up") }).strict(),
+      z.object({ kind: z.literal("fresh") }).strict(),
+    ]),
+  }).strict().optional(),
   // Coach workouts assigned to this member (the note is theirs alone).
   workouts: z.array(z.object({
     id: z.string().min(1).max(64),

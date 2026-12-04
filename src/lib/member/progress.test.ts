@@ -76,3 +76,35 @@ describe("a linked member's Home data", () => {
     expect(home.weeklyStreak).toBe(0);
   });
 });
+
+describe("a linked member's Last week recap", () => {
+  const rules = { ...settings, points_start_date: "2026-11-01", points_checkin: 10, points_recovery: 15 };
+  const ledger = [
+    { amount: 40, source_type: "season_mission", created_at: "2026-11-26T01:00:00Z" },
+    // This week, so not last week's.
+    { amount: 10, source_type: "story_share", created_at: "2026-12-02T01:00:00Z" },
+  ];
+  it("recaps 23 to 29 Nov from the member's own days and ledger rows", () => {
+    const home = homeFromRows({ member, settings: rules, days, balance: 0, now, ledger });
+    // Visits 23, 25 and 27 Nov (24 Nov was revoked); three days at 10 plus the 40-point mission.
+    expect(home.recap).toMatchObject({ weekStart: "2026-11-23", visits: 3, target: 3, points: 70, highlight: { kind: "target_met" } });
+    expect(home.recap?.days).toEqual([true, false, true, false, true, false, false]);
+    expect(home.recap).not.toHaveProperty("missionsDone");
+    expect(homeDashboardSchema.safeParse(home).success).toBe(true);
+  });
+  it("counts Survivor missions only for a member who joined Survivor", () => {
+    const season = {
+      season: { id: "s1", name: "Summer Survivor", label: "Summer season", opens_on: null, starts_on: "2026-11-30", ends_on: "2027-01-25", target_sessions: 21, reward_text: null, away_per_week: 3, holiday_weeks_max: 2, mission_points: 40, share_points: 10 },
+      missions: [], joined: true, away: [], completions: [{ mission_id: "m1", completed_on: "2026-11-26" }, { mission_id: "m2", completed_on: "2026-12-01" }],
+      holidayWeeks: [], shareWeeks: [],
+    };
+    expect(homeFromRows({ member, settings: rules, days, balance: 0, now, ledger, season }).recap?.missionsDone).toBe(1);
+    expect(homeFromRows({ member, settings: rules, days, balance: 0, now, ledger, season: { ...season, joined: false } }).recap).not.toHaveProperty("missionsDone");
+  });
+  it("leaves the card out when the ledger or point values couldn't be read, or there are no past visits", () => {
+    expect(homeFromRows({ member, settings: rules, days, balance: 0, now }).recap).toBeUndefined();
+    expect(homeFromRows({ member, settings: rules, days, balance: 0, now, ledger: null }).recap).toBeUndefined();
+    expect(homeFromRows({ member, settings, days, balance: 0, now, ledger }).recap).toBeUndefined();
+    expect(homeFromRows({ member, settings: rules, days: [{ local_date: "2026-12-02", kinds: ["gym"] }], balance: 0, now, ledger }).recap).toBeUndefined();
+  });
+});

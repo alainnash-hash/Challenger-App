@@ -835,3 +835,19 @@ html[data-intro="seen"] .intro { display: none; }
     scroll-behavior: auto !important;
   }
 }
+
+/* "Last week" recap card on Home: quieter than the season card (no water, no accent bar). */
+.recap-card { display: grid; gap: 12px; padding: 16px 18px; border: 1px solid var(--border); border-radius: 20px; background: var(--card); }
+.recap-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.recap-dismiss { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 44px; height: 44px; margin: -10px -10px 0 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted-foreground); cursor: pointer; }
+.recap-dismiss:hover { background: var(--raised); color: var(--foreground); }
+.recap-dismiss:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.recap-line { font-size: var(--type-body-size); line-height: 1.5; }
+.recap-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; }
+/* A lone last tile (three tiles) spans both columns. */
+.recap-stats > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.recap-stats > div { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: 8px; padding: 10px 12px; border-radius: 14px; background: var(--raised); min-width: 0; }
+.recap-stats dt { grid-column: 1 / -1; color: var(--muted-foreground); font-size: var(--type-meta-size); }
+.recap-stats dd { margin: 0; }
+.recap-stats dd:first-of-type { font: 600 1.25rem/1.3 var(--font-space-grotesk), sans-serif; overflow-wrap: anywhere; }
+.recap-stats .home-muted { font-size: var(--type-meta-size); line-height: 1.3; }

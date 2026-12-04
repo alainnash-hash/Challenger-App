@@ -18,7 +18,10 @@ export function SeasonCard({ season }: { season: NonNullable<HomeDashboardData["
       <p className="season-label">{season.label} · {starts ? `Starts ${starts}` : season.week === 0 ? "Pre-season" : `Week ${season.week} of ${season.weeks}`}</p>
       <h2 id="season-heading">{season.name}</h2>
       {season.joined ? <>
-        <p className="season-copy">{season.lapsed ? "Your membership isn’t current, so Survivor is paused." : "Your check-ins and missions count automatically."}</p>
+        <p className="season-copy">{season.lapsed ? "Your membership isn’t current, so Survivor is paused."
+          // The pre-season is practice (Nash, 4 Dec); its days don't count from week 1.
+          : season.week === 0 && season.weekOneOn ? `Pre-season is practice. Your count starts ${startDate.format(new Date(`${season.weekOneOn}T00:00:00Z`))}.`
+          : "Your check-ins and missions count automatically."}</p>
         <div className="season-progress">
           <p><strong>{season.sessions} of {season.target} sessions</strong>
             <span>{season.reward === null ? "Survivor reward: coming soon"

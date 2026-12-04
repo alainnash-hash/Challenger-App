@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Droplet, ShieldCheck, Target, UserRoundCheck } from "lucide-react";
 import { SeasonCard } from "./season-card";
 import { TiltCard } from "./tilt-card";
+import { WeeklyRecap } from "./weekly-recap";
 import { eligibleHomeMissions, homeDashboardSchema, missionProgressRatio } from "@/lib/domain/home";
 
 const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -39,6 +40,7 @@ export function HomeDashboard({ data, state = "empty" }: {
       )}
 
       {progress?.season && <SeasonCard season={progress.season} />}
+      {progress?.recap && <WeeklyRecap recap={progress.recap} />}
 
       <TiltCard className="home-card home-progress" aria-labelledby="home-progress-heading">
         <h2 id="home-progress-heading" className="sr-only">Your progress</h2>
