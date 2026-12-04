@@ -1,9 +1,11 @@
 // The "Last week" story image (Nash, 4 Dec: the recap "they can share the image
 // to their story and tag us ... really aesthetically good like the spotify
 // screenshots"). 1080×1920, drawn on the phone from the member's own recap;
-// nothing is uploaded. The background is /story/recap-bg.jpg when it exists
-// (Nash's Firefly art, no text on it), else a placeholder gradient. Text stays
-// inside Instagram's safe area (clear of the top 220px and bottom 240px).
+// nothing is uploaded. Layout after Nash's Wrapped references (pattern only):
+// glowing art across the top with the gym's mark in a dark circle, then the
+// numbers in two columns on near-black. The art is Nash's Firefly set in
+// Asset and summer colours (public/story/recap-bg-1..7.jpg), one per week, the
+// same for everyone that week.
 
 export type RecapStory = {
   weekStart: string; days: boolean[]; visits: number; target: number; streak: number; points: number;
@@ -11,10 +13,18 @@ export type RecapStory = {
 };
 
 const W = 1080, H = 1920;
-const lime = "#C8F04B", ink = "#0E0F12", white = "#FFFFFF";
+const lime = "#C8F04B", dim = "rgba(200,240,75,0.72)", charcoal = "#0D0D0D";
+const BACKGROUNDS = 7;
 const shortDate = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", timeZone: "UTC" });
 const addDays = (value: string, days: number) => new Date(Date.parse(`${value}T00:00:00Z`) + days * 86_400_000);
 const numbers = new Intl.NumberFormat("en-AU");
+
+// Which background a week gets: every week moves on one, so a member never
+// posts the same art two weeks running.
+export function recapBackground(weekStart: string) {
+  const week = Math.floor(Date.parse(`${weekStart}T00:00:00Z`) / (7 * 86_400_000));
+  return `/story/recap-bg-${(((week % BACKGROUNDS) + BACKGROUNDS) % BACKGROUNDS) + 1}.jpg`;
+}
 
 function load(src: string) {
   return new Promise<HTMLImageElement | null>((resolve) => {
@@ -35,28 +45,6 @@ function cover(ctx: CanvasRenderingContext2D, image: HTMLImageElement) {
   const scale = Math.max(W / image.width, H / image.height);
   const w = image.width * scale, h = image.height * scale;
   ctx.drawImage(image, (W - w) / 2, (H - h) / 2, w, h);
-}
-
-// Placeholder until the Firefly background arrives: liquid colour on deep navy.
-function placeholder(ctx: CanvasRenderingContext2D) {
-  ctx.fillStyle = "#071A2B";
-  ctx.fillRect(0, 0, W, H);
-  const blob = (x: number, y: number, r: number, colour: string) => {
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, colour);
-    g.addColorStop(1, "rgba(7,26,43,0)");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
-  };
-  blob(180, 260, 760, "rgba(31,140,160,0.85)");
-  blob(980, 820, 640, "rgba(200,240,75,0.55)");
-  blob(120, 1500, 720, "rgba(255,111,97,0.6)");
-  blob(900, 1800, 560, "rgba(44,110,158,0.8)");
-}
-
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, r);
 }
 
 // Wraps text to a width; returns the lines.
@@ -81,92 +69,85 @@ export async function drawRecapStory(recap: RecapStory): Promise<Blob> {
   const display = fontFamily("--font-space-grotesk", "sans-serif");
   const body = fontFamily("--font-inter", "sans-serif");
 
-  const [background, logo] = await Promise.all([load("/story/recap-bg.jpg"), load("/ahp-logo.png")]);
-  if (background) cover(ctx, background); else placeholder(ctx);
-  // A soft shade so white type reads on any background.
-  const shade = ctx.createLinearGradient(0, 0, 0, H);
-  shade.addColorStop(0, "rgba(0,0,0,0.25)");
-  shade.addColorStop(0.5, "rgba(0,0,0,0.05)");
-  shade.addColorStop(1, "rgba(0,0,0,0.35)");
-  ctx.fillStyle = shade;
+  const [background, logo] = await Promise.all([load(recapBackground(recap.weekStart)), load("/ahp-logo.png")]);
+  ctx.fillStyle = charcoal;
   ctx.fillRect(0, 0, W, H);
+  if (background) cover(ctx, background);
 
-  const left = 96;
+  // The gym's mark in a dark circle over the art (where Wrapped puts the cover).
+  const cx = W / 2, cy = 430, r = 210;
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,0.45)";
+  ctx.shadowBlur = 60;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillStyle = charcoal;
+  ctx.fill();
+  ctx.restore();
+  if (logo) {
+    const w = 250, h = w * (logo.height / logo.width);
+    ctx.drawImage(logo, cx - w / 2, cy - h / 2, w, h);
+  }
+
+  const left = 84, right = 560, width = W - left * 2;
+  ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
+  const label = (text: string, x: number, y: number) => { ctx.fillStyle = dim; ctx.font = `500 38px ${body}`; ctx.fillText(text, x, y); };
+  const value = (text: string, x: number, y: number, size = 92) => { ctx.fillStyle = lime; ctx.font = `700 ${size}px ${display}`; ctx.fillText(text, x, y); };
 
-  // Top: the gym and the week.
-  if (logo) ctx.drawImage(logo, left, 236, 150, 150 * (logo.height / logo.width));
-  ctx.fillStyle = white;
-  ctx.textAlign = "right";
-  ctx.font = `600 40px ${body}`;
-  ctx.fillText("Last week", W - left, 290);
-  ctx.globalAlpha = 0.8;
-  ctx.font = `500 34px ${body}`;
-  ctx.fillText(`${shortDate.format(addDays(recap.weekStart, 0))} – ${shortDate.format(addDays(recap.weekStart, 6))}`, W - left, 340);
-  ctx.globalAlpha = 1;
-
-  // The headline: the one true, kind line.
-  ctx.textAlign = "left";
-  ctx.font = `700 92px ${display}`;
-  const lines = wrap(ctx, recap.headline, W - left * 2).slice(0, 3);
-  lines.forEach((line, index) => ctx.fillText(line, left, 540 + index * 96));
-
-  // The hero number.
-  const heroY = 540 + (lines.length - 1) * 96 + 380;
-  ctx.font = `700 380px ${display}`;
+  // The week and its one true, kind line.
+  let y = 1000;
+  label(`Last week · ${shortDate.format(addDays(recap.weekStart, 0))} – ${shortDate.format(addDays(recap.weekStart, 6))}`, left, y);
+  ctx.font = `700 84px ${display}`;
+  const lines = wrap(ctx, recap.headline, width).slice(0, 2);
   ctx.fillStyle = lime;
-  const visits = numbers.format(recap.visits);
-  ctx.fillText(visits, left - 12, heroY);
-  const heroWidth = ctx.measureText(visits).width;
-  ctx.fillStyle = white;
-  ctx.font = `700 72px ${display}`;
-  ctx.fillText(recap.visits === 1 ? "visit" : "visits", left + heroWidth + 24, heroY - 40);
+  lines.forEach((line, index) => ctx.fillText(line, left, y + 100 + index * 88));
+  y += 100 + (lines.length - 1) * 88;
 
-  // The week, day by day.
-  const dayY = heroY + 80, size = 96, gap = (W - left * 2 - size * 7) / 6;
-  ["M", "T", "W", "T", "F", "S", "S"].forEach((letter, index) => {
-    const x = left + index * (size + gap);
-    const on = recap.days[index];
-    ctx.beginPath();
-    ctx.arc(x + size / 2, dayY + size / 2, size / 2, 0, Math.PI * 2);
-    ctx.fillStyle = on ? lime : "rgba(255,255,255,0.16)";
-    ctx.fill();
-    ctx.fillStyle = on ? ink : "rgba(255,255,255,0.75)";
-    ctx.font = `700 38px ${body}`;
-    ctx.textAlign = "center";
-    ctx.fillText(letter, x + size / 2, dayY + size / 2 + 13);
-  });
-  ctx.textAlign = "left";
+  // Two columns, label over value.
+  const pairs: [string, string][] = [
+    ["Visits", numbers.format(recap.visits)],
+    ["Points", `${recap.points > 0 ? "+" : ""}${numbers.format(recap.points)}`],
+    ...(recap.streak > 0 ? [["Streak", `${numbers.format(recap.streak)} ${recap.streak === 1 ? "week" : "weeks"}`] as [string, string]] : []),
+    ...(recap.missionsDone !== undefined ? [["Missions", numbers.format(recap.missionsDone)] as [string, string]] : []),
+  ];
+  for (let index = 0; index < pairs.length; index += 2) {
+    y += 150;
+    pairs.slice(index, index + 2).forEach(([name, amount], column) => {
+      const x = column === 0 ? left : right;
+      label(name, x, y);
+      value(amount, x, y + 100);
+    });
+    y += 100;
+  }
 
-  // Three numbers worth sharing.
-  const tiles = [
-    { value: `${recap.points > 0 ? "+" : ""}${numbers.format(recap.points)}`, label: "points" },
-    recap.streak > 0 ? { value: numbers.format(recap.streak), label: recap.streak === 1 ? "week streak" : "week streak" } : null,
-    recap.missionsDone !== undefined ? { value: numbers.format(recap.missionsDone), label: recap.missionsDone === 1 ? "mission" : "missions" } : null,
-  ].filter((tile): tile is { value: string; label: string } => tile !== null);
-  const tileY = dayY + size + 48, tileGap = 24, tileW = (W - left * 2 - tileGap * (tiles.length - 1)) / tiles.length, tileH = 190;
-  tiles.forEach((tile, index) => {
-    const x = left + index * (tileW + tileGap);
-    roundRect(ctx, x, tileY, tileW, tileH, 36);
-    ctx.fillStyle = "rgba(10,20,30,0.45)";
-    ctx.fill();
-    ctx.fillStyle = white;
-    ctx.font = `700 84px ${display}`;
-    ctx.fillText(tile.value, x + 32, tileY + 108);
-    ctx.globalAlpha = 0.8;
-    ctx.font = `500 34px ${body}`;
-    ctx.fillText(tile.label, x + 32, tileY + 162);
-    ctx.globalAlpha = 1;
-  });
+  // The week, day by day, while there's room above the footer.
+  if (y + 220 <= H - 170) {
+    y += 130;
+    label("Days", left, y);
+    const size = 72, gap = (width - size * 7) / 6;
+    ["M", "T", "W", "T", "F", "S", "S"].forEach((letter, index) => {
+      const x = left + index * (size + gap), on = recap.days[index];
+      ctx.beginPath();
+      ctx.arc(x + size / 2, y + 40 + size / 2, size / 2, 0, Math.PI * 2);
+      ctx.fillStyle = on ? lime : "rgba(255,255,255,0.1)";
+      ctx.fill();
+      ctx.fillStyle = on ? charcoal : "rgba(255,255,255,0.5)";
+      ctx.font = `700 30px ${body}`;
+      ctx.textAlign = "center";
+      ctx.fillText(letter, x + size / 2, y + 40 + size / 2 + 11);
+      ctx.textAlign = "left";
+    });
+  }
 
-  // Bottom: the tag.
-  ctx.fillStyle = white;
-  ctx.font = `700 56px ${display}`;
-  ctx.fillText("@assethp", left, H - 330);
-  ctx.globalAlpha = 0.8;
+  // Footer: the tag.
+  ctx.fillStyle = lime;
+  ctx.font = `700 52px ${display}`;
+  ctx.fillText("@assethp", left, H - 110);
+  ctx.textAlign = "right";
   ctx.font = `500 34px ${body}`;
-  ctx.fillText("Asset Health & Performance", left, H - 280);
-  ctx.globalAlpha = 1;
+  ctx.fillStyle = dim;
+  ctx.fillText("Asset Health & Performance", W - left, H - 112);
 
   return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("No image"))), "image/png"));
 }

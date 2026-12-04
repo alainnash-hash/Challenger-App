@@ -91,15 +91,26 @@ export function WeeklyRecap({ recap }: { recap: Recap }) {
   );
 }
 
+// The image's headline: short, because the numbers sit right under it.
+export function storyHeadline(recap: Recap) {
+  const { highlight } = recap;
+  switch (highlight.kind) {
+    case "personal_best": return "Your best week yet.";
+    case "best_since": return `Best week since ${date(highlight.since)}.`;
+    case "streak": return `${highlight.weeks} weeks in a row.`;
+    case "target_met": return "Target hit.";
+    case "showed_up": return "Showed up. Building.";
+    case "fresh": return "A fresh week ahead.";
+  }
+}
+
 // Share last week as a story image, tagged @assethp (Nash, 4 Dec).
 function RecapShare({ recap }: { recap: Recap }) {
   const [state, setState] = useState<"idle" | "busy" | "saved" | "failed">("idle");
   async function share() {
     setState("busy");
     try {
-      // The big number shows the visits, so the headline doesn't repeat them.
-      const headline = recap.highlight.kind === "personal_best" ? "Your best week yet." : highlightText(recap);
-      const blob = await drawRecapStory({ ...recap, headline });
+      const blob = await drawRecapStory({ ...recap, headline: storyHeadline(recap) });
       const result = await shareImage(blob, `ahp-last-week-${recap.weekStart}.png`);
       setState(result === "saved" ? "saved" : "idle");
     } catch {
