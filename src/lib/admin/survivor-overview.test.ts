@@ -21,13 +21,21 @@ const base: OverviewRows = {
 describe("Survivor overview for staff", () => {
   it("counts each member's own and public sessions, missions and last session day", () => {
     const overview = survivorOverview(base, "2026-12-11");
+    // From week 1 the 4 Dec pre-season visit no longer counts (testing only).
     expect(overview.members[0]).toEqual({
-      memberNumber: "T-0001", joinedAt: "2026-12-04T01:00:00.000Z", sessions: 3, publicSessions: 2, target: 12,
-      onTrack: true, holiday: false, missionsDone: 2, lastSessionDay: "2026-12-10",
+      memberNumber: "T-0001", joinedAt: "2026-12-04T01:00:00.000Z", sessions: 2, publicSessions: 1, target: 12,
+      onTrack: true, reached: false, singletSize: null, holiday: false, missionsDone: 2, lastSessionDay: "2026-12-10",
     });
     // The 3 Dec visit is before the season opened.
     expect(overview.members[1]).toMatchObject({ memberNumber: "T-0002", sessions: 1, publicSessions: 1, holiday: true, missionsDone: 0 });
     expect(overview).toMatchObject({ joined: 2, holidayNow: 1, reached: 0, season: { week: 1, startsOn: "2026-12-07", opensOn: "2026-12-04", target: 12 } });
+  });
+  it("pre-season days count while the pre-season runs, then not from week 1; reached and the singlet size", () => {
+    expect(survivorOverview(base, "2026-12-05").members[0]).toMatchObject({ sessions: 1, publicSessions: 1 });
+    const done = survivorOverview({ ...base, season: { ...season, target_sessions: 2 },
+      members: [{ ...base.members[0]!, singletSize: "womens-m" }] }, "2026-12-11");
+    expect(done.members[0]).toMatchObject({ sessions: 2, reached: true, singletSize: "womens-m" });
+    expect(done.reached).toBe(1);
   });
   it("on track: sessions at least the share of the target for the days already past", () => {
     // 53 days from 4 Dec to 25 Jan; by 25 Dec, 21 days have passed: round(12 x 21 / 53) = 5.

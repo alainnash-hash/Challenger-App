@@ -48,6 +48,14 @@ export const adminShareListSchema = z.object({
   // Capped at 50 here and again in the database.
   limit: z.coerce.number().int().min(1).transform((value) => Math.min(value, 50)).default(50),
 });
+// The leaderboard read: one week (a season week start) or the season so far.
+export const adminLeaderboardQuerySchema = z.union([
+  z.object({ scope: z.literal("season") }).strict(),
+  z.object({ week: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }).strict(),
+]);
+// The weekly top-3 bonus, 1st to 3rd, each 0 to 500 (the database checks it too).
+const bonus = z.number().int().min(0).max(500);
+export const adminBonusSchema = z.object({ points: z.tuple([bonus, bonus, bonus]), actor: actorSchema, requestId: z.uuid() }).strict();
 // "invalid" with the first failing field's name (never its value).
 export const invalidField = (error: z.ZodError) => reply({ error: "invalid", field: error.issues[0]?.path.join(".") || "body" }, 400);
 export const adminLinkSchema = z.object({
