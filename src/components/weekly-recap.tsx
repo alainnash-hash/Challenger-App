@@ -17,7 +17,7 @@ const plural = (count: number, one: string, many = `${one}s`) => `${numbers.form
 function highlightText(recap: Recap) {
   const { highlight } = recap;
   switch (highlight.kind) {
-    // Says what the best was (Jimmy's QA, 5 Dec).
+    // Says what the best was (Jimmy's QA, 4 Dec).
     case "personal_best": return `Your best week yet: ${plural(recap.visits, "visit")}.`;
     case "best_since": return `Your best week since the week of ${date(highlight.since)}.`;
     case "streak": return `${highlight.weeks} weeks in a row.`;

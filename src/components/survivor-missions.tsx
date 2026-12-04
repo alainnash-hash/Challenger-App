@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { Check, Share2 } from "lucide-react";
+import { Check, Palmtree, Share2 } from "lucide-react";
 import type { HomeDashboardData } from "@/lib/domain/home";
-import { HolidayPass } from "./holiday-pass";
+import { ActionForm } from "./action-form";
+import { HolidayThemeSync } from "./holiday-theme";
 import { SurvivorShare } from "./survivor-share";
 import { TiltCard } from "./tilt-card";
 import { UnderwaterLogo } from "./underwater-logo";
@@ -11,8 +12,9 @@ const numbers = new Intl.NumberFormat("en-AU");
 const startDate = new Intl.DateTimeFormat("en-AU", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 
 // Summer Survivor on Missions (rules v1, Nash 4 Dec): the season strip, this
-// week's mission, Share to your story and holiday mode. Every button is a plain
-// form, so it works before the page's scripts load.
+// week's mission and Share to your story. Holiday mode is on Home (Nash, 4 Dec);
+// here a note says what it pauses. Buttons act in the background (ActionForm)
+// and still work as plain forms before the page's scripts load.
 export function SurvivorMissions({ season }: { season: Season }) {
   const starts = season.startsOn ? startDate.format(new Date(`${season.startsOn}T00:00:00Z`)) : null;
   return (
@@ -28,12 +30,12 @@ export function SurvivorMissions({ season }: { season: Season }) {
         <TiltCard max={4} className="missions-card" aria-labelledby="survivor-join-heading">
           <h3 id="survivor-join-heading">Join to start counting</h3>
           <p className="missions-muted">{numbers.format(season.target)} sessions by the end of the season. Visits, away workouts and gym missions all count, one a day.</p>
-          <form method="post" action="/api/survivor/join"><button type="submit" className="survivor-button">Join Survivor</button></form>
+          <ActionForm action="/api/survivor/join"><button type="submit" className="survivor-button">Join Survivor</button></ActionForm>
         </TiltCard>
       ) : season.lapsed ? (
         <p className="account-notice" role="status">Your membership isn’t current, so Survivor is paused. Please see reception.</p>
       ) : <>
-        {season.mission && <MissionCard mission={season.mission} week={season.week} running={season.running} starts={starts} />}
+        {season.mission && <MissionCard mission={season.mission} week={season.week} running={season.running} starts={starts} onHoliday={season.holiday?.on ?? false} />}
         {season.running && season.share && (
           <TiltCard max={4} className="missions-card" aria-labelledby="survivor-share-heading">
             <div className="survivor-card-top"><Share2 size={20} aria-hidden="true" /><span className="missions-points">+{numbers.format(season.share.points)} weekly</span></div>
@@ -43,13 +45,19 @@ export function SurvivorMissions({ season }: { season: Season }) {
               name={season.name} points={season.share.points} claimed={season.share.claimed} />
           </TiltCard>
         )}
-        {season.running && season.holiday && <HolidayPass holiday={season.holiday} />}
+        {/* Holiday mode itself is on Home now (Nash, 4 Dec); here it only explains what's paused. */}
+        {season.running && season.holiday?.on && (
+          <p className="survivor-holiday-note"><Palmtree size={18} aria-hidden="true" />
+            <span>You’re on holiday this week, so gym missions and coach workouts are paused. <Link href="/">Back to the gym on Home</Link></span>
+          </p>
+        )}
       </>}
+      {season.running && season.joined && !season.lapsed && season.holiday && <HolidayThemeSync until={season.holiday.on ? season.holiday.to ?? null : null} />}
     </section>
   );
 }
 
-function MissionCard({ mission, week, running, starts }: { mission: NonNullable<Season["mission"]>; week: number; running: boolean; starts: string | null }) {
+function MissionCard({ mission, week, running, starts, onHoliday }: { mission: NonNullable<Season["mission"]>; week: number; running: boolean; starts: string | null; onHoliday: boolean }) {
   return (
     <TiltCard max={4} className="missions-card survivor-mission" aria-labelledby="survivor-mission-heading">
       <div className="survivor-card-top"><p className="missions-eyebrow">{week === 0 ? "PRE-SEASON" : `WEEK ${week}`} MISSION · {mission.place === "app" ? "IN COMMUNITY" : "IN THE GYM"}</p>
@@ -60,8 +68,9 @@ function MissionCard({ mission, week, running, starts }: { mission: NonNullable<
         : !running ? <p className="missions-muted">Unlocks {starts ?? "soon"}.</p>
         : mission.place === "app"
           ? <Link className="survivor-button" href={`/community?mission=${mission.id}`}>Post in Community</Link>
-          : <form method="post" action="/api/survivor/gym-mission"><input type="hidden" name="mission" value={mission.id} />
-            <button type="submit" className="survivor-button">Mark as done</button></form>}
+          : onHoliday ? <p className="missions-muted">Paused while you’re on holiday.</p>
+          : <ActionForm action="/api/survivor/gym-mission"><input type="hidden" name="mission" value={mission.id} />
+            <button type="submit" className="survivor-button">Mark as done</button></ActionForm>}
     </TiltCard>
   );
 }

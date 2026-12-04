@@ -1,12 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 
 vi.mock("server-only", () => ({}));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({}) }));
 import { HomeDashboard } from "./home-dashboard";
 import { SurvivorMissions } from "./survivor-missions";
 import { CommunityFeed } from "./community-feed";
 import { ActionNotice } from "./action-notice";
+import { ActionForm, actionEvent } from "./action-form";
+import { CoachWorkouts } from "./coach-workouts";
 import { feedToCommunity } from "@/lib/member/community.server";
 
 afterEach(cleanup);
@@ -36,6 +39,49 @@ describe("Summer Survivor on Home", () => {
   });
 });
 
+describe("Holiday mode on Home", () => {
+  const home = (holiday: Partial<typeof season.holiday> & { from?: string; to?: string }) =>
+    render(<HomeDashboard data={{ weeklyStreak: 0, points: 0, core: null, season: { ...season, holiday: { ...season.holiday, from: "2026-12-07", to: "2026-12-13", ...holiday } } }} />);
+  afterEach(() => { delete document.documentElement.dataset.holiday; localStorage.clear(); });
+
+  it("a switch to slide on, under the season card", () => {
+    home({});
+    const off = screen.getByRole("switch", { name: "Holiday mode, off. Turn on" });
+    expect(off.getAttribute("aria-checked")).toBe("false");
+    expect((off.closest("form")?.querySelector("input[name=on]") as HTMLInputElement).value).toBe("1");
+    expect(document.documentElement.dataset.holiday).toBeUndefined();
+  });
+  it("on: the pass with stamps, the light look, and always a way back to the gym", () => {
+    home({ on: true, weeksUsed: 1, awayThisWeek: 1 });
+    expect(screen.getByRole("img", { name: "1 of 3 away workouts this week" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Log it" }).closest("form")?.getAttribute("action")).toBe("/api/survivor/away");
+    expect(screen.getByText(/Mon,? 7 Dec/)).toBeTruthy();
+    // Even with an away workout logged, it can be ended; the week stays used.
+    expect(screen.getByRole("switch", { name: "Holiday mode, on. Turn off" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByText(/This week stays one of your holiday weeks/)).toBeTruthy();
+    expect(document.documentElement.dataset.holiday).toBe("on");
+    expect(localStorage.getItem("ahp-holiday-until")).toBe("2026-12-13");
+    cleanup();
+    home({ on: true, awayThisWeek: 3 });
+    expect(screen.queryByRole("button", { name: "Log it" })).toBeNull();
+    expect(screen.getByText("All 3 away workouts logged this week.")).toBeTruthy();
+  });
+  it("ended early this week with both weeks used: can still go back on", () => {
+    home({ on: false, weeksUsed: 2, awayThisWeek: 1 });
+    expect(screen.getByRole("switch", { name: "Holiday mode, off. Turn on" })).toBeTruthy();
+    cleanup();
+    home({ on: false, weeksUsed: 2, awayThisWeek: 0 });
+    expect(screen.getByText("You’ve used your holiday weeks this season.")).toBeTruthy();
+  });
+  it("turning it off clears the light look", () => {
+    localStorage.setItem("ahp-holiday-until", "2026-12-13");
+    document.documentElement.dataset.holiday = "on";
+    home({ on: false });
+    expect(document.documentElement.dataset.holiday).toBeUndefined();
+    expect(localStorage.getItem("ahp-holiday-until")).toBeNull();
+  });
+});
+
 describe("Summer Survivor pre-season", () => {
   it("says the pre-season is practice and when the count starts", () => {
     render(<HomeDashboard data={{ weeklyStreak: 0, points: 0, core: null, season: { ...season, week: 0, weekOneOn: "2026-12-07" } }} />);
@@ -57,25 +103,23 @@ describe("Summer Survivor on Missions", () => {
     render(<SurvivorMissions season={{ ...season, mission: { ...season.mission, done: true } }} />);
     expect(screen.getByText("Done this week")).toBeTruthy();
   });
-  it("holiday mode: a switch to slide on, then a pass with stamps up to the cap", () => {
+  it("holiday mode is on Home now; Missions only says what's paused", () => {
     render(<SurvivorMissions season={season} />);
-    const off = screen.getByRole("switch", { name: "Holiday mode, off. Turn on" });
-    expect(off.getAttribute("aria-checked")).toBe("false");
-    expect((off.closest("form")?.querySelector("input[name=on]") as HTMLInputElement).value).toBe("1");
-    cleanup();
-    render(<SurvivorMissions season={{ ...season, holiday: { ...season.holiday, on: true, weeksUsed: 1, awayThisWeek: 1, from: "2026-12-07", to: "2026-12-13" } }} />);
-    expect(screen.getByRole("img", { name: "1 of 3 away workouts this week" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Log it" }).closest("form")?.getAttribute("action")).toBe("/api/survivor/away");
-    expect(screen.getByText(/Mon,? 7 Dec/)).toBeTruthy();
-    // With a workout logged this week, it can't be switched off.
     expect(screen.queryByRole("switch")).toBeNull();
     cleanup();
-    render(<SurvivorMissions season={{ ...season, holiday: { ...season.holiday, on: true, awayThisWeek: 0 } }} />);
-    expect(screen.getByRole("switch", { name: "Holiday mode, on. Turn off" }).getAttribute("aria-checked")).toBe("true");
+    const on = { ...season, mission: { ...season.mission, place: "gym" as const }, holiday: { ...season.holiday, on: true, from: "2026-12-07", to: "2026-12-13" } };
+    render(<SurvivorMissions season={on} />);
+    expect(screen.queryByRole("button", { name: "Mark as done" })).toBeNull();
+    expect(screen.getByText("Paused while you’re on holiday.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Back to the gym on Home" }).getAttribute("href")).toBe("/");
+  });
+  it("pauses coach workouts on holiday", () => {
+    const workouts = [{ id: season.mission.id, title: "Leg day", coach: "Coach Kim", note: null, dueOn: "2026-12-09", points: 30, done: false, exercises: [] }];
+    render(<CoachWorkouts workouts={workouts} paused />);
+    expect(screen.queryByRole("button", { name: "Mark as done" })).toBeNull();
     cleanup();
-    render(<SurvivorMissions season={{ ...season, holiday: { ...season.holiday, on: true, awayThisWeek: 3 } }} />);
-    expect(screen.queryByRole("button", { name: "Log it" })).toBeNull();
-    expect(screen.getByText("All 3 away workouts logged this week.")).toBeTruthy();
+    render(<CoachWorkouts workouts={workouts} />);
+    expect(screen.getByRole("button", { name: "Mark as done" }).closest("form")?.getAttribute("action")).toBe("/api/survivor/workout");
   });
   it("offers share with its points, and says when it's claimed", () => {
     render(<SurvivorMissions season={season} />);
@@ -128,9 +172,29 @@ describe("Community", () => {
 describe("action notice", () => {
   it("shows known outcomes only", () => {
     render(<ActionNotice outcome="done" />);
-    expect(screen.getByRole("status").textContent).toBe("Mission done: +40 points");
+    expect(screen.getByText("Mission done: +40 points").getAttribute("role")).toBe("status");
     cleanup();
     render(<ActionNotice outcome="toString" />);
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe("");
+  });
+  it("shows a background action's outcome as a quick toast", async () => {
+    vi.useFakeTimers();
+    try {
+      render(<ActionNotice />);
+      act(() => { window.dispatchEvent(new CustomEvent(actionEvent, { detail: { outcome: "logged" } })); });
+      expect(screen.getByRole("status").textContent).toBe("Away workout logged. It counts as a session.");
+      act(() => { vi.advanceTimersByTime(2300); });
+      expect(screen.getByRole("status").textContent).toBe("");
+    } finally { vi.useRealTimers(); }
+  });
+  it("ActionForm posts in the background and announces the outcome", async () => {
+    const fetchMock = vi.fn(async () => Response.json({ outcome: "workout_done" }));
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      render(<><ActionNotice /><ActionForm action="/api/survivor/workout"><input type="hidden" name="workout" value="w1" /><button type="submit">Go</button></ActionForm></>);
+      await act(async () => { screen.getByRole("button", { name: "Go" }).click(); });
+      expect(fetchMock).toHaveBeenCalledWith("/api/survivor/workout", expect.objectContaining({ method: "POST", headers: { Accept: "application/json" } }));
+      expect(screen.getByRole("status").textContent).toBe("Workout done. Nice work!");
+    } finally { vi.unstubAllGlobals(); }
   });
 });

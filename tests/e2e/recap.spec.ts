@@ -11,7 +11,8 @@ test("Last week recap shows under the season card and stays dismissed", async ({
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
 
   const dismiss = card.getByRole("button", { name: "Dismiss last week’s recap" });
-  expect((await dismiss.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  // Rounded: mid-animation the box can measure 43.99997.
+  expect(Math.round((await dismiss.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
   await dismiss.click();
   await expect(card).toHaveCount(0);
 

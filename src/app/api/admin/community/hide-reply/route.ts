@@ -5,7 +5,7 @@ import { adminWrite } from "@/lib/admin/write";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-// Staff hide a Community comment (Jimmy, 5 Dec; same shape as hiding a post):
+// Staff hide a Community comment (Jimmy, 4 Dec; same shape as hiding a post):
 // 200 {state:"hidden"}, 404 not_found, 409 already_hidden. The reason goes in
 // the audit row with the staff member; the comment is kept, just never shown.
 export async function POST(request: Request) {

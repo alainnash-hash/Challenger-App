@@ -9,10 +9,12 @@ import { runMemberAction } from "./actions";
 
 // Synthetic ids; Supabase is mocked.
 const mission = "0b7a6c1e-3f2d-4e5a-9c8b-7d6e5f4a3b21";
-function post(fields: Record<string, string>, origin = "https://rewards.example.test") {
+function post(fields: Record<string, string>, origin = "https://rewards.example.test", accept?: string) {
   const body = new URLSearchParams(fields).toString();
-  return new Request("https://rewards.example.test/api/x", { method: "POST", body, headers: { origin, "content-type": "application/x-www-form-urlencoded" } });
+  return new Request("https://rewards.example.test/api/x", { method: "POST", body,
+    headers: { origin, "content-type": "application/x-www-form-urlencoded", ...(accept ? { accept } : {}) } });
 }
+const json = (fields: Record<string, string>) => post(fields, undefined, "application/json");
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -65,6 +67,24 @@ describe("member actions", () => {
     expect(mocks.rpc).toHaveBeenCalledWith("community_reply", { p_post: mission, p_body: "Me too!" });
     expect(response.headers.get("location")).toBe("/community?survivor=replied");
     expect((await runMemberAction(post({ post: mission, body: "x".repeat(301) }), "community", "reply")).headers.get("location")).toBe("/community?survivor=invalid");
+  });
+  it("answers the app's own scripts with JSON instead of a redirect", async () => {
+    const response = await runMemberAction(json({ on: "1" }), "survivor", "holiday");
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ outcome: "done" });
+    mocks.rpc.mockResolvedValueOnce({ data: { result: "on" }, error: null });
+    expect(await (await runMemberAction(json({ on: "1" }), "survivor", "holiday")).json()).toEqual({ outcome: "on" });
+    expect(await (await runMemberAction(json({ on: "maybe" }), "survivor", "holiday")).json()).toEqual({ outcome: "invalid" });
+    mocks.getUser.mockResolvedValue({ data: { user: null }, error: null });
+    const out = await runMemberAction(json({}), "survivor", "join");
+    expect(out.status).toBe(401);
+    expect(await out.json()).toEqual({ outcome: "signed_out" });
+  });
+  it("names high-fives apart from holiday mode, and passes on_holiday through", async () => {
+    mocks.rpc.mockResolvedValueOnce({ data: { result: "on" }, error: null });
+    expect((await runMemberAction(post({ post: mission }), "community", "high-five")).headers.get("location")).toBe("/community?survivor=high_fived");
+    mocks.rpc.mockResolvedValueOnce({ data: { result: "on_holiday" }, error: null });
+    expect((await runMemberAction(post({ mission }), "survivor", "gym-mission")).headers.get("location")).toBe("/missions?survivor=on_holiday");
   });
   it("only knows the listed actions", async () => {
     expect((await runMemberAction(post({}), "survivor", "toString")).status).toBe(404);

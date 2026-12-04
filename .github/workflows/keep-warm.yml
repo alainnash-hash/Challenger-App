@@ -19,3 +19,10 @@ jobs:
     steps:
       - name: Ping the health check
         run: curl --silent --show-error --output /dev/null --max-time 20 --write-out "%{http_code} %{time_total}s\n" https://assetchallengerapp.vercel.app/api/health
+      # The tabs too, signed out (no member data), so the page code is warm as
+      # well as the health route (Nash, 4 Dec: "can it be more faster").
+      - name: Ping the tabs
+        run: |
+          for path in / /missions /community /rewards; do
+            curl --silent --show-error --output /dev/null --max-time 20 --write-out "$path %{http_code} %{time_total}s\n" "https://assetchallengerapp.vercel.app$path" || true
+          done

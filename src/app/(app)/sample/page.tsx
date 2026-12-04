@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { requestTime } from "@/lib/request-time";
+import { ActionNotice } from "@/components/action-notice";
 import { CommunityFeed } from "@/components/community-feed";
 import { HomeDashboard } from "@/components/home-dashboard";
 import { MissionsDashboard } from "@/components/missions-dashboard";
@@ -59,18 +60,31 @@ function sampleCommunity(now: number) {
   };
 }
 
-export default async function SamplePage() {
+// ?holiday=off|on: a joined member mid-season, for reviewing holiday mode on Home.
+function sampleSeason(holiday: string | string[] | undefined) {
+  if (holiday !== "on" && holiday !== "off") return sample.season;
+  return {
+    ...sample.season, joined: true, running: true, startsOn: "2026-12-04", weekOneOn: "2026-12-07", lapsed: false,
+    mission: { id: "0b7a6c1e-3f2d-4e5a-9c8b-7d6e5f4a3b21", title: "Plank PB", body: "Hold a plank as long as you can at the gym.", place: "gym" as const, points: 40, done: false },
+    share: { points: 10, claimed: false },
+    holiday: { on: holiday === "on", weeksUsed: holiday === "on" ? 1 : 0, weeksMax: 2, awayThisWeek: holiday === "on" ? 1 : 0, awayMax: 3, loggedToday: false, from: "2026-12-21", to: "2026-12-27" },
+  };
+}
+
+export default async function SamplePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   if (process.env.VERCEL_ENV === "production") notFound();
   // Rendered per request, so "now" is the time of this visit.
   await connection();
   const now = requestTime();
+  const season = sampleSeason((await searchParams).holiday);
 
   return (
     <>
       <p className="sample-banner" role="note">Sample data for design review. Not real member data.</p>
-      <HomeDashboard data={sample} />
+      <ActionNotice />
+      <HomeDashboard data={{ ...sample, season }} />
       <hr className="sample-divider" />
-      <MissionsDashboard data={{ core: sample.core, entitlements: sample.entitlements, bonusMissions: sample.bonusMissions, season: sample.season }} />
+      <MissionsDashboard data={{ core: sample.core, entitlements: sample.entitlements, bonusMissions: sample.bonusMissions, season }} />
       <hr className="sample-divider" />
       <RewardsDashboard data={sampleRewards} />
       <hr className="sample-divider" />

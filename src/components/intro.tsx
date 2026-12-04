@@ -3,10 +3,10 @@
 import { useEffect, useState } from "react";
 import { loadWaterShader, UnderwaterLogo } from "./underwater-logo";
 
+import { introKey } from "@/lib/pre-paint";
+
 // Shown at most once a day: introKey holds the last day it played. The same
-// check runs before first paint (introGate) so returning visits never flash it.
-export const introKey = "ahp-intro";
-export const introGate = `try{if(localStorage.getItem("${introKey}")===new Date().toDateString())document.documentElement.dataset.intro="seen"}catch(e){}`;
+// check runs before first paint (introGate in @/lib/pre-paint) so returning visits never flash it.
 
 const PLAY_MS = 3200;
 const MAX_MS = 7000;

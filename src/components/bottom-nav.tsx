@@ -13,7 +13,7 @@ const items = [
 ];
 
 // The floating nav. One highlight pill slides to the current tab with a
-// springy overshoot, so you see it travel (Nash, 5 Dec: "fluid and bouncy").
+// springy overshoot, so you see it travel (Nash, 4 Dec: "fluid and bouncy").
 // Reduced motion: it jumps instead of sliding (globals.css).
 export function BottomNav() {
   const pathname = usePathname();
@@ -27,6 +27,9 @@ export function BottomNav() {
           <Link
             key={href}
             href={href}
+            // Load each tab, data and all, in advance, so a tap opens it at once
+            // (Nash, 4 Dec: "can it be more faster"). Any action refreshes it.
+            prefetch
             className="bottom-nav-link"
             aria-current={pathname === href ? "page" : undefined}
           >

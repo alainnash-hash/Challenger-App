@@ -49,7 +49,8 @@ const actions: Record<string, Record<string, Action>> = {
       if (!body.success || (mission && !mission.success)) return null;
       return { p_body: body.data, ...(mission?.success ? { p_mission: mission.data } : {}) };
     } },
-    "high-five": { fn: "community_high_five", back: "/community", args: (form) => {
+    // Its own names: "on"/"off" are holiday mode's, and showed its notice.
+    "high-five": { fn: "community_high_five", back: "/community", rename: { on: "high_fived", off: "high_five_removed" }, args: (form) => {
       const post = uuid.safeParse(field(form, "post"));
       return post.success ? { p_post: post.data } : null;
     } },
@@ -71,13 +72,22 @@ const actions: Record<string, Record<string, Action>> = {
 
 const MAX_BYTES = 4096;
 const outcomes = new Set(["joined", "already", "not_running", "not_linked", "not_current", "done", "not_joined", "not_this_week", "not_gym",
-  "posted", "replied", "workout_done", "invalid", "on", "off", "deleted", "not_found", "limit", "in_use", "logged", "holiday_off", "claimed", "unavailable", "limited"]);
+  "posted", "replied", "workout_done", "invalid", "on", "off", "high_fived", "high_five_removed", "deleted", "not_found", "limit", "in_use", "logged", "holiday_off", "on_holiday", "claimed", "unavailable", "limited"]);
 
-const back = (path: string, outcome: string) => privateAuthResponse(new Response(null, {
-  status: 303, headers: { Location: `${path}?survivor=${outcomes.has(outcome) ? outcome : "unavailable"}` },
-}));
+// A plain form gets a redirect back to its page; the app's own scripts ask for
+// JSON (Accept: application/json) and update the screen without a reload
+// (Nash, 4 Dec: "does the whole page need to refresh").
+// Per request, never shared: two members' requests can run at the same time.
+const replier = (wantsJson: boolean) => (path: string, outcome: string) => {
+  const known = outcomes.has(outcome) ? outcome : "unavailable";
+  return privateAuthResponse(wantsJson ? Response.json({ outcome: known }) : new Response(null, {
+    status: 303, headers: { Location: `${path}?survivor=${known}` },
+  }));
+};
 
 export async function runMemberAction(request: Request, area: "survivor" | "community", name: string): Promise<Response> {
+  const wantsJson = (request.headers.get("accept") ?? "").includes("application/json");
+  const back = replier(wantsJson);
   const action = actions[area]?.[name];
   if (!action || !Object.hasOwn(actions[area]!, name)) return privateAuthResponse(new Response(null, { status: 404 }));
 
@@ -90,7 +100,10 @@ export async function runMemberAction(request: Request, area: "survivor" | "comm
   try {
     const client = await createClient();
     const { data, error } = await client.auth.getUser();
-    if (error || !data.user) return privateAuthResponse(new Response(null, { status: 303, headers: { Location: "/join" } }));
+    if (error || !data.user) {
+      return privateAuthResponse(wantsJson ? Response.json({ outcome: "signed_out" }, { status: 401 })
+        : new Response(null, { status: 303, headers: { Location: "/join" } }));
+    }
 
     if (Number(request.headers.get("content-length") ?? 0) > MAX_BYTES) return back(action.back, "invalid");
     let form: FormData;

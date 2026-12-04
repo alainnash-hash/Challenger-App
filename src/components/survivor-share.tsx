@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ActionForm } from "./action-form";
 
 // "Share to your story" (rules v1: +10, at most once a week, honour system).
 // The progress image is drawn here, on the phone, and handed to the phone's
@@ -40,9 +41,9 @@ export function SurvivorShare({ sessions, target, week, weeks, name, points, cla
       <button type="button" className="survivor-button" onClick={share}>Share to your story</button>
       {stage === "saved" && <p className="missions-muted" role="status">Image saved. Open Instagram and add it to your story, then come back and tap Done.</p>}
       {(stage === "shared" || stage === "saved") && (
-        <form method="post" action="/api/survivor/share">
+        <ActionForm action="/api/survivor/share">
           <button type="submit" className="survivor-button" data-tone="quiet">Done, I shared it</button>
-        </form>
+        </ActionForm>
       )}
       {stage === "failed" && <p className="missions-muted" role="alert">Your phone couldn’t make the image. Please try again.</p>}
     </div>

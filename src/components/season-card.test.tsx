@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 
-vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("NOT_FOUND"); } }));
+vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("NOT_FOUND"); }, useRouter: () => ({ refresh: () => {} }) }));
 vi.mock("next/server", () => ({ connection: async () => undefined }));
 import SamplePage from "@/app/(app)/sample/page";
 import { HomeDashboard } from "./home-dashboard";
@@ -47,13 +47,13 @@ describe("season card", () => {
 
 describe("design-review sample page", () => {
   it("is labelled as sample data outside production", async () => {
-    render(await SamplePage());
+    render(await SamplePage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByRole("note").textContent).toContain("Sample data");
     // On the Home card and the Missions strip.
     expect(screen.getAllByRole("heading", { name: "Summer Survivor" })).toHaveLength(2);
   });
   it("does not exist in production", async () => {
     vi.stubEnv("VERCEL_ENV", "production");
-    await expect(SamplePage()).rejects.toThrow("NOT_FOUND");
+    await expect(SamplePage({ searchParams: Promise.resolve({}) })).rejects.toThrow("NOT_FOUND");
   });
 });

@@ -1,4 +1,5 @@
 import { missionProgressRatio, type HomeDashboardData } from "@/lib/domain/home";
+import { ActionForm } from "./action-form";
 import { TiltCard } from "./tilt-card";
 import { UnderwaterLogo } from "./underwater-logo";
 
@@ -34,10 +35,10 @@ export function SeasonCard({ season }: { season: NonNullable<HomeDashboardData["
         </div>
       </> : <>
         <p className="season-copy">{season.target} sessions by the end of the season. Visits, away workouts and gym missions all count.</p>
-        <form className="season-join" method="post" action="/api/survivor/join">
+        <ActionForm className="season-join" action="/api/survivor/join">
           <button type="submit">Join Survivor</button>
           <span>{season.reward === null ? "Survivor reward: coming soon" : `Finish for your ${season.reward}`}</span>
-        </form>
+        </ActionForm>
       </>}
     </TiltCard>
   );

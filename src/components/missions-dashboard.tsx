@@ -46,7 +46,7 @@ export function MissionsDashboard({ data, state = "empty" }: {
       {progress?.season && (progress.season.share || progress.season.holiday || !progress.season.joined
         ? <SurvivorMissions season={progress.season} /> : <SeasonStrip season={progress.season} />)}
       <MissionsTabs weekly={<>
-        <CoachWorkouts workouts={progress?.workouts ?? []} />
+        <CoachWorkouts workouts={progress?.workouts ?? []} paused={progress?.season?.holiday?.on ?? false} />
         <TiltCard max={4} className="missions-core" aria-labelledby="missions-core-heading">
           <div className="missions-core-top"><p>CORE · KEEPS YOUR STREAK</p>
             <span role={core ? undefined : "img"} aria-label={core ? undefined : "Weekly check-in count unavailable"}>{core ? `${numbers.format(core.completed)} / ${numbers.format(core.target)}` : "—"}</span>

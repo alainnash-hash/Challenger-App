@@ -41,7 +41,8 @@ export async function getMemberProgress(now: number): Promise<MemberProgress> {
       client.from("season_members").select("season_id"),
       client.from("away_workouts").select("local_date").order("local_date", { ascending: false }).limit(400),
       client.from("mission_completions").select("mission_id, completed_on"),
-      client.from("holiday_weeks").select("season_id, week_start"),
+      // "*": ended_at arrives with migration 20261205150000; this read works before and after it.
+      client.from("holiday_weeks").select("*"),
       client.from("share_claims").select("week_start").order("week_start", { ascending: false }).limit(100),
       memberWorkouts(client),
       // The "Last week" card's non-visit points. The gym's time zone isn't known yet in
@@ -77,6 +78,8 @@ export async function getMemberProgress(now: number): Promise<MemberProgress> {
         away: away.data ?? [],
         completions: completions.data ?? [],
         holidayWeeks: (holiday.data ?? []).filter((entry) => entry.season_id === row.id).map((entry) => entry.week_start),
+        endedHolidayWeeks: (holiday.data ?? []).filter((entry) => entry.season_id === row.id && (entry as { ended_at?: string | null }).ended_at)
+          .map((entry) => entry.week_start),
         shareWeeks: (shares.data ?? []).map((entry) => entry.week_start),
       };
     }
