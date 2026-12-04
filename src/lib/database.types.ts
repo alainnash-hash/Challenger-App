@@ -106,6 +106,237 @@ export type Database = {
           },
         ]
       }
+      away_workouts: {
+        Row: {
+          created_at: string
+          local_date: string
+          member_id: string
+          workout: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          local_date: string
+          member_id: string
+          workout: string
+        }
+        Update: {
+          created_at?: string
+          local_date?: string
+          member_id?: string
+          workout?: string
+        }
+        Relationships: []
+      }
+      community_posts: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          member_id: string
+          mission_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          member_id: string
+          mission_id?: string | null
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          member_id?: string
+          mission_id?: string | null
+        }
+        Relationships: []
+      }
+      high_fives: {
+        Row: {
+          created_at: string
+          member_id: string
+          post_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          member_id: string
+          post_id: string
+        }
+        Update: {
+          created_at?: string
+          member_id?: string
+          post_id?: string
+        }
+        Relationships: []
+      }
+      holiday_weeks: {
+        Row: {
+          member_id: string
+          season_id: string
+          week_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          member_id: string
+          season_id: string
+          week_start: string
+        }
+        Update: {
+          member_id?: string
+          season_id?: string
+          week_start?: string
+        }
+        Relationships: []
+      }
+      mission_completions: {
+        Row: {
+          completed_on: string
+          created_at: string
+          member_id: string
+          mission_id: string
+          post_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          completed_on: string
+          created_at?: string
+          member_id: string
+          mission_id: string
+          post_id?: string | null
+        }
+        Update: {
+          completed_on?: string
+          created_at?: string
+          member_id?: string
+          mission_id?: string
+          post_id?: string | null
+        }
+        Relationships: []
+      }
+      season_members: {
+        Row: {
+          joined_at: string
+          member_id: string
+          season_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          joined_at?: string
+          member_id: string
+          season_id: string
+        }
+        Update: {
+          joined_at?: string
+          member_id?: string
+          season_id?: string
+        }
+        Relationships: []
+      }
+      season_missions: {
+        Row: {
+          alt_body: string | null
+          alt_title: string | null
+          body: string
+          id: string
+          place: string
+          season_id: string
+          title: string
+          unlocks_on: string
+          week: number
+        }
+        ComputedFields: never
+        Insert: {
+          alt_body?: string | null
+          alt_title?: string | null
+          body: string
+          id?: string
+          place: string
+          season_id: string
+          title: string
+          unlocks_on: string
+          week: number
+        }
+        Update: {
+          alt_body?: string | null
+          alt_title?: string | null
+          body?: string
+          id?: string
+          place?: string
+          season_id?: string
+          title?: string
+          unlocks_on?: string
+          week?: number
+        }
+        Relationships: []
+      }
+      seasons: {
+        Row: {
+          away_per_week: number
+          ends_on: string
+          holiday_weeks_max: number
+          id: string
+          label: string
+          mission_points: number
+          name: string
+          reward_text: string | null
+          share_points: number
+          slug: string
+          starts_on: string
+          target_sessions: number
+        }
+        ComputedFields: never
+        Insert: {
+          away_per_week: number
+          ends_on: string
+          holiday_weeks_max: number
+          id?: string
+          label: string
+          mission_points: number
+          name: string
+          reward_text?: string | null
+          share_points: number
+          slug: string
+          starts_on: string
+          target_sessions: number
+        }
+        Update: {
+          away_per_week?: number
+          ends_on?: string
+          holiday_weeks_max?: number
+          id?: string
+          label?: string
+          mission_points?: number
+          name?: string
+          reward_text?: string | null
+          share_points?: number
+          slug?: string
+          starts_on?: string
+          target_sessions?: number
+        }
+        Relationships: []
+      }
+      share_claims: {
+        Row: {
+          created_at: string
+          member_id: string
+          week_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          member_id: string
+          week_start: string
+        }
+        Update: {
+          created_at?: string
+          member_id?: string
+          week_start?: string
+        }
+        Relationships: []
+      }
       members: {
         Row: {
           auth_user_id: string | null
@@ -364,6 +595,28 @@ export type Database = {
     Functions: {
       apply_attendance_days: { Args: { p_events: Json }; Returns: Json }
       apply_membership_changes: { Args: { p_events: Json }; Returns: Json }
+      community_delete_post: { Args: { p_post: string }; Returns: Json }
+      community_feed: {
+        Args: { p_limit?: number }
+        Returns: {
+          body: string
+          high_fived: boolean
+          high_fives: number
+          id: string
+          initial: string
+          mine: boolean
+          mission_title: string | null
+          name: string
+          posted_at: string
+        }[]
+      }
+      community_high_five: { Args: { p_post: string }; Returns: Json }
+      community_post: { Args: { p_body: string; p_mission?: string }; Returns: Json }
+      survivor_claim_share: { Args: Record<PropertyKey, never>; Returns: Json }
+      survivor_join: { Args: Record<PropertyKey, never>; Returns: Json }
+      survivor_log_away: { Args: { p_workout: string }; Returns: Json }
+      survivor_mark_gym_mission: { Args: { p_mission: string }; Returns: Json }
+      survivor_set_holiday: { Args: { p_on: boolean }; Returns: Json }
       claim_member_number: {
         Args: { p_member_id: string; p_number: string; p_token: string }
         Returns: Json
