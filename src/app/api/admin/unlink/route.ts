@@ -5,6 +5,7 @@ import type { Json } from "@/lib/database.types";
 import { createHash } from "node:crypto";
 import { getServerEnv } from "@/lib/env.server";
 import { staffUnlinkMembership } from "@/lib/member/link";
+import { drainPhotoQueueQuietly } from "@/lib/photos/purge";
 import { supabaseLinkStore } from "@/lib/member/store";
 
 export const dynamic = "force-dynamic";
@@ -39,6 +40,8 @@ export async function POST(request: Request) {
     const { outcome, previousMemberNumber } = await staffUnlinkMembership({ memberId, requestId, store: supabaseLinkStore(), sync });
     const status = outcome === "unlinked" ? 200 : outcome === "member_not_found" ? 404 : 503;
     const body = outcome === "unlinked" ? { state: "unlinked", ...(previousMemberNumber ? { previousMemberNumber } : {}) } : { error: outcome };
+    // The member's photos were removed with the link and their files queued; clear them now (best effort, the daily run is the backstop).
+    if (outcome === "unlinked") await drainPhotoQueueQuietly();
     await admin.audit(actor, "member.unlink", memberId, { requestId, reason, outcome, previousMemberNumber: previousMemberNumber ?? null });
     await admin.finishRequest(requestId, (outcome === "unavailable" ? { retry: true } : { status, body }) as Json);
     return reply(body, status);

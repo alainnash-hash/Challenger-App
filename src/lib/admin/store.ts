@@ -82,7 +82,7 @@ export function adminStore(admin = createAdminClient()) {
     // The member number tells staff who wrote it; no emails.
     async communityPosts(limit: number) {
       const rows = check(await admin.from("community_posts")
-        .select("id, body, created_at, hidden_at, members!community_posts_member_id_fkey(clubfit_member_id, nickname, first_name), season_missions(title), high_fives(count)")
+        .select("id, body, created_at, hidden_at, members!community_posts_member_id_fkey(clubfit_member_id, nickname, first_name), season_missions(title), high_fives(count), community_photos(photo_id, alt, status)")
         .order("created_at", { ascending: false }).limit(limit)) ?? [];
       // Each post's comments, hidden ones included and flagged (Jimmy, 4 Dec):
       // the latest 20 per post, oldest first, and how many there are in all.
@@ -97,6 +97,10 @@ export function adminStore(admin = createAdminClient()) {
         const member = row.members as Person;
         const mission = row.season_missions as { title: string } | null;
         const fives = row.high_fives as { count: number }[] | null;
+        // One photo per post. Staff see it whatever its state, hidden posts included.
+        type Photo = { photo_id: string; alt: string; status: string };
+        const photoRow = row.community_photos as unknown as Photo | Photo[] | null;
+        const photo = Array.isArray(photoRow) ? photoRow[0] : photoRow;
         const comments = byPost.get(row.id) ?? [];
         return {
           id: row.id,
@@ -107,6 +111,7 @@ export function adminStore(admin = createAdminClient()) {
           ...(mission?.title ? { missionTitle: mission.title } : {}),
           highFives: fives?.[0]?.count ?? 0,
           hidden: row.hidden_at !== null,
+          photo: photo ? { id: photo.photo_id, alt: photo.alt, state: photo.status === "held" ? "held" as const : "live" as const } : null,
           replyCount: comments.length,
           replies: comments.slice(0, 20).reverse().map((reply) => {
             const author = reply.members as Person;
@@ -204,6 +209,17 @@ export function adminStore(admin = createAdminClient()) {
     },
     async archiveWorkout(id: string): Promise<string> {
       return resultOf(check(await admin.rpc("admin_workout_archive", { p_id: id })));
+    },
+    // Community photos, for staff: where a photo's file is (any state), delete it now (the post's words stay),
+    // or let a held one go live.
+    async photoPath(photoId: string): Promise<string | null> {
+      return check(await admin.rpc("admin_photo_path", { p_photo: photoId }))?.[0]?.path ?? null;
+    },
+    async deletePhoto(photoId: string, staffName: string): Promise<string> {
+      return resultOf(check(await admin.rpc("admin_photo_delete", { p_photo: photoId, p_staff: staffName })));
+    },
+    async approvePhoto(photoId: string, staffName: string): Promise<string> {
+      return resultOf(check(await admin.rpc("admin_photo_approve", { p_photo: photoId, p_staff: staffName })));
     },
     // The latest season that has opened (so staff still see it after it ends),
     // or the next one before any has opened.

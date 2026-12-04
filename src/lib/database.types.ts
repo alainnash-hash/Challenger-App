@@ -136,6 +136,73 @@ export type Database = {
           },
         ]
       }
+      community_photos: {
+        Row: {
+          alt: string
+          approved_at: string | null
+          approved_by: string | null
+          bytes: number
+          confirmed_at: string
+          created_at: string
+          height: number
+          member_id: string
+          path: string
+          photo_id: string
+          post_id: string
+          status: string
+          thumb_path: string
+          width: number
+        }
+        ComputedFields: never
+        Insert: {
+          alt: string
+          approved_at?: string | null
+          approved_by?: string | null
+          bytes: number
+          confirmed_at: string
+          created_at?: string
+          height: number
+          member_id: string
+          path: string
+          photo_id: string
+          post_id: string
+          status?: string
+          thumb_path: string
+          width: number
+        }
+        Update: {
+          alt?: string
+          approved_at?: string | null
+          approved_by?: string | null
+          bytes?: number
+          confirmed_at?: string
+          created_at?: string
+          height?: number
+          member_id?: string
+          path?: string
+          photo_id?: string
+          post_id?: string
+          status?: string
+          thumb_path?: string
+          width?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_photos_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "community_photos_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: true
+            referencedRelation: "community_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       community_posts: {
         Row: {
           body: string
@@ -705,6 +772,7 @@ export type Database = {
           points_all_missions_bonus: number
           points_checkin: number
           points_core_mission: number
+          photo_approval: string
           points_recovery: number
           points_start_date: string | null
           timezone: string
@@ -716,6 +784,7 @@ export type Database = {
           gym_name?: string
           holiday_max_days?: number
           id?: boolean
+          photo_approval?: string
           points_all_missions_bonus?: number
           points_checkin?: number
           points_core_mission?: number
@@ -729,6 +798,7 @@ export type Database = {
           gym_name?: string
           holiday_max_days?: number
           id?: boolean
+          photo_approval?: string
           points_all_missions_bonus?: number
           points_checkin?: number
           points_core_mission?: number
@@ -780,6 +850,34 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      storage_purge_queue: {
+        Row: {
+          attempts: number
+          done_at: string | null
+          last_error: string | null
+          path: string
+          queued_at: string
+          reason: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          done_at?: string | null
+          last_error?: string | null
+          path: string
+          queued_at?: string
+          reason?: string
+        }
+        Update: {
+          attempts?: number
+          done_at?: string | null
+          last_error?: string | null
+          path?: string
+          queued_at?: string
+          reason?: string
+        }
+        Relationships: []
       }
       sync_events: {
         Row: {
@@ -1032,6 +1130,18 @@ export type Database = {
           sessions: number
         }[]
       }
+      admin_photo_approve: {
+        Args: { p_photo: string; p_staff: string }
+        Returns: Json
+      }
+      admin_photo_delete: {
+        Args: { p_photo: string; p_staff: string }
+        Returns: Json
+      }
+      admin_photo_path: {
+        Args: { p_photo: string }
+        Returns: { path: string }[]
+      }
       admin_set_bonus_points: { Args: { p_points: number[] }; Returns: Json }
       admin_share_claims: {
         Args: { p_limit: number; p_state: string }
@@ -1108,6 +1218,9 @@ export type Database = {
           mine: boolean
           mission_title: string
           name: string
+          photo_alt: string
+          photo_id: string
+          photo_state: string
           posted_at: string
           replies: Json
           reply_count: number
@@ -1122,10 +1235,28 @@ export type Database = {
         Returns: Json
       }
       community_high_five: { Args: { p_post: string }; Returns: Json }
+      community_photo_access: {
+        Args: { p_photo: string }
+        Returns: { path: string; thumb_path: string }[]
+      }
       community_post: {
         Args: { p_body: string; p_mission?: string }
         Returns: Json
       }
+      community_post_photo: {
+        Args: {
+          p_alt: string
+          p_body: string
+          p_bytes: number
+          p_confirmed: boolean
+          p_height: number
+          p_mission: string
+          p_photo_id: string
+          p_width: number
+        }
+        Returns: Json
+      }
+      community_remove_photo: { Args: { p_photo: string }; Returns: Json }
       community_reply: {
         Args: { p_body: string; p_post: string }
         Returns: Json
@@ -1190,6 +1321,19 @@ export type Database = {
         Returns: number
       }
       my_points_balance: { Args: Record<PropertyKey, never>; Returns: number }
+      photo_orphans: {
+        Args: { p_grace_minutes?: number }
+        Returns: { name: string }[]
+      }
+      photo_purge_hidden: { Args: { p_days?: number }; Returns: number }
+      photo_purge_mark: {
+        Args: { p_error?: string; p_ok: boolean; p_paths: string[] }
+        Returns: number
+      }
+      photo_purge_pending: {
+        Args: { p_limit?: number }
+        Returns: { path: string }[]
+      }
       own_season_sessions: {
         Args: {
           p_member: string
