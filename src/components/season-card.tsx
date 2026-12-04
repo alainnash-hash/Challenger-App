@@ -1,5 +1,7 @@
 import { missionProgressRatio, type HomeDashboardData } from "@/lib/domain/home";
+import { singletReached } from "@/lib/domain/singlet";
 import { ActionForm } from "./action-form";
+import { SingletPanel } from "./singlet-panel";
 import { TiltCard } from "./tilt-card";
 import { UnderwaterLogo } from "./underwater-logo";
 
@@ -33,6 +35,8 @@ export function SeasonCard({ season }: { season: NonNullable<HomeDashboardData["
             <div style={{ width: `${missionProgressRatio(season.sessions, season.target) * 100}%` }} />
           </div>
         </div>
+        {/* Before the target there is no singlet UI at all. */}
+        {singletReached(season) && <SingletPanel season={season.name} target={season.target} endsOn={season.endsOn} running={season.running} singletSize={season.singletSize ?? null} />}
       </> : <>
         <p className="season-copy">{season.target} sessions by the end of the season. Visits, away workouts and gym missions all count.</p>
         <ActionForm className="season-join" action="/api/survivor/join">

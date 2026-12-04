@@ -1,5 +1,34 @@
 # Session history
 
+## 2026-12-04 — Survivor singlet: "you made it" reveal and size picker (Claude)
+
+- Branch `claude/singlet-size`, based on main `31c4efa`. Not pushed, not committed.
+- On the Survivor card on Home, from the moment the member's own count reaches the
+  season target (`progress.season.sessions >= target`, joined, week 1 on; the target
+  is `seasons.target_sessions`, never typed in): a one-time "You made it: 21 sessions.
+  Your AHP Survivor singlet is earned." reveal (short rise-in, the number pops;
+  no motion under prefers-reduced-motion), remembered per device in localStorage
+  (`ahp-singlet-seen:<season name>`, try/catch; blocked storage just shows it
+  again), then the size picker: chips for Men's XS-3XL and Women's XS-2XL and Save.
+  Once saved it shows the size with "Change" and "You can change it until Mon 25 Jan"
+  (the season's `ends_on`). Before the target there is no singlet UI at all.
+- Saving posts to the new `/api/survivor/singlet` route, which calls
+  `set_singlet_size` (same order as the other member actions: same origin, signed in,
+  size checked against the list, rate limit, function). It is its own route, not an
+  entry in `survivor/actions.ts` (peer's file). Answers: size_saved, not_reached ("Keep
+  going, you're not at 21 yet."), invalid ("Pick a size from the list."), not_current /
+  not_linked (the existing copy), not_joined, not_running, limited, unavailable.
+- Data: `season_members` read now includes `singlet_size` (same read, same round); the
+  season on Home gains `endsOn` and `singletSize`. No migration, no env vars.
+- The size list lives in `src/lib/domain/singlet.ts`; its test reads the migration
+  and fails if the app's list and the database's (column check and function) differ.
+- Styles are a marked block at the end of `globals.css`: CSS modules don't work in
+  this repo (the `*.css` Turbopack rule in `next.config.ts` makes every CSS file
+  global, so module class names weren't scoped).
+- Not verified: a real signed-in save against the hosted database (no Docker/local
+  Supabase here). The route's result handling is tested against the function's
+  documented answers with Supabase mocked.
+
 ## 2026-12-04 — "Last week" recap card on Home (Claude)
 
 - Branch `claude/weekly-recap`, based on main `496ae28`. Read-only UI; not pushed.

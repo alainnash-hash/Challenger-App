@@ -43,6 +43,10 @@ export const homeDashboardSchema = z.object({
     running: z.boolean().default(true),
     startsOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     weekOneOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    // The season's last day, and the member's singlet size (given once they reach the target).
+    endsOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    // Any value the database holds (a new size added there must not break Home); shown as words by singletSizeLabel.
+    singletSize: z.string().min(1).max(20).nullable().optional(),
     lapsed: z.boolean().default(false),
     mission: z.object({
       id: z.string().min(1).max(64),
