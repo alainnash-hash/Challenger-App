@@ -2,6 +2,7 @@ import "server-only";
 
 import type { Json } from "@/lib/database.types";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { standingRows, type LeaderboardSeason } from "./leaderboard";
 import type { OverviewRows } from "./survivor-overview";
 
 // Database side of the staff dashboard's admin API, with the server key.
@@ -55,9 +56,10 @@ export function adminStore(admin = createAdminClient()) {
         .gte("ends_on", today).order("starts_on").limit(1).maybeSingle());
       const empty: OverviewRows = { season: null, members: [], days: [], away: [], completions: [], gymMissionIds: [], holidayWeeks: [] };
       if (!season) return empty;
-      const joined = check(await admin.from("season_members").select("member_id, joined_at, members!inner(clubfit_member_id, status)")
+      const joined = check(await admin.from("season_members").select("member_id, joined_at, singlet_size, members!inner(clubfit_member_id, status)")
         .eq("season_id", season.id).eq("members.status", "active").not("members.clubfit_member_id", "is", null).limit(5000)) ?? [];
-      const members = joined.map((row) => ({ id: row.member_id, memberNumber: (row.members as { clubfit_member_id: string | null }).clubfit_member_id ?? "", joinedAt: new Date(row.joined_at).toISOString() }))
+      const members = joined.map((row) => ({ id: row.member_id, memberNumber: (row.members as { clubfit_member_id: string | null }).clubfit_member_id ?? "",
+        joinedAt: new Date(row.joined_at).toISOString(), singletSize: row.singlet_size }))
         .filter((member) => member.memberNumber !== "");
       if (members.length === 0) return { ...empty, season };
       const ids = members.map((member) => member.id);
@@ -202,6 +204,46 @@ export function adminStore(admin = createAdminClient()) {
     },
     async archiveWorkout(id: string): Promise<string> {
       return resultOf(check(await admin.rpc("admin_workout_archive", { p_id: id })));
+    },
+    // The latest season that has opened (so staff still see it after it ends),
+    // or the next one before any has opened.
+    async leaderboardSeason(today: string): Promise<LeaderboardSeason | null> {
+      const rows = check(await admin.from("seasons").select("id, name, opens_on, starts_on, ends_on, target_sessions, bonus_points")
+        .order("starts_on", { ascending: false }).limit(20)) ?? [];
+      const opened = rows.find((row) => (row.opens_on ?? row.starts_on) <= today);
+      return opened ?? rows.at(-1) ?? null;
+    },
+    async weekStandings(weekStart: string) {
+      return standingRows(check(await admin.rpc("admin_week_standings", { p_week_start: weekStart })) ?? []);
+    },
+    async seasonStandings() {
+      return standingRows(check(await admin.rpc("admin_season_standings")) ?? []);
+    },
+    async weekWinners(seasonId: string, weekStart: string) {
+      const rows = check(await admin.from("week_winners").select("rank, points, awarded_at, members!inner(clubfit_member_id)")
+        .eq("season_id", seasonId).eq("week_start", weekStart).order("rank")) ?? [];
+      return rows.map((row) => ({ rank: row.rank, memberNumber: (row.members as { clubfit_member_id: string | null }).clubfit_member_id,
+        points: row.points, awardedAt: new Date(row.awarded_at).toISOString() }));
+    },
+    async seasonWinners(seasonId: string) {
+      const rows = check(await admin.from("season_winners").select("rank, sessions, awarded_at, members!inner(clubfit_member_id)")
+        .eq("season_id", seasonId).order("rank")) ?? [];
+      return rows.map((row) => ({ rank: row.rank, memberNumber: (row.members as { clubfit_member_id: string | null }).clubfit_member_id,
+        // publicSessions, the name the dashboard's contract uses (Jimmy, 4 Dec).
+        publicSessions: row.sessions, awardedAt: new Date(row.awarded_at).toISOString() }));
+    },
+    async setBonusPoints(points: number[]): Promise<{ result: string; points?: number[] }> {
+      const data = check(await admin.rpc("admin_set_bonus_points", { p_points: points })) as { result?: string; points?: number[] } | null;
+      return { result: data?.result ?? "unavailable", ...(data?.points ? { points: data.points } : {}) };
+    },
+    // The daily run (server only): the top-3 bonus for a finished week, and the season's top 5 once it has ended.
+    async awardWeek(weekStart: string): Promise<{ result: string; winners?: number }> {
+      const data = check(await admin.rpc("award_week_bonus", { p_week_start: weekStart })) as { result?: string; winners?: number } | null;
+      return { result: data?.result ?? "unavailable", ...(typeof data?.winners === "number" ? { winners: data.winners } : {}) };
+    },
+    async awardSeason(): Promise<{ result: string; winners?: number }> {
+      const data = check(await admin.rpc("award_season_prizes")) as { result?: string; winners?: number } | null;
+      return { result: data?.result ?? "unavailable", ...(typeof data?.winners === "number" ? { winners: data.winners } : {}) };
     },
     async gymTimeZone(): Promise<string> {
       const settings = check(await admin.from("settings").select("timezone").single());

@@ -10,7 +10,7 @@ import { addDays, countsPublicly, type AttendanceKind } from "@/lib/domain/atten
 //     counted through yesterday (Melbourne), so nobody is off track at 6am.
 
 export type OverviewSeason = { id: string; name: string; opens_on: string | null; starts_on: string; ends_on: string; target_sessions: number };
-export type OverviewMember = { id: string; memberNumber: string; joinedAt: string };
+export type OverviewMember = { id: string; memberNumber: string; joinedAt: string; singletSize?: string | null };
 export type OverviewRows = {
   season: OverviewSeason | null;
   members: OverviewMember[];
@@ -38,7 +38,11 @@ export function survivorOverview(rows: OverviewRows, today: string) {
   if (!season) return { season: null, joined: 0, onTrack: 0, reached: 0, holidayNow: 0, members: [] };
 
   const opens = season.opens_on ?? season.starts_on;
-  const counts = (date: string) => date >= opens && date <= season.ends_on && date <= today;
+  // The pre-season is for testing (Nash, 4 Dec): its days count while it runs,
+  // then from week 1 the count starts again on starts_on, as in the app and
+  // the database (own_season_sessions, the singlet and the rankings).
+  const countFrom = today >= season.starts_on ? season.starts_on : opens;
+  const counts = (date: string) => date >= countFrom && date <= season.ends_on && date <= today;
   const { week } = seasonSummary(season, today);
   const thisWeek = week === null ? null : week === 0 ? opens : addDays(season.starts_on, 7 * (week - 1));
 
@@ -66,6 +70,9 @@ export function survivorOverview(rows: OverviewRows, today: string) {
       publicSessions: shown.size,
       target: season.target_sessions,
       onTrack: sessions >= expected,
+      // Earned the singlet, and the size they picked (null until they pick).
+      reached: sessions >= season.target_sessions,
+      singletSize: member.singletSize ?? null,
       holiday: thisWeek !== null && rows.holidayWeeks.some((row) => row.member_id === member.id && row.week_start === thisWeek),
       missionsDone: done.length,
       lastSessionDay: [...own].sort().at(-1) ?? null,
