@@ -11,7 +11,7 @@ export const runtime = "nodejs";
 //   ?week=YYYY-MM-DD (a season week start; default this week) ->
 //     { season, week, weekEnd, preseason, rows: [{ rank, prizeRank, memberNumber, publicSessions, optedIn }],
 //       winners: [{ rank, memberNumber, points, awardedAt }], bonusPoints }
-//   ?scope=season -> { season, scope: "season", rows, seasonWinners: [{ rank, memberNumber, sessions, awardedAt }] }
+//   ?scope=season -> { season, scope: "season", rows, seasonWinners: [{ rank, memberNumber, publicSessions, awardedAt }] }
 // rank counts everyone joined; prizeRank is the place among everyone who
 // qualifies (at least one public session, opted in or not); null at 0.
 // Member numbers only: the dashboard adds names from ClubFit.

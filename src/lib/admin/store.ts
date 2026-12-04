@@ -229,7 +229,8 @@ export function adminStore(admin = createAdminClient()) {
       const rows = check(await admin.from("season_winners").select("rank, sessions, awarded_at, members!inner(clubfit_member_id)")
         .eq("season_id", seasonId).order("rank")) ?? [];
       return rows.map((row) => ({ rank: row.rank, memberNumber: (row.members as { clubfit_member_id: string | null }).clubfit_member_id,
-        sessions: row.sessions, awardedAt: new Date(row.awarded_at).toISOString() }));
+        // publicSessions, the name the dashboard's contract uses (Jimmy, 4 Dec).
+        publicSessions: row.sessions, awardedAt: new Date(row.awarded_at).toISOString() }));
     },
     async setBonusPoints(points: number[]): Promise<{ result: string; points?: number[] }> {
       const data = check(await admin.rpc("admin_set_bonus_points", { p_points: points })) as { result?: string; points?: number[] } | null;
