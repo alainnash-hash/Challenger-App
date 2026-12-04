@@ -31,11 +31,11 @@ describe("Missions presentation", () => {
     expect(screen.getByText("+20")).toBeTruthy();
   });
   it("shows the season strip only for a member in a season", () => {
-    const season = { label: "Summer season", name: "Summer Survivor", week: 3, weeks: 7, sessions: 5, target: 12, reward: "tee" };
+    const season = { label: "Summer season", name: "Summer Survivor", week: 3, weeks: 7, sessions: 5, target: 21, reward: "Survivor singlet" };
     const { rerender } = render(<MissionsDashboard data={{ ...fixture, season }} />);
     expect(screen.getByRole("heading", { name: "Summer Survivor" })).toBeTruthy();
     expect(screen.getByText("Summer season · Week 3 of 7")).toBeTruthy();
-    expect(screen.getByText("5 of 12 sessions · missions count toward it")).toBeTruthy();
+    expect(screen.getByText("5 of 21 sessions · missions count toward it")).toBeTruthy();
     rerender(<MissionsDashboard data={fixture} />);
     expect(screen.queryByText("Summer Survivor")).toBeNull();
     rerender(<MissionsDashboard state="loading" data={{ ...fixture, season }} />);

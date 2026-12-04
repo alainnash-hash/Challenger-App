@@ -1,7 +1,8 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
-import { X } from "lucide-react";
+import { useState, useSyncExternalStore } from "react";
+import { Share2, X } from "lucide-react";
+import { drawRecapStory, shareImage } from "./recap-story";
 import type { HomeDashboardData } from "@/lib/domain/home";
 
 type Recap = NonNullable<HomeDashboardData["recap"]>;
@@ -85,6 +86,44 @@ export function WeeklyRecap({ recap }: { recap: Recap }) {
           <dd className="home-muted">{stat.note}</dd>
         </div>)}
       </dl>
+      <RecapShare recap={recap} />
     </section>
+  );
+}
+
+// The image's headline: short, because the numbers sit right under it.
+export function storyHeadline(recap: Recap) {
+  const { highlight } = recap;
+  switch (highlight.kind) {
+    case "personal_best": return "Your best week yet.";
+    case "best_since": return `Best week since ${date(highlight.since)}.`;
+    case "streak": return `${highlight.weeks} weeks in a row.`;
+    case "target_met": return "Target hit.";
+    case "showed_up": return "Showed up. Building.";
+    case "fresh": return "A fresh week ahead.";
+  }
+}
+
+// Share last week as a story image, tagged @assethp (Nash, 4 Dec).
+function RecapShare({ recap }: { recap: Recap }) {
+  const [state, setState] = useState<"idle" | "busy" | "saved" | "failed">("idle");
+  async function share() {
+    setState("busy");
+    try {
+      const blob = await drawRecapStory({ ...recap, headline: storyHeadline(recap) });
+      const result = await shareImage(blob, `ahp-last-week-${recap.weekStart}.png`);
+      setState(result === "saved" ? "saved" : "idle");
+    } catch {
+      setState("failed");
+    }
+  }
+  return (
+    <div className="recap-share">
+      <button type="button" className="survivor-button" data-tone="quiet" onClick={share} disabled={state === "busy"}>
+        <Share2 size={18} aria-hidden="true" />Share to your story
+      </button>
+      {state === "saved" && <p className="home-muted" role="status">Image saved. Post it to your story and tag @assethp.</p>}
+      {state === "failed" && <p className="home-muted" role="alert">Your phone couldn’t make the image. Please try again.</p>}
+    </div>
   );
 }

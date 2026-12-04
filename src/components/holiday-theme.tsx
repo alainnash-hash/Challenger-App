@@ -31,39 +31,44 @@ export function HolidayThemeSync({ until }: { until: string | null }) {
   return null;
 }
 
-type Transitioning = Document & { startViewTransition?: (update: () => void) => { ready: Promise<void>; finished: Promise<void> } };
-
 export const reducedMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// Changes the look with light that grows out of (or, going back, shrinks
-// into) the element. update must change the page before it returns (use
-// flushSync). Without view transitions, or with reduced motion, it simply changes.
-export function revealHolidayTheme(from: HTMLElement | null, until: string | null, update: () => void) {
-  const doc = document as Transitioning;
-  if (!from || !doc.startViewTransition || reducedMotion()) {
-    update();
+// Light that grows out of the card (going on) or shrinks back into it (going
+// back to the gym). Phones lagged when the whole page was redrawn (Nash, 4 Dec:
+// "the flip lags"), so this is one small soft glow, scaled up on the GPU, under
+// the card and over everything else; the look changes while it covers the page.
+const GLOW = 200;
+export function revealHolidayTheme(from: HTMLElement | null, until: string | null) {
+  if (!from || reducedMotion() || typeof from.animate !== "function") {
     applyHolidayTheme(until);
     return;
   }
   const box = from.getBoundingClientRect();
   const x = box.left + box.width / 2;
   const y = box.top + box.height / 2;
-  const reach = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-  const going = until ? "on" : "off";
-  const root = document.documentElement;
-  root.dataset.holidayGoing = going;
-  const transition = doc.startViewTransition(() => {
-    update();
-    applyHolidayTheme(until);
-  });
-  transition.ready.then(() => {
-    const small = `circle(0px at ${x}px ${y}px)`;
-    const large = `circle(${reach}px at ${x}px ${y}px)`;
-    root.animate({ clipPath: going === "on" ? [small, large] : [large, small] }, {
-      duration: going === "on" ? 900 : 650,
-      easing: going === "on" ? "cubic-bezier(0.22, 1, 0.36, 1)" : "cubic-bezier(0.64, 0, 0.78, 0)",
-      pseudoElement: going === "on" ? "::view-transition-new(root)" : "::view-transition-old(root)",
-    });
-  }).catch(() => {});
-  transition.finished.finally(() => { delete root.dataset.holidayGoing; });
+  // Big enough that the glow's soft edge clears the farthest corner.
+  const scale = (2.6 * Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))) / GLOW;
+  const glow = document.createElement("div");
+  glow.className = "holiday-glow";
+  glow.setAttribute("aria-hidden", "true");
+  glow.style.left = `${x - GLOW / 2}px`;
+  glow.style.top = `${y - GLOW / 2}px`;
+  document.body.append(glow);
+  from.dataset.lifted = "";
+  const done = () => { glow.remove(); delete from.dataset.lifted; };
+  const small = "scale(0.05)", large = `scale(${scale})`;
+
+  if (until) {
+    glow.animate([{ transform: small }, { transform: large }], { duration: 620, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" })
+      .finished.then(() => {
+        applyHolidayTheme(until);
+        return glow.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: "ease-out", fill: "forwards" }).finished;
+      }).catch(() => applyHolidayTheme(until)).finally(done);
+  } else {
+    // Covers the light page with the same light, turns the page dark underneath, then shrinks into the card.
+    glow.style.transform = large;
+    applyHolidayTheme(null);
+    glow.animate([{ transform: large }, { transform: small }], { duration: 560, easing: "cubic-bezier(0.64, 0, 0.78, 0)", fill: "forwards" })
+      .finished.catch(() => {}).finally(done);
+  }
 }

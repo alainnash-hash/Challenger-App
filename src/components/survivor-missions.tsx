@@ -12,7 +12,7 @@ const numbers = new Intl.NumberFormat("en-AU");
 const startDate = new Intl.DateTimeFormat("en-AU", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 
 // Summer Survivor on Missions (rules v1, Nash 4 Dec): the season strip, this
-// week's mission and Share to your story. Holiday mode is on Home (Nash, 4 Dec);
+// week's mission and the story tag (+10). Holiday mode is on Home (Nash, 4 Dec);
 // here a note says what it pauses. Buttons act in the background (ActionForm)
 // and still work as plain forms before the page's scripts load.
 export function SurvivorMissions({ season }: { season: Season }) {
@@ -39,10 +39,9 @@ export function SurvivorMissions({ season }: { season: Season }) {
         {season.running && season.share && (
           <TiltCard max={4} className="missions-card" aria-labelledby="survivor-share-heading">
             <div className="survivor-card-top"><Share2 size={20} aria-hidden="true" /><span className="missions-points">+{numbers.format(season.share.points)} weekly</span></div>
-            <h3 id="survivor-share-heading">Share to your story</h3>
-            <p className="missions-muted">Your phone makes an image of your progress for your Instagram story. Nothing is uploaded.</p>
-            <SurvivorShare sessions={season.sessions} target={season.target} week={season.week} weeks={season.weeks}
-              name={season.name} points={season.share.points} claimed={season.share.claimed} />
+            <h3 id="survivor-share-heading">Post a story, tag @assethp</h3>
+            <p className="missions-muted">Post any story on Instagram and tag @assethp, then tap Done. The gym checks tagged stories.</p>
+            <SurvivorShare points={season.share.points} claimed={season.share.claimed} />
           </TiltCard>
         )}
         {/* Holiday mode itself is on Home now (Nash, 4 Dec); here it only explains what's paused. */}

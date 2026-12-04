@@ -1,15 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentPropsWithoutRef, type PointerEvent } from "react";
-import { Move3d } from "lucide-react";
 
 type OrientationEventWithPermission = typeof DeviceOrientationEvent & { requestPermission?: () => Promise<"granted" | "denied"> };
 
 // A card with physical weight: it leans toward the pointer (hover with a mouse,
 // press with a finger) and springs back on release. With `device`, it also
 // tilts with the phone itself (Nash, 4 Dec, for the Summer Survivor card):
-// Android starts at once; iPhones only allow motion after a tap, so a small
-// "Tilt" button asks first. The angle you hold the phone at is level. Never
+// Android starts at once; iPhones only allow motion after a tap, so the first
+// tap on the card asks. The angle you hold the phone at is level. Never
 // moves with reduced motion. Styles are in globals.css.
 const reducedMotion = () => typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const motionApi = () => (typeof window !== "undefined" && "DeviceOrientationEvent" in window
@@ -89,13 +88,10 @@ export function TiltCard({ max = 7, device = false, className, children, ...prop
   return (
     <section ref={ref} className={className ? `tilt-card ${className}` : "tilt-card"}
       onPointerDown={track} onPointerMove={track} onPointerLeave={release} onPointerCancel={release}
-      onPointerUp={(event) => { if (event.pointerType !== "mouse") release(); }} {...props}>
+      onPointerUp={(event) => { if (event.pointerType !== "mouse") release(); }}
+      // iPhones: the first tap on the card asks to follow the phone, no button (Nash, 4 Dec).
+      onClick={needsTap ? () => { void askForMotion(); } : undefined} {...props}>
       {children}
-      {needsTap && (
-        <button type="button" className="tilt-ask" onClick={askForMotion} aria-label="Tilt the card with your phone">
-          <Move3d size={16} aria-hidden="true" />Tilt
-        </button>
-      )}
     </section>
   );
 }

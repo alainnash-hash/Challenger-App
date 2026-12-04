@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
@@ -16,7 +16,7 @@ afterEach(cleanup);
 
 // Synthetic season data, as survivorProgress builds it.
 const season = {
-  label: "Summer season", name: "Summer Survivor", week: 2, weeks: 7, sessions: 3, target: 12, reward: null,
+  label: "Summer season", name: "Summer Survivor", week: 2, weeks: 7, sessions: 3, target: 21, reward: null,
   joined: true, running: true, startsOn: "2026-12-07", lapsed: false,
   mission: { id: "0b7a6c1e-3f2d-4e5a-9c8b-7d6e5f4a3b21", title: "A summer recipe", body: "Share a summer recipe.", place: "app" as const, points: 40, done: false },
   share: { points: 10, claimed: false },
@@ -32,7 +32,7 @@ describe("Summer Survivor on Home", () => {
   });
   it("shows progress once joined, and the start date before it begins", () => {
     render(<HomeDashboard data={{ weeklyStreak: 0, points: 0, core: null, season }} />);
-    expect(screen.getByText("3 of 12 sessions")).toBeTruthy();
+    expect(screen.getByText("3 of 21 sessions")).toBeTruthy();
     cleanup();
     render(<HomeDashboard data={{ weeklyStreak: 0, points: 0, core: null, season: { ...season, running: false, week: 1 } }} />);
     expect(screen.getByText(/Starts Mon,? 7 Dec/)).toBeTruthy();
@@ -50,6 +50,20 @@ describe("Holiday mode on Home", () => {
     expect(off.getAttribute("aria-checked")).toBe("false");
     expect((off.closest("form")?.querySelector("input[name=on]") as HTMLInputElement).value).toBe("1");
     expect(document.documentElement.dataset.holiday).toBeUndefined();
+  });
+  it("a tap doesn't switch it (only a slide does); Enter or Space still does", async () => {
+    const fetchMock = vi.fn(async () => Response.json({ outcome: "on" }));
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      home({});
+      const off = screen.getByRole("switch", { name: "Holiday mode, off. Turn on" });
+      // A finger or mouse click has a click count (detail 1).
+      await act(async () => { fireEvent.click(off, { detail: 1 }); });
+      expect(fetchMock).not.toHaveBeenCalled();
+      // Keyboards and screen readers click with no count.
+      await act(async () => { fireEvent.click(off, { detail: 0 }); });
+      expect(fetchMock).toHaveBeenCalledWith("/api/survivor/holiday", expect.objectContaining({ method: "POST" }));
+    } finally { vi.unstubAllGlobals(); }
   });
   it("on: the pass with stamps, the light look, and always a way back to the gym", () => {
     home({ on: true, weeksUsed: 1, awayThisWeek: 1 });
@@ -123,10 +137,10 @@ describe("Summer Survivor on Missions", () => {
   });
   it("offers share with its points, and says when it's claimed", () => {
     render(<SurvivorMissions season={season} />);
-    expect(screen.getByRole("button", { name: "Share to your story" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Done, I tagged @assethp" })).toBeTruthy();
     cleanup();
     render(<SurvivorMissions season={{ ...season, share: { points: 10, claimed: true } }} />);
-    expect(screen.getByText(/Shared this week/)).toBeTruthy();
+    expect(screen.getByText(/Done this week. Thanks/)).toBeTruthy();
   });
   it("asks to join first, and pauses everything for a lapsed membership", () => {
     render(<SurvivorMissions season={{ ...season, joined: false }} />);
@@ -135,7 +149,7 @@ describe("Summer Survivor on Missions", () => {
     cleanup();
     render(<SurvivorMissions season={{ ...season, lapsed: true, mission: null }} />);
     expect(screen.getByText(/Survivor is paused/)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Share to your story" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Done, I tagged @assethp" })).toBeNull();
   });
 });
 
