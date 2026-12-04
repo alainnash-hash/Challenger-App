@@ -23,6 +23,8 @@ export type SurvivorRows = {
   holidayWeeks: string[];
   endedHolidayWeeks?: string[];
   shareWeeks: string[];
+  // A timed away workout still open (under 4 hours), from workout_starts.
+  workoutStart?: { workout: AwayWorkout; startedAt: string } | null;
   recoveryAccess: boolean;
   // From the membership snapshot; false once ahp-sync says it has lapsed.
   current: boolean;
@@ -35,8 +37,11 @@ export type Survivor = {
   mission: { id: string; title: string; body: string; place: "app" | "gym"; points: number; done: boolean } | null;
   share: { points: number; claimed: boolean };
   // from/to: the days of this season week (the holiday pass shows them).
-  holiday: { on: boolean; weeksUsed: number; weeksMax: number; awayThisWeek: number; awayMax: number; loggedToday: boolean; from: string; to: string };
+  holiday: { on: boolean; weeksUsed: number; weeksMax: number; awayThisWeek: number; awayMax: number; loggedToday: boolean; from: string; to: string;
+    running?: { workout: AwayWorkout; startedAt: string } };
 };
+
+export type AwayWorkout = "run" | "walk" | "swim" | "ride" | "home" | "other";
 
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 
@@ -90,6 +95,7 @@ export function survivorProgress(rows: SurvivorRows, today: string): Survivor {
       on: running && rows.holidayWeeks.includes(thisWeek) && !(rows.endedHolidayWeeks ?? []).includes(thisWeek), weeksUsed: rows.holidayWeeks.length, weeksMax: season.holiday_weeks_max,
       awayThisWeek, awayMax: season.away_per_week, loggedToday: rows.away.some((away) => away.local_date === today),
       from: thisWeek, to: endOfWeek,
+      ...(rows.workoutStart ? { running: rows.workoutStart } : {}),
     },
   };
 }

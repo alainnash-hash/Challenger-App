@@ -15,6 +15,13 @@ const messages: Record<string, { text: string; tone: "good" | "info" }> = {
   posted: { text: "Posted to Community", tone: "good" },
   replied: { text: "Comment posted", tone: "good" },
   logged: { text: "Away workout logged. It counts as a session.", tone: "good" },
+  // The timed away workout (20 minutes to count).
+  started: { text: "Workout started. Finish once you’re done (20 minutes or more counts).", tone: "good" },
+  already_started: { text: "Your workout is already running", tone: "info" },
+  too_short: { text: "Keep going: it counts once you pass 20 minutes.", tone: "info" },
+  expired: { text: "That workout ran over 4 hours, so it stopped. Start a new one.", tone: "info" },
+  not_started: { text: "Start a workout first", tone: "info" },
+  cancelled: { text: "Workout cancelled", tone: "info" },
   on: { text: "Holiday mode is on for this week", tone: "good" },
   off: { text: "Holiday mode is off", tone: "info" },
   deleted: { text: "Post deleted", tone: "info" },

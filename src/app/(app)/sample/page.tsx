@@ -64,13 +64,17 @@ function sampleCommunity(now: number) {
 }
 
 // ?holiday=off|on: a joined member mid-season, for reviewing holiday mode on Home.
-function sampleSeason(holiday: string | string[] | undefined) {
-  if (holiday !== "on" && holiday !== "off") return sample.season;
+// ?holiday=timer|timer-done: on holiday with a workout running 12 or 21 minutes.
+function sampleSeason(holiday: string | string[] | undefined, now: number) {
+  if (holiday !== "on" && holiday !== "off" && holiday !== "timer" && holiday !== "timer-done") return sample.season;
+  const on = holiday !== "off";
+  const minutes = holiday === "timer" ? 12 : holiday === "timer-done" ? 21 : null;
   return {
     ...sample.season, joined: true, running: true, startsOn: "2026-12-04", weekOneOn: "2026-12-07", lapsed: false,
     mission: { id: "0b7a6c1e-3f2d-4e5a-9c8b-7d6e5f4a3b21", title: "Plank PB", body: "Hold a plank as long as you can at the gym.", place: "gym" as const, points: 40, done: false },
     share: { points: 10, claimed: false },
-    holiday: { on: holiday === "on", weeksUsed: holiday === "on" ? 1 : 0, weeksMax: 2, awayThisWeek: holiday === "on" ? 1 : 0, awayMax: 3, loggedToday: false, from: "2026-12-21", to: "2026-12-27" },
+    holiday: { on, weeksUsed: on ? 1 : 0, weeksMax: 2, awayThisWeek: on ? 1 : 0, awayMax: 3, loggedToday: false, from: "2026-12-21", to: "2026-12-27",
+      ...(minutes === null ? {} : { running: { workout: "run" as const, startedAt: new Date(now - minutes * 60_000).toISOString() } }) },
   };
 }
 
@@ -81,6 +85,7 @@ function sampleBoard(shown: boolean): Board {
   const me = { rank: shown ? 4 : 14, name: "Nash", initial: "N", sessions: shown ? 5 : 2, me: true };
   return {
     optedIn: shown,
+    season: { startsOn: "2026-12-07", endsOn: "2027-01-25" },
     week: { start: "2026-12-14", end: "2026-12-20", preseason: false },
     weekRows: shown ? [...weekRows.slice(0, 3), me, ...weekRows.slice(4)] : [...weekRows, me],
     seasonRows: [...weekRows.map((row) => ({ ...row, sessions: row.sessions * 2 })), { ...me, rank: shown ? 6 : 17, sessions: shown ? 8 : 3 }],
@@ -98,7 +103,7 @@ export default async function SamplePage({ searchParams }: { searchParams: Promi
   await connection();
   const now = requestTime();
   const params = await searchParams;
-  const season = sampleSeason(params.holiday);
+  const season = sampleSeason(params.holiday, now);
 
   return (
     <>

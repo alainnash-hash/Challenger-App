@@ -56,6 +56,8 @@ export const homeDashboardSchema = z.object({
     holiday: z.object({
       on: z.boolean(), weeksUsed: count, weeksMax: count, awayThisWeek: count, awayMax: count, loggedToday: z.boolean(),
       from: z.string().max(10).optional(), to: z.string().max(10).optional(),
+      // A timed away workout in progress: the server's start time.
+      running: z.object({ workout: z.enum(["run", "walk", "swim", "ride", "home", "other"]), startedAt: z.string().max(40) }).strict().optional(),
     }).strict().optional(),
   }).strict().refine((season) => season.week <= season.weeks).optional(),
   // How last week went (weeklyRecap in ./recap); absent until the member has a past visit.

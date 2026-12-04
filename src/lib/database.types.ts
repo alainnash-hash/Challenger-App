@@ -505,6 +505,83 @@ export type Database = {
         }
         Relationships: []
       }
+      recipe_shares: {
+        Row: {
+          created_at: string
+          id: string
+          member_id: string
+          recipe_slug: string
+          review_note: string | null
+          review_state: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          member_id: string
+          recipe_slug: string
+          review_note?: string | null
+          review_state?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          member_id?: string
+          recipe_slug?: string
+          review_note?: string | null
+          review_state?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recipe_shares_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recipe_shares_recipe_slug_fkey"
+            columns: ["recipe_slug"]
+            isOneToOne: false
+            referencedRelation: "recipes"
+            referencedColumns: ["slug"]
+          },
+        ]
+      }
+      recipes: {
+        Row: {
+          active: boolean
+          created_at: string
+          episode: number
+          points: number
+          slug: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          episode: number
+          points?: number
+          slug: string
+          title: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          episode?: number
+          points?: number
+          slug?: string
+          title?: string
+        }
+        Relationships: []
+      }
       season_members: {
         Row: {
           joined_at: string
@@ -967,6 +1044,33 @@ export type Database = {
           },
         ]
       }
+      workout_starts: {
+        Row: {
+          member_id: string
+          started_at: string
+          workout: string
+        }
+        ComputedFields: never
+        Insert: {
+          member_id: string
+          started_at?: string
+          workout: string
+        }
+        Update: {
+          member_id?: string
+          started_at?: string
+          workout?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workout_starts_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: true
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       workouts: {
         Row: {
           archived_at: string | null
@@ -1038,8 +1142,10 @@ export type Database = {
         Returns: {
           claimed_at: string
           id: string
+          kind: string
           member_number: string
           points: number
+          recipe_title: string
           review_note: string
           review_state: string
           reviewed_at: string
@@ -1091,10 +1197,22 @@ export type Database = {
       apply_membership_changes: { Args: { p_events: Json }; Returns: Json }
       award_season_prizes: { Args: Record<PropertyKey, never>; Returns: Json }
       award_week_bonus: { Args: { p_week_start: string }; Returns: Json }
+      away_refusal: {
+        Args: {
+          p_member: string
+          p_season: Omit<
+            Database["public"]["Tables"]["seasons"]["Row"],
+            Database["public"]["Tables"]["seasons"]["ComputedFields"]
+          >
+          p_today: string
+        }
+        Returns: string
+      }
       claim_member_number: {
         Args: { p_member_id: string; p_number: string; p_token: string }
         Returns: Json
       }
+      claim_recipe_share: { Args: { p_slug: string }; Returns: Json }
       community_delete_post: { Args: { p_post: string }; Returns: Json }
       community_delete_reply: { Args: { p_reply: string }; Returns: Json }
       community_feed: {
@@ -1298,11 +1416,20 @@ export type Database = {
         Returns: string
       }
       set_singlet_size: { Args: { p_size: string }; Returns: Json }
+      survivor_cancel_workout: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       survivor_claim_share: { Args: Record<PropertyKey, never>; Returns: Json }
+      survivor_finish_workout: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       survivor_join: { Args: Record<PropertyKey, never>; Returns: Json }
       survivor_log_away: { Args: { p_workout: string }; Returns: Json }
       survivor_mark_gym_mission: { Args: { p_mission: string }; Returns: Json }
       survivor_set_holiday: { Args: { p_on: boolean }; Returns: Json }
+      survivor_start_workout: { Args: { p_workout: string }; Returns: Json }
       take_rate_limit: {
         Args: { p_key: string; p_limit: number; p_window_seconds: number }
         Returns: boolean

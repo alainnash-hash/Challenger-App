@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type PointerEvent } from "react";
+import { useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
 import { flushSync } from "react-dom";
 import { Check, Dumbbell, Palmtree, Plane } from "lucide-react";
 import type { HomeDashboardData } from "@/lib/domain/home";
@@ -79,15 +79,17 @@ function Pass({ holiday, onFlip }: { holiday: Holiday; onFlip: (next: boolean) =
           {stamps.map((done, index) => <span key={index} data-done={done || undefined}>{done ? <Check size={16} aria-hidden="true" /> : index + 1}</span>)}
         </div>
         {holiday.loggedToday ? <p className="holiday-pass-note">Today’s away workout is logged.</p>
+          : holiday.running ? <WorkoutTimer running={holiday.running} />
           : holiday.awayThisWeek < holiday.awayMax ? (
-            <ActionForm className="holiday-pass-log" action="/api/survivor/away">
+            <ActionForm className="holiday-pass-log" action="/api/survivor/workout-start">
               <label htmlFor="survivor-workout">Today’s workout</label>
               <div>
                 <select id="survivor-workout" name="workout" defaultValue="run">
                   {workouts.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 </select>
-                <button type="submit">Log it</button>
+                <button type="submit">Start workout</button>
               </div>
+              <p className="holiday-pass-hint">It counts once you’ve kept going for 20 minutes.</p>
             </ActionForm>
           ) : <p className="holiday-pass-note">All {holiday.awayMax} away workouts logged this week.</p>}
         <div className="holiday-pass-back">
@@ -96,6 +98,44 @@ function Pass({ holiday, onFlip }: { holiday: Holiday; onFlip: (next: boolean) =
         </div>
       </div>
     </section>
+  );
+}
+
+// A timed away workout (Nash, 4 Dec: "a start workout and timer. it wont count
+// if its just seconds"). The clock starts from the server's start time, so
+// reopening the app shows the right time; the server alone decides whether 20
+// minutes have passed. Finish waits for 20:00 here too, so nobody taps it early.
+const MINIMUM = 20 * 60;
+// The phone's clock, ticking each second. The server has no "now" to match,
+// so its render shows a placeholder and the phone fills the time in.
+const everySecond = (tick: () => void) => { const timer = setInterval(tick, 1000); return () => clearInterval(timer); };
+const phoneSecond = () => Math.floor(Date.now() / 1000);
+const noSecond = () => null;
+function WorkoutTimer({ running }: { running: NonNullable<Holiday["running"]> }) {
+  const started = Math.floor(Date.parse(running.startedAt) / 1000);
+  const now = useSyncExternalStore(everySecond, phoneSecond, noSecond);
+  const seconds = now === null ? 0 : Math.max(0, now - started);
+  const clock = now === null ? "–:––" : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  const ready = now !== null && seconds >= MINIMUM;
+  const label = workouts.find(([value]) => value === running.workout)?.[1] ?? "Workout";
+  return (
+    <div className="holiday-timer">
+      <div className="holiday-timer-top">
+        <span>{label}</span>
+        <time aria-label={`${Math.floor(seconds / 60)} minutes so far`} dateTime={`PT${seconds}S`}>{clock}</time>
+      </div>
+      <div className="holiday-timer-bar" role="progressbar" aria-label="Towards 20 minutes" aria-valuemin={0} aria-valuemax={MINIMUM}
+        aria-valuenow={Math.min(seconds, MINIMUM)}><div style={{ width: `${Math.min(seconds / MINIMUM, 1) * 100}%` }} /></div>
+      <p className="holiday-pass-hint">{ready ? "20 minutes done. Finish when you’re ready." : `It counts at 20:00, ${Math.ceil((MINIMUM - seconds) / 60)} min to go.`}</p>
+      <div className="holiday-timer-actions">
+        <ActionForm action="/api/survivor/workout-finish">
+          <button type="submit" className="holiday-timer-finish" disabled={!ready}>Finish</button>
+        </ActionForm>
+        <ActionForm action="/api/survivor/workout-cancel">
+          <button type="submit" className="holiday-timer-cancel">Cancel</button>
+        </ActionForm>
+      </div>
+    </div>
   );
 }
 

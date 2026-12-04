@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { Droplet, ShieldCheck, Target, UserRoundCheck } from "lucide-react";
+import { RecipeHomeCard } from "./recipes/recipe-home-card";
 import { HolidayPass } from "./holiday-pass";
 import { HolidayThemeSync } from "./holiday-theme";
 import { SeasonCard } from "./season-card";
 import { TiltCard } from "./tilt-card";
 import { WeeklyRecap } from "./weekly-recap";
+import { latestRecipe } from "@/lib/domain/recipes";
+import { recipes } from "@/content/recipes";
 import { eligibleHomeMissions, homeDashboardSchema, missionProgressRatio } from "@/lib/domain/home";
 
 const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -24,6 +27,7 @@ export function HomeDashboard({ data, state = "empty" }: {
   const core = progress?.core;
   const missions = progress ? eligibleHomeMissions(progress) : [];
   const circumference = 2 * Math.PI * 34;
+  const latest = latestRecipe(recipes);
   const season = progress?.season;
   const holiday = season?.running && season.joined && !season.lapsed ? season.holiday : undefined;
 
@@ -95,6 +99,8 @@ export function HomeDashboard({ data, state = "empty" }: {
           </ul>
         </div>
       </TiltCard>
+
+      {latest && <RecipeHomeCard recipe={latest} />}
 
       <section aria-labelledby="home-bonus-heading" className="home-bonus">
         <div className="home-section-heading"><h2 id="home-bonus-heading">Bonus missions</h2><Link href="/missions">See all</Link></div>

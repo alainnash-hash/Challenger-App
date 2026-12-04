@@ -10,6 +10,8 @@ import { createClient } from "@/lib/supabase/server";
 export type BoardRow = { rank: number | null; name: string; initial: string; sessions: number; me: boolean };
 export type Board = {
   optedIn: boolean;
+  // The season's count runs from week 1 (startsOn) to its last day.
+  season: { startsOn: string; endsOn: string };
   week: { start: string; end: string; preseason: boolean } | null;
   weekRows: BoardRow[];
   seasonRows: BoardRow[];
@@ -49,6 +51,7 @@ export async function getBoard(now: number): Promise<BoardLoad> {
       kind: "linked",
       board: {
         optedIn: memberRow.data.show_on_leaderboard,
+        season: { startsOn: seasonRow.data.starts_on, endsOn: seasonRow.data.ends_on },
         week,
         weekRows: rows(weekly?.data),
         seasonRows: rows(season.data),

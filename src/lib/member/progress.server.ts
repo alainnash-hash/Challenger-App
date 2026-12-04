@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { backfill } from "./link";
 import { supabaseLinkStore } from "./store";
 import type { LinkIssue } from "./link";
+import type { AwayWorkout } from "@/lib/domain/survivor";
 import { homeFromRows, type MemberProgress, type SeasonRows } from "./progress";
 
 // Reads only the signed-in member's own rows, with their session: row level
@@ -26,7 +27,7 @@ export async function getMemberProgress(now: number): Promise<MemberProgress> {
       return status >= 500 ? { kind: "unavailable" } : { kind: "signed_out" };
     }
 
-    const [memberRow, settings, days, balance, seasonRow, joined, away, completions, holiday, shares, workouts, ledger] = await Promise.all([
+    const [memberRow, settings, days, balance, seasonRow, joined, away, completions, holiday, shares, workouts, ledger, workoutStart] = await Promise.all([
       client.from("members").select("id, first_name, nickname, status, link_issue, entitlements, clubfit_member_id, backfilled_at").eq("auth_user_id", userId).maybeSingle(),
       client.from("settings").select("timezone, core_checkins_per_week, points_start_date, points_checkin, points_recovery").single(),
       // Newest first; about two and a half years of visits is plenty for a streak.
@@ -50,6 +51,7 @@ export async function getMemberProgress(now: number): Promise<MemberProgress> {
       // plus the last one can span in any time zone) and let weeklyRecap pick the week.
       client.from("points_ledger").select("amount, source_type, created_at").in("source_type", [...recapLedgerSources])
         .gte("created_at", new Date(now - 15 * 86_400_000).toISOString()).limit(500),
+      openWorkout(client, now),
     ]);
     if (memberRow.error) return { kind: "unavailable" };
     const member = memberRow.data;
@@ -81,6 +83,7 @@ export async function getMemberProgress(now: number): Promise<MemberProgress> {
         endedHolidayWeeks: (holiday.data ?? []).filter((entry) => entry.season_id === row.id && (entry as { ended_at?: string | null }).ended_at)
           .map((entry) => entry.week_start),
         shareWeeks: (shares.data ?? []).map((entry) => entry.week_start),
+        workoutStart,
       };
     }
     // Every holiday week the member has used, in any season (already read in the same round; RLS limits it to their own).
@@ -92,6 +95,23 @@ export async function getMemberProgress(now: number): Promise<MemberProgress> {
 }
 
 type Client = Awaited<ReturnType<typeof createClient>>;
+
+// The member's timed away workout, if one is running (migration 20261205200000).
+// The start time is the server's. Over 4 hours it has expired. Unreadable (or
+// before the migration) means none, never an error on Home.
+const awayKinds = new Set(["run", "walk", "swim", "ride", "home", "other"]);
+async function openWorkout(client: Client, now: number): Promise<{ workout: AwayWorkout; startedAt: string } | null> {
+  try {
+    const from = client.from.bind(client) as unknown as (table: string) => { select: (columns: string) => { maybeSingle: () => PromiseLike<{ data: { workout: string; started_at: string } | null; error: unknown }> } };
+    const { data, error } = await from("workout_starts").select("workout, started_at").maybeSingle();
+    if (error || !data || !awayKinds.has(data.workout)) return null;
+    const started = Date.parse(data.started_at);
+    if (!Number.isFinite(started) || now - started >= 4 * 3_600_000) return null;
+    return { workout: data.workout as AwayWorkout, startedAt: new Date(started).toISOString() };
+  } catch {
+    return null;
+  }
+}
 
 // The member's own coach workouts (RLS: only theirs, archived ones hidden),
 // open ones first, soonest due first. Can't be read: shown as none.
