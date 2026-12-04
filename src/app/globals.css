@@ -977,3 +977,17 @@ html[data-holiday] .season-card :focus-visible, html[data-holiday] .holiday-pass
 .board-podium li[data-step="1"] .board-podium-step > span { font-size: 3.25rem; color: #0E0F12; text-shadow: none; }
 .board-podium li[data-step="2"] .board-podium-step { height: 96px; }
 .board-podium li[data-step="3"] .board-podium-step { height: 78px; }
+
+/* The timed away workout on the holiday pass: a big clock from the server's
+   start time, a bar to 20:00, Finish once it's reached. */
+.holiday-pass-hint { color: rgb(255 255 255 / 0.82); font-size: 0.8125rem; line-height: 1.4; }
+.holiday-timer { display: grid; gap: 10px; }
+.holiday-timer-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-weight: 600; }
+.holiday-timer-top time { font: 700 2.5rem/1 var(--font-space-grotesk), sans-serif; font-variant-numeric: tabular-nums; }
+.holiday-timer-bar { height: 8px; border-radius: 4px; background: rgb(255 255 255 / 0.22); overflow: hidden; }
+.holiday-timer-bar > div { height: 100%; border-radius: inherit; background: #FFFFFF; transition: width 900ms linear; }
+.holiday-timer-actions { display: flex; gap: 8px; align-items: center; }
+.holiday-timer-finish { min-height: 48px; padding: 0 22px; border: 0; border-radius: 14px; background: #FFFFFF; color: #164B72; font-weight: 700; }
+.holiday-timer-finish:disabled { background: rgb(255 255 255 / 0.25); color: rgb(255 255 255 / 0.7); }
+.holiday-timer-cancel { min-height: 48px; padding: 0 16px; border: 0; border-radius: 14px; background: transparent; color: #FFFFFF; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.holiday-timer-finish:focus-visible, .holiday-timer-cancel:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; }

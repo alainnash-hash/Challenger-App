@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Crown, Trophy } from "lucide-react";
 import type { Board, BoardRow } from "@/lib/member/leaderboard.server";
 import { ActionForm } from "./action-form";
@@ -14,36 +13,27 @@ const place = (rank: number) => `${rank}${rank % 100 >= 11 && rank % 100 <= 13 ?
 // The Summer Survivor board on Community (rules v1; design from Jimmy, 4 Dec).
 // The top 10 members who chose to show, plus your own place even when hidden.
 // Names only, never member numbers. Everyone starts hidden.
-// The main view is the season's running total (Nash, 4 Dec: "the leaderboard
-// is for total running"), by sessions; "This week" is the race for the weekly
-// top-3 bonus. The top 3 stand on a podium (Nash: "a podium thing for the top 3").
+// The season's running total first (Nash, 4 Dec: "the leaderboard is for
+// total running"), then this week, the race for the weekly top-3 bonus. Both
+// on one page, no switch (Nash: "just for the season and this week we should
+// see the top 3 podium and then the list"), each with its own podium.
 export function CommunityBoard({ board }: { board: Board }) {
-  const [view, setView] = useState<"week" | "season">("season");
-  const rows = view === "week" ? board.weekRows : board.seasonRows;
   const me = board.seasonRows.find((row) => row.me) ?? board.weekRows.find((row) => row.me);
-  const label = view === "week"
-    ? board.week ? `${board.week.preseason ? "Pre-season, " : ""}${fmt(board.week.start)} – ${fmt(board.week.end)}` : ""
-    : "The season so far";
+  const seasonStarted = !board.week?.preseason;
 
   return (
     <section className="board" aria-labelledby="board-heading">
       <h2 id="board-heading" className="sr-only">Leaderboard</h2>
       {board.winners && <Winners winners={board.winners} />}
 
-      <div className="board-card">
-        <div className="board-top">
-          <div className="board-views" role="group" aria-label="Leaderboard view">
-            <button type="button" aria-pressed={view === "season"} onClick={() => setView("season")}>Season</button>
-            <button type="button" aria-pressed={view === "week"} onClick={() => setView("week")}>This week</button>
-          </div>
-          <p className="board-when">{label}</p>
-        </div>
-        {rows.length > 0 && <Rows rows={rows} />}
-        {rows.filter((row) => !row.me).length === 0 && (
-          <p className="board-empty">{view === "week" ? "Nobody’s on the board yet this week." : "Nobody’s on the board yet."} Your sessions put you on it.</p>
-        )}
-        <p className="board-note">The board counts gym and recovery days, away workouts and gym missions. The top 3 each week win bonus points.</p>
-      </div>
+      <Standings id="board-season" title="Season" when={seasonStarted ? `${fmt(board.season.startsOn)} – ${fmt(board.season.endsOn)}` : `Starts ${fmt(board.season.startsOn)}`}
+        rows={board.seasonRows} empty={seasonStarted ? "Nobody’s on the board yet." : "The season count starts Mon 7 Dec."} />
+      {board.week && (
+        <Standings id="board-week" title={board.week.preseason ? "Pre-season practice" : "This week"} when={`${fmt(board.week.start)} – ${fmt(board.week.end)}`}
+          rows={board.weekRows} empty="Nobody’s trained yet this week."
+          note={board.week.preseason ? "Practice only: no bonus points this week." : "The top 3 this week win bonus points."} />
+      )}
+      <p className="board-note">The board counts gym and recovery days, away workouts and gym missions.</p>
 
       {!me ? <p className="board-optin"><span>Join Summer Survivor on Home to get on the board.</span></p>
         : board.optedIn ? (
@@ -63,6 +53,21 @@ export function CommunityBoard({ board }: { board: Board }) {
   );
 }
 
+function Standings({ id, title, when, rows, empty, note }: { id: string; title: string; when: string; rows: BoardRow[]; empty: string; note?: string }) {
+  const nobody = rows.filter((row) => row.sessions > 0 || !row.me).length === 0;
+  return (
+    <section className="board-card" aria-labelledby={id}>
+      <div className="board-top">
+        <h3 id={id} className="board-title">{title}</h3>
+        <p className="board-when">{when}</p>
+      </div>
+      <Rows rows={rows} />
+      {nobody && <p className="board-empty">{empty} Your sessions put you on it.</p>}
+      {note && <p className="board-note">{note}</p>}
+    </section>
+  );
+}
+
 function Rows({ rows }: { rows: BoardRow[] }) {
   // The first three places stand on the podium; everyone else is listed below.
   const podium = rows.filter((row) => row.rank !== null && row.rank <= 3).slice(0, 3);
@@ -70,7 +75,7 @@ function Rows({ rows }: { rows: BoardRow[] }) {
   const top = rows.filter((row) => row.rank !== null && row.rank <= 10);
   const last = top.at(-1)?.rank ?? 0;
   return <>
-    {podium.length > 0 && <Podium rows={podium} />}
+    <Podium rows={podium} />
     {rest.length > 0 && <ol className="board-list">
       {rest.map((row, index) => {
         // A gap before your own row when you're further down.
@@ -94,15 +99,26 @@ function Rows({ rows }: { rows: BoardRow[] }) {
 function Podium({ rows }: { rows: BoardRow[] }) {
   return (
     <ol className="board-podium" aria-label="Top 3">
-      {rows.map((row, index) => (
-        <li key={`${row.rank}-${row.name}`} data-step={index + 1} data-me={row.me || undefined} style={{ order: [1, 0, 2][index] }}>
-          {index === 0 && <Crown className="board-podium-crown" size={30} aria-hidden="true" />}
-          <span className="board-podium-avatar" aria-hidden="true">{row.initial}</span>
-          <span className="board-podium-name">{row.name}{row.me && <span className="board-you"> · You</span>}</span>
-          <span className="board-podium-sessions">{numbers.format(row.sessions)} {row.sessions === 1 ? "session" : "sessions"}</span>
-          <span className="board-podium-step" aria-label={place(row.rank ?? 0)}><span>{row.rank}</span></span>
-        </li>
-      ))}
+      {[0, 1, 2].map((index) => {
+        const row = rows[index];
+        // An empty step until someone takes the place.
+        if (!row) return (
+          <li key={`open-${index}`} data-step={index + 1} data-open style={{ order: [1, 0, 2][index] }} aria-label={`${place(index + 1)}: open`}>
+            <span className="board-podium-avatar" aria-hidden="true">?</span>
+            <span className="board-podium-name" aria-hidden="true">Open</span>
+            <span className="board-podium-step" aria-hidden="true"><span>{index + 1}</span></span>
+          </li>
+        );
+        return (
+          <li key={`${row.rank}-${row.name}`} data-step={index + 1} data-me={row.me || undefined} style={{ order: [1, 0, 2][index] }}>
+            {index === 0 && <Crown className="board-podium-crown" size={30} aria-hidden="true" />}
+            <span className="board-podium-avatar" aria-hidden="true">{row.initial}</span>
+            <span className="board-podium-name">{row.name}{row.me && <span className="board-you"> · You</span>}</span>
+            <span className="board-podium-sessions">{numbers.format(row.sessions)} {row.sessions === 1 ? "session" : "sessions"}</span>
+            <span className="board-podium-step" aria-label={place(row.rank ?? 0)}><span>{row.rank}</span></span>
+          </li>
+        );
+      })}
     </ol>
   );
 }

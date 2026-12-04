@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 import { CommunityBoard } from "./community-board";
 import type { Board } from "@/lib/member/leaderboard.server";
@@ -10,6 +10,7 @@ afterEach(cleanup);
 const others = ["Jess", "Rico", "Mia"].map((name, index) => ({ rank: index + 1, name, initial: name[0]!, sessions: 5 - index, me: false }));
 const board = (optedIn: boolean, me = { rank: 14 as number | null, name: "Sam", initial: "S", sessions: 1, me: true }): Board => ({
   optedIn,
+  season: { startsOn: "2026-12-07", endsOn: "2027-01-25" },
   week: { start: "2026-12-14", end: "2026-12-20", preseason: false },
   weekRows: [...others, me],
   seasonRows: [{ ...others[0]!, sessions: 12 }, { ...me, rank: 20, sessions: 3 }],
@@ -17,12 +18,27 @@ const board = (optedIn: boolean, me = { rank: 14 as number | null, name: "Sam", 
 });
 
 describe("Community board", () => {
-  it("opens on the season's running total, with the top 3 on a podium and your own place", () => {
+  it("shows the season, then this week, on one page, each with its own podium and your own place", () => {
     render(<CommunityBoard board={board(false)} />);
-    expect(screen.getByRole("button", { name: "Season" }).getAttribute("aria-pressed")).toBe("true");
-    const podium = screen.getByRole("list", { name: "Top 3" });
-    expect(podium.textContent).toContain("Jess");
-    expect(screen.getByLabelText("20th")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Season" })).toBeNull();
+    const season = screen.getByRole("region", { name: "Season" });
+    const week = screen.getByRole("region", { name: "This week" });
+    expect(within(season).getByText("7 Dec – 25 Jan")).toBeTruthy();
+    // The season podium: Jess on top, an open 2nd and 3rd; you at 20th below.
+    expect(within(season).getByRole("list", { name: "Top 3" }).textContent).toContain("Jess");
+    expect(within(season).getByLabelText("2nd: open")).toBeTruthy();
+    expect(within(season).getByLabelText("20th")).toBeTruthy();
+    // This week: Jess, Rico and Mia on the podium, you at 14th.
+    expect(within(week).getByRole("list", { name: "Top 3" }).textContent).toContain("Mia");
+    expect(within(week).getByLabelText("14th")).toBeTruthy();
+    expect(within(week).getByText("The top 3 this week win bonus points.")).toBeTruthy();
+  });
+  it("in the pre-season, this week is practice and the season hasn't started", () => {
+    render(<CommunityBoard board={{ ...board(false), week: { start: "2026-12-04", end: "2026-12-06", preseason: true }, seasonRows: [] }} />);
+    expect(screen.getByRole("region", { name: "Pre-season practice" })).toBeTruthy();
+    expect(screen.getByText("Practice only: no bonus points this week.")).toBeTruthy();
+    expect(screen.getByText("Starts 7 Dec")).toBeTruthy();
+    expect(screen.getByText(/The season count starts Mon 7 Dec\./)).toBeTruthy();
   });
   it("a hidden member sees their place and a way to show themselves", () => {
     render(<CommunityBoard board={board(false)} />);
@@ -31,15 +47,10 @@ describe("Community board", () => {
     expect(show.closest("form")?.getAttribute("action")).toBe("/api/community/board");
     expect((show.closest("form")?.querySelector("input[name=show]") as HTMLInputElement).value).toBe("1");
   });
-  it("a shown member can hide again, and This week swaps the list", () => {
+  it("a shown member can hide again", () => {
     render(<CommunityBoard board={board(true)} />);
     expect(screen.getByText("Everyone can see you on the board as Sam.")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Hide me" }).closest("form")?.querySelector("input[name=show]") as HTMLInputElement).value).toBe("0");
-    fireEvent.click(screen.getByRole("button", { name: "This week" }));
-    expect(screen.getByRole("button", { name: "This week" }).getAttribute("aria-pressed")).toBe("true");
-    // This week: Jess, Rico and Mia on the podium, you at 14th.
-    expect(screen.getByRole("list", { name: "Top 3" }).textContent).toContain("Mia");
-    expect(screen.getByLabelText("14th")).toBeTruthy();
   });
   it("shows last week's winners with their bonus", () => {
     render(<CommunityBoard board={board(true)} />);

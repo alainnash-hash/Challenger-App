@@ -19,6 +19,7 @@ export const tables = [
   "season_members",
   "holiday_weeks",
   "away_workouts",
+  "workout_starts",
   "community_posts",
   "mission_completions",
   "share_claims",

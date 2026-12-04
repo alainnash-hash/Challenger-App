@@ -40,7 +40,7 @@ describe("Summer Survivor on Home", () => {
 });
 
 describe("Holiday mode on Home", () => {
-  const home = (holiday: Partial<typeof season.holiday> & { from?: string; to?: string }) =>
+  const home = (holiday: Partial<typeof season.holiday> & { from?: string; to?: string; running?: { workout: "run" | "swim"; startedAt: string } }) =>
     render(<HomeDashboard data={{ weeklyStreak: 0, points: 0, core: null, season: { ...season, holiday: { ...season.holiday, from: "2026-12-07", to: "2026-12-13", ...holiday } } }} />);
   afterEach(() => { delete document.documentElement.dataset.holiday; localStorage.clear(); });
 
@@ -68,7 +68,7 @@ describe("Holiday mode on Home", () => {
   it("on: the pass with stamps, the light look, and always a way back to the gym", () => {
     home({ on: true, weeksUsed: 1, awayThisWeek: 1 });
     expect(screen.getByRole("img", { name: "1 of 3 away workouts this week" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Log it" }).closest("form")?.getAttribute("action")).toBe("/api/survivor/away");
+    expect(screen.getByRole("button", { name: "Start workout" }).closest("form")?.getAttribute("action")).toBe("/api/survivor/workout-start");
     expect(screen.getByText(/Mon,? 7 Dec/)).toBeTruthy();
     // Even with an away workout logged, it can be ended; the week stays used.
     expect(screen.getByRole("switch", { name: "Holiday mode, on. Turn off" }).getAttribute("aria-checked")).toBe("true");
@@ -77,8 +77,22 @@ describe("Holiday mode on Home", () => {
     expect(localStorage.getItem("ahp-holiday-until")).toBe("2026-12-13");
     cleanup();
     home({ on: true, awayThisWeek: 3 });
-    expect(screen.queryByRole("button", { name: "Log it" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Start workout" })).toBeNull();
     expect(screen.getByText("All 3 away workouts logged this week.")).toBeTruthy();
+  });
+  it("a running workout shows the time from the server's start, and Finish waits for 20:00", () => {
+    home({ on: true, running: { workout: "run", startedAt: new Date(Date.now() - 12 * 60_000).toISOString() } });
+    expect(screen.queryByRole("button", { name: "Start workout" })).toBeNull();
+    expect(screen.getByText(/^12:0\d$/)).toBeTruthy();
+    expect(screen.getByText("It counts at 20:00, 8 min to go.")).toBeTruthy();
+    const finish = screen.getByRole("button", { name: "Finish" }) as HTMLButtonElement;
+    expect(finish.disabled).toBe(true);
+    expect(finish.closest("form")?.getAttribute("action")).toBe("/api/survivor/workout-finish");
+    expect(screen.getByRole("button", { name: "Cancel" }).closest("form")?.getAttribute("action")).toBe("/api/survivor/workout-cancel");
+    cleanup();
+    home({ on: true, running: { workout: "swim", startedAt: new Date(Date.now() - 21 * 60_000).toISOString() } });
+    expect((screen.getByRole("button", { name: "Finish" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.getByText("20 minutes done. Finish when you’re ready.")).toBeTruthy();
   });
   it("ended early this week with both weeks used: can still go back on", () => {
     home({ on: false, weeksUsed: 2, awayThisWeek: 1 });
