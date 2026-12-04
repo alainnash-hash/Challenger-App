@@ -123,16 +123,21 @@ describe("coach workouts", () => {
   const workout = { title: "Leg day", coachName: "Coach Kim", note: "Go easy if the knee feels off", dueOn: "2026-12-10", points: 30,
     exercises: [{ name: "Squat", detail: "3x8" }], assignTo: { memberNumbers: ["ASSE0001"] }, actor, requestId };
   it("creates and assigns, reporting numbers not linked", async () => {
-    mocks.createWorkout.mockResolvedValue({ result: "created", id, assigned: 1, notFound: ["ASSE9999"] });
+    mocks.createWorkout.mockResolvedValue({ result: "created", id, assigned: 1, notFound: ["ASSE9999"], notCurrent: [] });
     const response = await createWorkout(call("/api/admin/workouts", workout));
     expect(response.status).toBe(201);
-    expect(await response.json()).toEqual({ id, assigned: 1, notFound: ["ASSE9999"] });
+    expect(await response.json()).toEqual({ id, assigned: 1, notFound: ["ASSE9999"], notCurrent: [] });
     expect(mocks.createWorkout).toHaveBeenCalledWith(expect.objectContaining({ memberNumbers: ["ASSE0001"], staffName: "Reception One", note: "Go easy if the knee feels off" }));
   });
   it("assigns everyone with {all:true}", async () => {
-    mocks.createWorkout.mockResolvedValue({ result: "created", id, assigned: 5, notFound: [] });
-    await createWorkout(call("/api/admin/workouts", { ...workout, assignTo: { all: true } }));
-    expect(mocks.createWorkout).toHaveBeenCalledWith(expect.objectContaining({ memberNumbers: null }));
+    mocks.createWorkout.mockResolvedValue({ result: "created", id, assigned: 5, notFound: [], notCurrent: [] });
+    await createWorkout(call("/api/admin/workouts", { ...workout, note: undefined, assignTo: { all: true } }));
+    expect(mocks.createWorkout).toHaveBeenCalledWith(expect.objectContaining({ memberNumbers: null, all: true }));
+  });
+  it("refuses a coach note for more than one member", async () => {
+    mocks.createWorkout.mockResolvedValue({ result: "note_needs_one_member" });
+    const response = await createWorkout(call("/api/admin/workouts", { ...workout, assignTo: { memberNumbers: ["ASSE0001", "ASSE0002"] } }));
+    expect([response.status, await response.json()]).toEqual([400, { error: "note_needs_one_member" }]);
   });
   it.each([{ exercises: [] }, { points: 301 }, { assignTo: { all: false } }, { assignTo: { memberNumbers: [] } }, { note: "x".repeat(501) }])(
     "refuses %j", async (bad) => {

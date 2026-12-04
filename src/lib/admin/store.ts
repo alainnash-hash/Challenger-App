@@ -137,12 +137,12 @@ export function adminStore(admin = createAdminClient()) {
     async archiveMission(id: string): Promise<string> {
       return resultOf(check(await admin.rpc("admin_mission_archive", { p_id: id })));
     },
-    async createWorkout(workout: { title: string; coachName: string; note: string | null; dueOn: string; points: number; exercises: { name: string; detail?: string }[]; memberNumbers: string[] | null; staffName: string }) {
+    async createWorkout(workout: { title: string; coachName: string; note: string | null; dueOn: string; points: number; exercises: { name: string; detail?: string }[]; memberNumbers: string[] | null; all: boolean; staffName: string }) {
       const data = check(await admin.rpc("admin_workout_create", {
         p_title: workout.title, p_coach: workout.coachName, p_note: workout.note, p_due: workout.dueOn, p_points: workout.points,
-        p_exercises: workout.exercises as unknown as Json, p_member_numbers: workout.memberNumbers, p_staff: workout.staffName,
-      })) as { result?: string; id?: string; assigned?: number; not_found?: string[] } | null;
-      return { result: data?.result ?? "unavailable", id: data?.id, assigned: data?.assigned ?? 0, notFound: data?.not_found ?? [] };
+        p_exercises: workout.exercises as unknown as Json, p_member_numbers: workout.memberNumbers, p_all: workout.all, p_staff: workout.staffName,
+      })) as { result?: string; id?: string; assigned?: number; not_found?: string[]; not_current?: string[] } | null;
+      return { result: data?.result ?? "unavailable", id: data?.id, assigned: data?.assigned ?? 0, notFound: data?.not_found ?? [], notCurrent: data?.not_current ?? [] };
     },
     // Live workouts for the dashboard list: titles and counts only, never the coach's note.
     async workouts() {

@@ -799,7 +799,7 @@ export type Database = {
       }
       admin_workout_archive: { Args: { p_id: string }; Returns: Json }
       admin_workout_create: {
-        Args: { p_coach: string; p_due: string; p_exercises: Json; p_member_numbers: string[] | null; p_note: string | null; p_points: number; p_staff: string; p_title: string }
+        Args: { p_all: boolean; p_coach: string; p_due: string; p_exercises: Json; p_member_numbers: string[] | null; p_note: string | null; p_points: number; p_staff: string; p_title: string }
         Returns: Json
       }
       complete_workout: { Args: { p_workout: string }; Returns: Json }
