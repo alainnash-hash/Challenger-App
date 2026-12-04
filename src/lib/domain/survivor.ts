@@ -8,7 +8,8 @@ import { addDays } from "./attendance";
 
 export type SurvivorRows = {
   season: {
-    id: string; name: string; label: string; starts_on: string; ends_on: string; target_sessions: number;
+    // opens_on: the pre-season's first day (Nash, 4 Dec: "all ready today"); null when there is none.
+    id: string; name: string; label: string; opens_on: string | null; starts_on: string; ends_on: string; target_sessions: number;
     reward_text: string | null; away_per_week: number; holiday_weeks_max: number; mission_points: number; share_points: number;
   };
   missions: { id: string; week: number; title: string; body: string; place: "app" | "gym"; alt_title: string | null; alt_body: string | null; unlocks_on: string }[];
@@ -35,20 +36,25 @@ const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T
 
 export function survivorProgress(rows: SurvivorRows, today: string): Survivor {
   const { season } = rows;
-  const inSeason = (date: string) => date >= season.starts_on && date <= season.ends_on;
+  const opens = season.opens_on ?? season.starts_on;
+  const inSeason = (date: string) => date >= opens && date <= season.ends_on;
   // 7 Dec to 25 Jan is 7 weeks; the final Monday belongs to week 7.
   const weeks = Math.max(1, Math.floor(daysBetween(season.starts_on, season.ends_on) / 7));
-  const week = Math.min(Math.max(Math.floor(daysBetween(season.starts_on, today) / 7) + 1, 1), weeks);
+  // Week 0 is the pre-season (opens_on up to the day before starts_on).
+  const preSeason = today < season.starts_on && season.opens_on !== null && today >= season.opens_on;
+  const week = preSeason ? 0 : Math.min(Math.max(Math.floor(daysBetween(season.starts_on, today) / 7) + 1, 1), weeks);
   const running = inSeason(today);
 
   const gymMissions = new Set(rows.missions.filter((mission) => mission.place === "gym").map((mission) => mission.id));
+  // Only days that have happened count.
+  const counts = (date: string) => inSeason(date) && date <= today;
   const sessionDays = new Set<string>();
-  for (const day of rows.days) if (day.kinds.length > 0 && inSeason(day.local_date)) sessionDays.add(day.local_date);
-  for (const away of rows.away) if (inSeason(away.local_date)) sessionDays.add(away.local_date);
-  for (const done of rows.completions) if (gymMissions.has(done.mission_id) && inSeason(done.completed_on)) sessionDays.add(done.completed_on);
+  for (const day of rows.days) if (day.kinds.length > 0 && counts(day.local_date)) sessionDays.add(day.local_date);
+  for (const away of rows.away) if (counts(away.local_date)) sessionDays.add(away.local_date);
+  for (const done of rows.completions) if (gymMissions.has(done.mission_id) && counts(done.completed_on)) sessionDays.add(done.completed_on);
 
   const lapsed = !rows.current;
-  const thisWeekMission = today <= season.ends_on && !lapsed ? rows.missions.find((mission) => mission.week === week) : undefined;
+  const thisWeekMission = today <= season.ends_on && !lapsed ? rows.missions.find((mission) => mission.week === Math.max(week, 1)) : undefined;
   const useAlt = thisWeekMission && !rows.recoveryAccess && thisWeekMission.alt_title;
   const mission = thisWeekMission ? {
     id: thisWeekMission.id,
@@ -62,13 +68,13 @@ export function survivorProgress(rows: SurvivorRows, today: string): Survivor {
   // The season week, worked out from the season like the database does
   // (season_week_start): the final day belongs to the last week, which then
   // runs eight days.
-  const thisWeek = addDays(season.starts_on, 7 * (week - 1));
-  const endOfWeek = week === weeks ? season.ends_on : addDays(thisWeek, 6);
+  const thisWeek = week === 0 ? opens : addDays(season.starts_on, 7 * (week - 1));
+  const endOfWeek = week === 0 ? addDays(season.starts_on, -1) : week === weeks ? season.ends_on : addDays(thisWeek, 6);
   const awayThisWeek = rows.away.filter((away) => away.local_date >= thisWeek && away.local_date <= endOfWeek).length;
 
   return {
     name: season.name, label: season.label, week, weeks, sessions: sessionDays.size, target: season.target_sessions,
-    reward: season.reward_text, joined: rows.joined, running, startsOn: season.starts_on, lapsed, mission,
+    reward: season.reward_text, joined: rows.joined, running, startsOn: opens, lapsed, mission,
     share: { points: season.share_points, claimed: rows.shareWeeks.includes(thisWeek) },
     holiday: {
       on: rows.holidayWeeks.includes(thisWeek), weeksUsed: rows.holidayWeeks.length, weeksMax: season.holiday_weeks_max,

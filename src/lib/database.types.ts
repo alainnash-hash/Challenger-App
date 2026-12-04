@@ -544,6 +544,7 @@ export type Database = {
           label: string
           mission_points: number
           name: string
+          opens_on: string | null
           reward_text: string | null
           share_points: number
           slug: string
@@ -559,6 +560,7 @@ export type Database = {
           label: string
           mission_points: number
           name: string
+          opens_on?: string | null
           reward_text?: string | null
           share_points: number
           slug: string
@@ -573,6 +575,7 @@ export type Database = {
           label?: string
           mission_points?: number
           name?: string
+          opens_on?: string | null
           reward_text?: string | null
           share_points?: number
           slug?: string

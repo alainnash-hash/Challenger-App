@@ -10,7 +10,7 @@ const missions = [1, 2, 3, 4, 5, 6, 7].map((week) => ({
   unlocks_on: ["2026-12-07", "2026-12-14", "2026-12-21", "2026-12-28", "2027-01-04", "2027-01-11", "2027-01-18"][week - 1]!,
 }));
 const base: SurvivorRows = {
-  season: { id: "s1", name: "Summer Survivor", label: "Summer season", starts_on: "2026-12-07", ends_on: "2027-01-25", target_sessions: 12, reward_text: null, away_per_week: 3, holiday_weeks_max: 2, mission_points: 40, share_points: 10 },
+  season: { id: "s1", name: "Summer Survivor", label: "Summer season", opens_on: null, starts_on: "2026-12-07", ends_on: "2027-01-25", target_sessions: 12, reward_text: null, away_per_week: 3, holiday_weeks_max: 2, mission_points: 40, share_points: 10 },
   missions, joined: true, days: [], away: [], completions: [], holidayWeeks: [], shareWeeks: [], recoveryAccess: true, current: true,
 };
 
@@ -56,6 +56,17 @@ describe("Summer Survivor progress", () => {
   it("the final day shares week 7 for holiday, away and share", () => {
     const rows = { ...base, holidayWeeks: ["2027-01-18"], away: [{ local_date: "2027-01-24" }, { local_date: "2027-01-25" }], shareWeeks: ["2027-01-18"] };
     expect(survivorProgress(rows, "2027-01-25")).toMatchObject({ holiday: { on: true, awayThisWeek: 2, loggedToday: true }, share: { claimed: true } });
+  });
+  it("pre-season: week 0 from opens_on, with week 1's mission and its own short week", () => {
+    const pre = { ...base, season: { ...base.season, opens_on: "2026-12-04" }, days: [{ local_date: "2026-12-04", kinds: ["gym"] }, { local_date: "2026-12-03", kinds: ["gym"] }],
+      holidayWeeks: ["2026-12-04"], away: [{ local_date: "2026-12-05" }, { local_date: "2026-12-07" }], shareWeeks: ["2026-12-04"] };
+    const progress = survivorProgress(pre, "2026-12-05");
+    expect(progress).toMatchObject({ week: 0, running: true, sessions: 2, startsOn: "2026-12-04", mission: { id: "m1" },
+      holiday: { on: true, awayThisWeek: 1, loggedToday: true }, share: { claimed: true } });
+    // Week 1 starts fresh on Monday: its own holiday and share.
+    expect(survivorProgress(pre, "2026-12-07")).toMatchObject({ week: 1, mission: { id: "m1" }, holiday: { on: false, awayThisWeek: 1 }, share: { claimed: false } });
+    // Before the pre-season opens, nothing is running yet.
+    expect(survivorProgress(pre, "2026-12-03")).toMatchObject({ running: false, week: 1 });
   });
   it("after the end: week stays 7 and nothing is running", () => {
     expect(survivorProgress(base, "2027-02-02")).toMatchObject({ week: 7, running: false, mission: null });

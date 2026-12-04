@@ -42,7 +42,7 @@ export async function getMemberProgress(now: number): Promise<MemberProgress> {
       client.rpc("my_points_balance"),
       // The season still running or coming up (a day of slack for time zones;
       // survivorProgress works out whether it is running today).
-      client.from("seasons").select("id, name, label, starts_on, ends_on, target_sessions, reward_text, away_per_week, holiday_weeks_max, mission_points, share_points")
+      client.from("seasons").select("id, name, label, opens_on, starts_on, ends_on, target_sessions, reward_text, away_per_week, holiday_weeks_max, mission_points, share_points")
         .gte("ends_on", new Date(now - 86_400_000).toISOString().slice(0, 10)).order("starts_on").limit(1).maybeSingle(),
     ]);
     if (settings.error || !settings.data || days.error || balance.error || typeof balance.data !== "number") return { kind: "unavailable" };

@@ -19,7 +19,7 @@ export function SurvivorMissions({ season }: { season: Season }) {
     <section className="survivor" aria-labelledby="missions-season-heading">
       <div className="missions-season">
         <UnderwaterLogo className="missions-season-water" logo={false} interactive="card" />
-        <p className="season-label">{season.label} · {season.running ? `Week ${season.week} of ${season.weeks}` : starts ? `Starts ${starts}` : "Finished"}</p>
+        <p className="season-label">{season.label} · {season.running ? (season.week === 0 ? "Pre-season" : `Week ${season.week} of ${season.weeks}`) : starts ? `Starts ${starts}` : "Finished"}</p>
         <h2 id="missions-season-heading">{season.name}</h2>
         <p className="missions-season-count">{numbers.format(season.sessions)} of {numbers.format(season.target)} sessions · {season.reward === null ? "Survivor reward: coming soon" : `finish for your ${season.reward}`}</p>
       </div>
@@ -52,7 +52,7 @@ export function SurvivorMissions({ season }: { season: Season }) {
 function MissionCard({ mission, week, running, starts }: { mission: NonNullable<Season["mission"]>; week: number; running: boolean; starts: string | null }) {
   return (
     <TiltCard max={4} className="missions-card survivor-mission" aria-labelledby="survivor-mission-heading">
-      <div className="survivor-card-top"><p className="missions-eyebrow">WEEK {week} MISSION · {mission.place === "app" ? "IN COMMUNITY" : "IN THE GYM"}</p>
+      <div className="survivor-card-top"><p className="missions-eyebrow">{week === 0 ? "PRE-SEASON" : `WEEK ${week}`} MISSION · {mission.place === "app" ? "IN COMMUNITY" : "IN THE GYM"}</p>
         <span className="missions-points">+{numbers.format(mission.points)}</span></div>
       <h3 id="survivor-mission-heading">{mission.title}</h3>
       <p className="missions-muted">{mission.body}</p>
