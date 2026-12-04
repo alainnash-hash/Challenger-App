@@ -1038,18 +1038,27 @@ export type Database = {
         Returns: {
           claimed_at: string
           id: string
-          member_number: string | null
+          member_number: string
           points: number
-          review_note: string | null
+          review_note: string
           review_state: string
-          reviewed_at: string | null
-          reviewed_by: string | null
+          reviewed_at: string
+          reviewed_by: string
           week_start: string
         }[]
       }
-      admin_share_new_count: { Args: Record<PropertyKey, never>; Returns: number }
+      admin_share_new_count: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       admin_share_review: {
-        Args: { p_action: string; p_actor: string; p_id: string; p_note: string; p_request_id: string }
+        Args: {
+          p_action: string
+          p_actor: string
+          p_id: string
+          p_note: string
+          p_request_id: string
+        }
         Returns: Json
       }
       admin_week_standings: {
