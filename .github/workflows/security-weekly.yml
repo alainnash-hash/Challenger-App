@@ -1,0 +1,54 @@
+# Security Watch for Rewards, weekly check (Part A, 4 Dec 2026; copied from ahp-pulse-web's security-weekly.yml). Read-only: npm audit,
+# gitleaks over the whole history, a scan for outside hosts, and the anonymous-access check (check:rls) against the live project with the
+# PUBLIC url and publishable key only (repository VARIABLES, the values already in the browser; no secret key, no database credential).
+# DRY RUN until Nash says to send: it only sends when the repository VARIABLE SECURITY_WATCH_SEND is exactly "true" (and the secret + URL are set).
+# It never blocks a merge or fails a deploy: it is not part of CI, no job here is required, and every step is allowed to fail.
+# gitleaks runs as the pinned BINARY (checksum-checked). Findings are reduced to rule, file, line and commit; the matched text is never printed or sent.
+name: Security weekly
+on:
+  schedule: [{ cron: '0 18 * * 0' }]   # Sunday 18:00 UTC = Monday 5:00 Melbourne (summer), before the 7:00 weekly email (Jimmy, 4 Dec)
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency: { group: security-weekly, cancel-in-progress: false }
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-node@v5
+        with: { node-version-file: .nvmrc }
+      - name: npm audit (reads the lock file; installs nothing)
+        continue-on-error: true
+        run: npm audit --json --package-lock-only > audit.json || true
+      - name: gitleaks (pinned binary, whole history, matched text redacted)
+        continue-on-error: true
+        env:
+          GITLEAKS_VERSION: 8.30.1
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          curl -sSfL -o gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  gitleaks.tgz" | sha256sum -c -
+          tar -xzf gitleaks.tgz gitleaks
+          ./gitleaks git . --redact --no-banner --exit-code 0 --report-format json --report-path gitleaks.json || true
+          git rev-list --count HEAD > commits.txt
+      - name: Anonymous access (check:rls, public values only)
+        continue-on-error: true
+        if: ${{ vars.NEXT_PUBLIC_SUPABASE_URL != '' && vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY != '' }}
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node scripts/check-rls.mjs
+      - name: Summarise (and send only when SECURITY_WATCH_SEND is "true")
+        continue-on-error: true
+        env:
+          DRY_RUN: ${{ vars.SECURITY_WATCH_SEND == 'true' && 'false' || 'true' }}
+          SECURITY_REPORT_SECRET: ${{ secrets.SECURITY_REPORT_SECRET }}
+          SECURITY_REPORT_URL: ${{ vars.SECURITY_REPORT_URL }}
+        # The dashboard's report reader knows this repo as "ahp-rewards" exactly (Jimmy, 4 Dec), not by its GitHub name.
+        run: node scripts/security-weekly.mjs --repo ahp-rewards --run-id "${{ github.run_id }}-${{ github.run_attempt }}" --audit audit.json --gitleaks gitleaks.json --commits "$(cat commits.txt)" --dirs src,scripts,public

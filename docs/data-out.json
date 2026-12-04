@@ -1,0 +1,10 @@
+{
+  "_note": "Outside hosts the Rewards code may call (Security Watch weekly scan, RW26). A host named in the code that is on neither list is reported as a note. Supabase's URL comes from the environment, so it is not named in the code.",
+  "hosts": [
+    { "host": "services.leadconnectorhq.com", "why": "GoHighLevel API: sends the sign-in code email (send-email hook)" }
+  ],
+  "notCalls": [
+    "www.instagram.com",
+    "www.standardwebhooks.com"
+  ]
+}
