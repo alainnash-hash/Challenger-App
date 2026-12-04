@@ -1,0 +1,66 @@
+import { describe, expect, it } from "vitest";
+import { survivorProgress, type SurvivorRows } from "./survivor";
+
+// Rules v1 (Nash, 4 Dec): 7 Dec 2026 to 25 Jan 2027, 12 sessions, one a day.
+const missions = [1, 2, 3, 4, 5, 6, 7].map((week) => ({
+  id: `m${week}`, week, title: `Mission ${week}`, body: `Do mission ${week}`,
+  place: (week <= 2 || week === 7 ? "app" : "gym") as "app" | "gym",
+  alt_title: week === 4 ? "Do a 10-minute mobility routine" : null,
+  alt_body: week === 4 ? "Do a 10-minute mobility routine in the gym this week." : null,
+  unlocks_on: ["2026-12-07", "2026-12-14", "2026-12-21", "2026-12-28", "2027-01-04", "2027-01-11", "2027-01-18"][week - 1]!,
+}));
+const base: SurvivorRows = {
+  season: { id: "s1", name: "Summer Survivor", label: "Summer season", starts_on: "2026-12-07", ends_on: "2027-01-25", target_sessions: 12, reward_text: null, away_per_week: 3, holiday_weeks_max: 2, mission_points: 40, share_points: 10 },
+  missions, joined: true, days: [], away: [], completions: [], holidayWeeks: [], shareWeeks: [], recoveryAccess: true, current: true,
+};
+
+describe("Summer Survivor progress", () => {
+  it("counts one session a day across visits, away workouts and gym missions", () => {
+    const rows = { ...base, days: [{ local_date: "2026-12-08", kinds: ["gym"] }], completions: [{ mission_id: "m3", completed_on: "2026-12-08" }], away: [{ local_date: "2026-12-09" }] };
+    expect(survivorProgress(rows, "2026-12-10").sessions).toBe(2);
+  });
+  it("counts physio and coaching days in the member's own count", () => {
+    expect(survivorProgress({ ...base, days: [{ local_date: "2026-12-08", kinds: ["physio"] }] }, "2026-12-10").sessions).toBe(1);
+  });
+  it("ignores days outside the season and revoked days", () => {
+    const rows = { ...base, days: [{ local_date: "2026-12-06", kinds: ["gym"] }, { local_date: "2026-12-08", kinds: [] }, { local_date: "2027-01-26", kinds: ["gym"] }] };
+    expect(survivorProgress(rows, "2027-01-26").sessions).toBe(0);
+  });
+  it("counts the final day, Monday 25 Jan, in week 7", () => {
+    const progress = survivorProgress({ ...base, days: [{ local_date: "2027-01-25", kinds: ["gym"] }] }, "2027-01-25");
+    expect(progress).toMatchObject({ sessions: 1, week: 7, weeks: 7, running: true });
+    expect(progress.mission?.id).toBe("m7");
+  });
+  it("app missions count no session", () => {
+    const progress = survivorProgress({ ...base, completions: [{ mission_id: "m1", completed_on: "2026-12-10" }] }, "2026-12-10");
+    expect(progress.sessions).toBe(0);
+    expect(progress.mission).toMatchObject({ id: "m1", place: "app", done: true, points: 40 });
+  });
+  it("week number and this week's mission, before and during the season", () => {
+    expect(survivorProgress(base, "2026-12-15")).toMatchObject({ week: 2, running: true, mission: { id: "m2", done: false } });
+    expect(survivorProgress(base, "2026-12-05")).toMatchObject({ week: 1, running: false, startsOn: "2026-12-07", mission: { id: "m1" } });
+  });
+  it("week 4 shows the mobility alternative without recovery", () => {
+    const mission = survivorProgress({ ...base, recoveryAccess: false }, "2026-12-28").mission;
+    expect(mission).toMatchObject({ title: "Do a 10-minute mobility routine", body: "Do a 10-minute mobility routine in the gym this week." });
+    expect(survivorProgress(base, "2026-12-28").mission?.title).toBe("Mission 4");
+  });
+  it("holiday and share state for this week", () => {
+    const rows = { ...base, holidayWeeks: ["2026-12-14"], away: [{ local_date: "2026-12-14" }, { local_date: "2026-12-15" }], shareWeeks: ["2026-12-14"] };
+    expect(survivorProgress(rows, "2026-12-15")).toMatchObject({
+      holiday: { on: true, weeksUsed: 1, weeksMax: 2, awayThisWeek: 2, awayMax: 3, loggedToday: true },
+      share: { points: 10, claimed: true },
+    });
+    expect(survivorProgress(rows, "2026-12-22")).toMatchObject({ holiday: { on: false, awayThisWeek: 0, loggedToday: false }, share: { claimed: false } });
+  });
+  it("after the end: week stays 7 and nothing is running", () => {
+    expect(survivorProgress(base, "2027-02-02")).toMatchObject({ week: 7, running: false, mission: null });
+  });
+  it("shows the reward as coming soon until it's decided, and says if not joined", () => {
+    expect(survivorProgress({ ...base, joined: false }, "2026-12-10")).toMatchObject({ reward: null, joined: false, target: 12 });
+    expect(survivorProgress({ ...base, season: { ...base.season, reward_text: "Survivor tee" } }, "2026-12-10").reward).toBe("Survivor tee");
+  });
+  it("a lapsed membership is offered nothing (Jimmy's call for launch)", () => {
+    expect(survivorProgress({ ...base, current: false }, "2026-12-10")).toMatchObject({ lapsed: true, mission: null });
+  });
+});

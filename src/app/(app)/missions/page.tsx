@@ -6,8 +6,8 @@ import { requestTime } from "@/lib/request-time";
 export default async function MissionsPage() {
   const progress = await getMemberProgress(requestTime());
   if (progress.kind === "linked") {
-    const { core, entitlements, bonusMissions } = progress.home;
-    return <MissionsDashboard data={{ core, entitlements, bonusMissions }} />;
+    const { core, entitlements, bonusMissions, season } = progress.home;
+    return <MissionsDashboard data={{ core, entitlements, bonusMissions, season }} />;
   }
   return <MissionsDashboard state={progress.kind === "unavailable" ? "error" : "empty"} />;
 }

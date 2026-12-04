@@ -150,7 +150,14 @@ create or replace function public.running_season(p_today date) returns public.se
 language sql stable security definer set search_path = ''
 as $$ select * from public.seasons where ends_on >= p_today order by starts_on limit 1 $$;
 
+-- A lapsed membership (membership.changed sent current = false) gets no Survivor
+-- actions; snapshots from before that flag existed count as current.
+create or replace function public.member_current(p_member uuid) returns boolean
+language sql stable security definer set search_path = ''
+as $ select coalesce((select (m.entitlements->>'current')::boolean from public.members m where m.id = p_member), true) $;
+
 revoke all on function public.gym_today() from public, anon, authenticated;
+revoke all on function public.member_current(uuid) from public, anon, authenticated;
 revoke all on function public.running_season(date) from public, anon, authenticated;
 
 -- Join the season (allowed before it starts, not after it ends).
@@ -163,6 +170,7 @@ declare
   v_rows int;
 begin
   if v_member is null then return jsonb_build_object('result', 'not_linked'); end if;
+  if not public.member_current(v_member) then return jsonb_build_object('result', 'not_current'); end if;
   v_season := public.running_season(public.gym_today());
   if v_season.id is null then return jsonb_build_object('result', 'not_running'); end if;
   insert into public.season_members (season_id, member_id) values (v_season.id, v_member) on conflict do nothing;
@@ -182,6 +190,7 @@ declare
   v_rows int;
 begin
   if v_member is null then return jsonb_build_object('result', 'not_linked'); end if;
+  if not public.member_current(v_member) then return jsonb_build_object('result', 'not_current'); end if;
   v_season := public.running_season(v_today);
   if v_season.id is null or v_today < v_season.starts_on then return jsonb_build_object('result', 'not_running'); end if;
   if not exists (select 1 from public.season_members where season_id = v_season.id and member_id = v_member) then
@@ -227,6 +236,8 @@ begin
       v_mission_result := 'not_this_week';
     elsif not exists (select 1 from public.season_members where season_id = v_season.id and member_id = v_member) then
       v_mission_result := 'not_joined';
+    elsif not public.member_current(v_member) then
+      v_mission_result := 'not_current';
     end if;
   end if;
 
@@ -294,6 +305,7 @@ declare
   v_used int;
 begin
   if v_member is null then return jsonb_build_object('result', 'not_linked'); end if;
+  if not public.member_current(v_member) then return jsonb_build_object('result', 'not_current'); end if;
   v_season := public.running_season(v_today);
   if v_season.id is null or v_today < v_season.starts_on then return jsonb_build_object('result', 'not_running'); end if;
   if not exists (select 1 from public.season_members where season_id = v_season.id and member_id = v_member) then
@@ -328,6 +340,7 @@ declare
   v_rows int;
 begin
   if v_member is null then return jsonb_build_object('result', 'not_linked'); end if;
+  if not public.member_current(v_member) then return jsonb_build_object('result', 'not_current'); end if;
   if p_workout is null or p_workout not in ('run', 'walk', 'swim', 'ride', 'home', 'other') then
     return jsonb_build_object('result', 'invalid');
   end if;
@@ -358,6 +371,7 @@ declare
   v_rows int;
 begin
   if v_member is null then return jsonb_build_object('result', 'not_linked'); end if;
+  if not public.member_current(v_member) then return jsonb_build_object('result', 'not_current'); end if;
   v_season := public.running_season(v_today);
   if v_season.id is null or v_today < v_season.starts_on then return jsonb_build_object('result', 'not_running'); end if;
   if not exists (select 1 from public.season_members where season_id = v_season.id and member_id = v_member) then
