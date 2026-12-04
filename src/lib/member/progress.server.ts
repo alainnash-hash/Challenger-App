@@ -39,7 +39,7 @@ export async function getMemberProgress(now: number): Promise<MemberProgress> {
       client.from("seasons").select("id, name, label, opens_on, starts_on, ends_on, target_sessions, reward_text, away_per_week, holiday_weeks_max, mission_points, share_points, season_missions(id, week, title, body, place, alt_title, alt_body, unlocks_on, points)")
         .gte("ends_on", new Date(now - 86_400_000).toISOString().slice(0, 10)).order("starts_on").limit(1).maybeSingle(),
       // The member's own Survivor rows, for every season; matched to the season below.
-      client.from("season_members").select("season_id"),
+      client.from("season_members").select("season_id, singlet_size"),
       client.from("away_workouts").select("local_date").order("local_date", { ascending: false }).limit(400),
       client.from("mission_completions").select("mission_id, completed_on"),
       // "*": ended_at arrives with migration 20261205150000; this read works before and after it.
@@ -77,6 +77,7 @@ export async function getMemberProgress(now: number): Promise<MemberProgress> {
         season: row,
         missions: [...(missions ?? [])].sort((a, b) => a.week - b.week).map((mission) => ({ ...mission, place: mission.place === "gym" ? "gym" as const : "app" as const })),
         joined: (joined.data ?? []).some((entry) => entry.season_id === row.id),
+        singletSize: (joined.data ?? []).find((entry) => entry.season_id === row.id)?.singlet_size ?? null,
         away: away.data ?? [],
         completions: completions.data ?? [],
         holidayWeeks: (holiday.data ?? []).filter((entry) => entry.season_id === row.id).map((entry) => entry.week_start),

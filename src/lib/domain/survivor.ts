@@ -15,6 +15,8 @@ export type SurvivorRows = {
   // Live missions only (archived ones are left out when read). points: the mission's own, else the season's.
   missions: { id: string; week: number; title: string; body: string; place: "app" | "gym"; alt_title: string | null; alt_body: string | null; unlocks_on: string; points?: number | null }[];
   joined: boolean;
+  // The member's own season_members.singlet_size; null until they give it.
+  singletSize?: string | null;
   days: { local_date: string; kinds: string[] }[];
   away: { local_date: string }[];
   completions: { mission_id: string; completed_on: string }[];
@@ -34,6 +36,8 @@ export type Survivor = {
   name: string; label: string; week: number; weeks: number; sessions: number; target: number;
   // startsOn: the first day anything shows (the pre-season); weekOneOn: when the real count starts.
   reward: string | null; joined: boolean; running: boolean; startsOn: string; weekOneOn: string; lapsed: boolean;
+  // The season's last day: the singlet size can be changed until then.
+  endsOn: string; singletSize: string | null;
   mission: { id: string; title: string; body: string; place: "app" | "gym"; points: number; done: boolean } | null;
   share: { points: number; claimed: boolean };
   // from/to: the days of this season week (the holiday pass shows them).
@@ -90,6 +94,7 @@ export function survivorProgress(rows: SurvivorRows, today: string): Survivor {
   return {
     name: season.name, label: season.label, week, weeks, sessions: sessionDays.size, target: season.target_sessions,
     reward: season.reward_text, joined: rows.joined, running, startsOn: opens, weekOneOn: season.starts_on, lapsed, mission,
+    endsOn: season.ends_on, singletSize: rows.singletSize ?? null,
     share: { points: season.share_points, claimed: rows.shareWeeks.includes(thisWeek) },
     holiday: {
       on: running && rows.holidayWeeks.includes(thisWeek) && !(rows.endedHolidayWeeks ?? []).includes(thisWeek), weeksUsed: rows.holidayWeeks.length, weeksMax: season.holiday_weeks_max,
