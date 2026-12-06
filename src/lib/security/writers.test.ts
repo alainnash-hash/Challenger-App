@@ -19,7 +19,9 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 vi.mock("@/lib/admin/store", () => ({
   adminStore: () => ({ linkQueue: mocks.queue, gymTimeZone: async () => "Australia/Melbourne", leaderboardSeason: mocks.season,
-    awardWeek: mocks.awardWeek, awardSeason: mocks.awardSeason }),
+    awardWeek: mocks.awardWeek, awardSeason: mocks.awardSeason,
+    // The daily run also records streak rewards and settles the gym goal (migration 20261206010000).
+    streakInputs: async () => ({ members: [], days: [], holidayWeeks: [], target: 3, firstMilestone: 4 }), awardGoal: async () => ({ result: "settled", months: 0, winners: 0 }) }),
 }));
 vi.mock("@/lib/admin/leaderboard", () => ({ weeksToAward: () => ["2026-12-07", "2026-12-14"] }));
 vi.mock("@/lib/security/ahp-sync-signature", () => ({ verifyAhpSyncSignature: mocks.signature }));
