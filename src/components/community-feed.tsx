@@ -79,7 +79,9 @@ function GymGoal({ goal }: { goal: NonNullable<CommunityData["goal"]> }) {
         aria-valuenow={Math.min(goal.current, goal.target)} aria-valuetext={`${goal.current} of ${goal.target} check-ins`}>
         <div style={{ width: `${goalRatio(goal.current, goal.target) * 100}%` }} />
       </div>
-      <p className="community-muted">Check-ins together · you added {numbers.format(goal.yours)} · everyone wins {goal.reward}</p>
+      <p className="community-muted">{goal.minVisits
+        ? `Check-ins together · you added ${numbers.format(goal.yours)}. Hit it and everyone with ${goal.minVisits}+ visits this month wins ${goal.reward}.`
+        : `Check-ins together · you added ${numbers.format(goal.yours)} · everyone wins ${goal.reward}`}</p>
     </section>
   );
 }

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Droplet, UserRoundCheck } from "lucide-react";
+import { BonusMissionPoints, bonusMissionView } from "./bonus-mission";
 import { eligibleHomeMissions, missionProgressRatio } from "@/lib/domain/home";
 import { missionsDashboardSchema, type MissionsDashboardData } from "@/lib/domain/missions";
 import { MissionsTabs } from "./missions-tabs";
@@ -61,15 +61,16 @@ export function MissionsDashboard({ data, state = "empty" }: {
         <section className="missions-bonus" aria-labelledby="missions-bonus-heading">
           <h2 id="missions-bonus-heading">Bonus · picked for you this week</h2>
           {missions.length === 0 ? <div className="missions-card"><p className="missions-muted">{progress ? "New missions are on the way." : "Missions included in your membership will appear here."}</p></div> :
-            <ul className="missions-list">{missions.map((mission) => <li className="missions-bonus-row" key={mission.kind}>
-              <span className="missions-bonus-icon" data-kind={mission.kind}>
-                {mission.kind === "recovery" ? <Droplet size={20} aria-hidden="true" /> : <UserRoundCheck size={20} aria-hidden="true" />}
-              </span>
-              <div className="missions-bonus-copy"><h3>{mission.kind === "recovery" ? "Try the recovery room" : "Book a 1:1 coaching session"}</h3>
-                <p className="missions-muted">{mission.kind === "recovery" ? "Detected automatically" : "Points land once you attend"}</p>
-              </div>
-              <span className="missions-points">+{numbers.format(mission.points)}</span>
-            </li>)}</ul>}
+            <ul className="missions-list">{missions.map((mission) => {
+              const view = bonusMissionView(mission);
+              return <li className="missions-bonus-row" key={mission.kind} data-done={view.done || undefined}>
+                <span className="missions-bonus-icon" data-kind={mission.kind}>{view.icon}</span>
+                <div className="missions-bonus-copy"><h3>{view.title}</h3>
+                  <p className="missions-muted">{view.note}</p>
+                </div>
+                <BonusMissionPoints mission={mission} className="missions-points" />
+              </li>;
+            })}</ul>}
         </section>
       </>} challenges={<>
         <TiltCard max={4} className="missions-card" aria-labelledby="missions-monthly-heading">

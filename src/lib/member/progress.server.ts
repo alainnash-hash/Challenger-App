@@ -30,7 +30,8 @@ export async function getMemberProgress(now: number): Promise<MemberProgress> {
 
     const [memberRow, settings, days, balance, seasonRow, joined, away, completions, holiday, shares, workouts, ledger, workoutStart] = await Promise.all([
       client.from("members").select("id, first_name, nickname, status, link_issue, entitlements, clubfit_member_id, backfilled_at").eq("auth_user_id", userId).maybeSingle(),
-      client.from("settings").select("timezone, core_checkins_per_week, points_start_date, points_checkin, points_recovery").single(),
+      // "*": the bonus points arrive with migration 20261206010000; this read works before and after it.
+      client.from("settings").select("*").single(),
       // Newest first; about two and a half years of visits is plenty for a streak.
       client.from("attendance_days").select("local_date, kinds").order("local_date", { ascending: false }).limit(1000),
       client.rpc("my_points_balance"),

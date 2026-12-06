@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { localDate, summariseWeeks } from "@/lib/domain/attendance";
+import { localDate, summariseWeeks, weekStart } from "@/lib/domain/attendance";
 import type { HomeDashboardData } from "@/lib/domain/home";
 import type { ProfileData } from "@/lib/domain/profile";
 import { weeklyRecap } from "@/lib/domain/recap";
@@ -28,9 +28,34 @@ export type MemberProgress =
 // days and membership snapshot).
 export type SeasonRows = Omit<SurvivorRows, "days" | "recoveryAccess" | "current">;
 
+// This week's and month's bonus missions from the member's own days, worked out
+// the same way the database pays them (migration 20261206010000): recovery and
+// coaching per Monday-Sunday week, the check-up per calendar month. Points come
+// from settings (before that migration: the agreed 100 and 50). "physio" never
+// leaves this function as a word: the mission is a "checkup".
+export function bonusMissions(days: { local_date: string; kinds: string[] }[], today: string, settings: {
+  points_recovery?: number; bonus_coaching_points?: number; bonus_checkup_points?: number;
+}): HomeDashboardData["bonusMissions"] {
+  const monday = weekStart(today);
+  const month = today.slice(0, 8) + "01";
+  const firstWith = (kind: string, from: string) => days
+    .filter((day) => day.kinds.includes(kind) && day.local_date >= from && day.local_date <= today)
+    .map((day) => day.local_date).sort()[0];
+  const lastCheckup = days.filter((day) => day.kinds.includes("physio") && day.local_date <= today).map((day) => day.local_date).sort().at(-1);
+  const recovery = firstWith("recovery", monday);
+  const coaching = firstWith("coaching", monday);
+  const checkup = firstWith("physio", month);
+  return [
+    { kind: "recovery", points: settings.points_recovery ?? 15, ...(recovery ? { doneOn: recovery } : {}) },
+    { kind: "coaching", points: settings.bonus_coaching_points ?? 100, ...(coaching ? { doneOn: coaching } : {}) },
+    { kind: "checkup", points: settings.bonus_checkup_points ?? 50, ...(checkup ? { doneOn: checkup } : {}), ...(lastCheckup ? { lastOn: lastCheckup } : {}) },
+  ];
+}
+
 export function homeFromRows({ member, settings, days, balance, now, season, workouts = [], holidayWeeks = [], ledger }: {
   member: { first_name: string | null; nickname: string | null; entitlements: unknown };
-  settings: { timezone: string; core_checkins_per_week: number; points_start_date?: string | null; points_checkin?: number; points_recovery?: number };
+  settings: { timezone: string; core_checkins_per_week: number; points_start_date?: string | null; points_checkin?: number; points_recovery?: number;
+    bonus_coaching_points?: number; bonus_checkup_points?: number };
   days: { local_date: string; kinds: string[] }[];
   balance: number;
   now: number;
@@ -62,8 +87,7 @@ export function homeFromRows({ member, settings, days, balance, now, season, wor
     history: weeks.history,
     core: weeks.current,
     entitlements,
-    // Bonus missions are not built yet: nothing is invented.
-    bonusMissions: [],
+    bonusMissions: bonusMissions(days, today, settings),
     workouts,
     ...(recap ? { recap } : {}),
     ...(season ? { season: survivorProgress({ ...season, days, recoveryAccess: entitlements.recovery_access, current: entitlements.current }, today) } : {}),

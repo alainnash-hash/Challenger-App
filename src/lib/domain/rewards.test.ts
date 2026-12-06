@@ -9,7 +9,7 @@ const milestones = [
 
 describe("rewards display inputs", () => {
   it("accepts a full payload and defaults the lists", () => {
-    expect(rewardsDashboardSchema.parse({ points: 0, weeklyStreak: 0 })).toEqual({ points: 0, weeklyStreak: 0, milestones: [], shop: [] });
+    expect(rewardsDashboardSchema.parse({ points: 0, weeklyStreak: 0 })).toEqual({ points: 0, weeklyStreak: 0, milestones: [], ready: [], shop: [] });
     expect(rewardsDashboardSchema.safeParse({ points: 1240, weeklyStreak: 6, milestones, shop: [
       { id: "shake", name: "Protein shake", cost: 150, look: "photo", image: "/sample/shake.jpg", alt: "Iced protein shake" },
       { id: "pass", name: "Guest pass", cost: 300, look: "pass" },

@@ -20,18 +20,43 @@ export async function getCommunity(): Promise<CommunityLoad> {
     const { data: auth, error: authError } = await client.auth.getClaims();
     const userId = auth?.claims?.sub;
     if (authError || !userId) return { kind: "signed_out" };
-    const [memberRow, feed] = await Promise.all([
+    const [memberRow, feed, goal] = await Promise.all([
       client.from("members").select("status").eq("auth_user_id", userId).maybeSingle(),
       client.rpc("community_feed", { p_limit: 50 }),
+      communityGoal(client),
     ]);
     if (memberRow.error) return { kind: "unavailable" };
     const member = memberRow.data;
     if (!member || member.status !== "active") return { kind: "unlinked" };
     const { data, error } = feed;
     if (error) return { kind: "unavailable" };
-    return { kind: "linked", data: feedToCommunity((data ?? []) as FeedRow[]) };
+    return { kind: "linked", data: { ...feedToCommunity((data ?? []) as FeedRow[]), goal } };
   } catch {
     return { kind: "unavailable" };
+  }
+}
+
+// The gym's goal for this month (migration 20261206010000): the gym's total and
+// the member's own part, nothing about anyone else. No goal, or before the
+// migration, means no card, never an error.
+const monthName = new Intl.DateTimeFormat("en-AU", { month: "long", timeZone: "UTC" });
+export function goalFromRow(row: unknown): CommunityData["goal"] {
+  if (!row || typeof row !== "object") return null;
+  const goal = row as { month?: unknown; target?: unknown; current?: unknown; yours?: unknown; reward?: unknown; min_visits?: unknown };
+  const counts = [goal.target, goal.current, goal.yours, goal.min_visits].every((value) => Number.isSafeInteger(value) && (value as number) >= 0);
+  if (!counts || typeof goal.month !== "string" || typeof goal.reward !== "string" || (goal.target as number) <= 0) return null;
+  const month = Date.parse(`${goal.month.slice(0, 10)}T00:00:00Z`);
+  if (!Number.isFinite(month)) return null;
+  return { month: monthName.format(month), target: goal.target as number, current: goal.current as number, yours: goal.yours as number,
+    reward: goal.reward.slice(0, 80), ...((goal.min_visits as number) > 0 ? { minVisits: goal.min_visits as number } : {}) };
+}
+async function communityGoal(client: Awaited<ReturnType<typeof createClient>>): Promise<CommunityData["goal"]> {
+  try {
+    const rpc = client.rpc.bind(client) as unknown as (fn: string) => PromiseLike<{ data: unknown; error: unknown }>;
+    const { data, error } = await rpc("community_goal");
+    return error ? null : goalFromRow(data);
+  } catch {
+    return null;
   }
 }
 

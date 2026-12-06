@@ -23,6 +23,8 @@ export const communitySchema = z.object({
     target: z.number().int().positive().safe(),
     yours: count,
     reward: z.string().trim().min(1).max(80),
+    // Visits a member needs that month to share the reward (Nash, 4 Dec: 4+).
+    minVisits: z.number().int().positive().safe().optional(),
   }).strict().nullable().default(null),
   posts: z.array(z.object({
     id: z.string().trim().min(1).max(64),

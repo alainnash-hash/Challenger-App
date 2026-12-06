@@ -1,9 +1,16 @@
 import { z } from "zod";
 
 const count = z.number().int().nonnegative().safe();
+// Bonus missions (Nash, 4 Dec): the recovery room (paid per visit), 1:1
+// coaching (+100 once a week) and a check-up (+50 once a month). "checkup" is
+// the member's own, private: the word on screen is "check-up", and lastOn (their
+// last one) is shown only to them.
 const missionSchema = z.object({
-  kind: z.enum(["recovery", "coaching"]),
+  kind: z.enum(["recovery", "coaching", "checkup"]),
   points: count,
+  // Done this period (week for recovery and coaching, month for the check-up), and when.
+  doneOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  lastOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
 }).strict();
 
 export const homeDashboardSchema = z.object({
@@ -105,7 +112,7 @@ export function eligibleHomeMissions(data: Pick<HomeDashboardData, "entitlements
   if (!data.entitlements.current) return [];
   return data.bonusMissions.filter((mission) => mission.kind === "recovery"
     ? data.entitlements.recovery_access
-    : data.entitlements.included_coaching_per_week > 0);
+    : mission.kind === "coaching" ? data.entitlements.included_coaching_per_week > 0 : true);
 }
 
 export function missionProgressRatio(completed: number, target: number): number {

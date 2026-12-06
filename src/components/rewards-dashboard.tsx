@@ -8,7 +8,7 @@ import { milestoneStates, rewardsDashboardSchema, shopItemState, streakTrackRati
 import { TiltCard } from "./tilt-card";
 
 const numbers = new Intl.NumberFormat("en-AU");
-const stateWords = { claimed: "claimed", next: "next", locked: "locked" } as const;
+const stateWords = { claimed: "claimed", ready: "ready to collect", next: "next", locked: "locked" } as const;
 
 // Layout and copy from design/Rewards.dc.html. Redeeming is not built yet, so
 // an item shows whether the balance covers it but offers no action.
@@ -35,6 +35,7 @@ export function RewardsDashboard({ data, state = "empty" }: { data?: unknown; st
         <Link href="/account" prefetch={false}>Open your account</Link>
       </div>}
 
+      {rewards && rewards.ready.length > 0 && <ReadyToCollect ready={rewards.ready} />}
       <StreakRewards rewards={rewards ?? null} />
 
       <section className="rewards-shop" aria-labelledby="rewards-shop-heading">
@@ -72,6 +73,28 @@ export function RewardsDashboard({ data, state = "empty" }: { data?: unknown; st
   );
 }
 
+// Rewards earned and waiting at reception (Nash, 4 Dec: "show the app at
+// reception; staff mark it given"). Staff tick it off in the dashboard, so
+// each one is handed over once; then it leaves this list.
+// A goal reward is written to sit in a sentence ("everyone wins a free recovery
+// session"); as a list item it reads as a name: "Free recovery session".
+const asName = (reward: string) => {
+  const name = reward.replace(/^(a|an)\s+/i, "");
+  return name.charAt(0).toUpperCase() + name.slice(1);
+};
+
+function ReadyToCollect({ ready }: { ready: RewardsDashboardData["ready"] }) {
+  return (
+    <section className="rewards-ready" aria-labelledby="rewards-ready-heading">
+      <h2 id="rewards-ready-heading"><Gift size={20} aria-hidden="true" />Ready to collect</h2>
+      <ul>
+        {ready.map((item, index) => <li key={`${item.reward}-${index}`}><strong>{asName(item.reward)}</strong><span>{item.why}</span></li>)}
+      </ul>
+      <p>Show this screen at reception to collect.</p>
+    </section>
+  );
+}
+
 function StreakRewards({ rewards }: { rewards: RewardsDashboardData | null }) {
   const milestones = rewards?.milestones ?? [];
   if (!rewards || milestones.length === 0) {
@@ -97,14 +120,14 @@ function StreakRewards({ rewards }: { rewards: RewardsDashboardData | null }) {
         <div className="rewards-rail"><div style={{ width: `${streakTrackRatio(rewards.weeklyStreak, milestones) * 100}%` }} /></div>
         {milestones.map((milestone, index) => (
           <span key={milestone.weeks} className="rewards-stop" data-state={states[index]} style={{ left: `${(milestone.weeks / last) * 100}%` }}>
-            {states[index] === "claimed" ? <Check size={15} strokeWidth={3} /> : states[index] === "next" ? <Gift size={14} /> : <Lock size={13} />}
+            {states[index] === "claimed" ? <Check size={15} strokeWidth={3} /> : states[index] === "next" || states[index] === "ready" ? <Gift size={14} /> : <Lock size={13} />}
           </span>
         ))}
       </div>
       <ol className="rewards-labels" aria-hidden="true">
         {milestones.map((milestone, index) => (
           <li key={milestone.weeks} data-state={states[index]} style={{ left: `${(milestone.weeks / last) * 100}%` }}>
-            <strong>{milestone.weeks} wks</strong><span>{states[index] === "claimed" ? "Claimed" : milestone.reward}</span>
+            <strong>{milestone.weeks} wks</strong><span>{states[index] === "claimed" ? "Claimed" : states[index] === "ready" ? "Ready" : milestone.reward}</span>
           </li>
         ))}
       </ol>

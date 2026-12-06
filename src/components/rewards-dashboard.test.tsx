@@ -20,6 +20,15 @@ const fixture = {
 };
 
 describe("Rewards presentation", () => {
+  it("lists rewards waiting at reception by name, and says to show the screen", () => {
+    render(<RewardsDashboard data={{ ...fixture, ready: [{ reward: "Smoothie", why: "4-week streak" }, { reward: "a free recovery session", why: "November gym goal" }] }} />);
+    const ready = screen.getByRole("region", { name: "Ready to collect" });
+    expect(ready.querySelectorAll("strong")[1]?.textContent).toBe("Free recovery session");
+    expect(screen.getByText("Show this screen at reception to collect.")).toBeTruthy();
+    cleanup();
+    render(<RewardsDashboard data={{ ...fixture, ready: [] }} />);
+    expect(screen.queryByRole("region", { name: "Ready to collect" })).toBeNull();
+  });
   it("shows unavailable totals and no invented rewards before linking", () => {
     render(<RewardsDashboard />);
     expect(screen.getByLabelText("Points unavailable").textContent).toBe("— pts");

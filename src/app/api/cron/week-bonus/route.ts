@@ -1,7 +1,8 @@
 import { reply } from "@/lib/admin/http";
 import { weeksToAward } from "@/lib/admin/leaderboard";
+import { streakRows } from "@/lib/admin/streaks";
 import { adminStore } from "@/lib/admin/store";
-import { localDate } from "@/lib/domain/attendance";
+import { addDays, localDate } from "@/lib/domain/attendance";
 import { getServerEnv } from "@/lib/env.server";
 import { adminKeyMatches } from "@/lib/security/admin-key";
 
@@ -15,7 +16,9 @@ export const runtime = "nodejs";
 // constant-time compare. It asks the database to award every finished season
 // week (the pre-season never pays); a week already awarded just answers
 // "already", so a missed day is caught up the next. Then the season's top 5,
-// once the season has ended.
+// once the season has ended. Then streak rewards (milestones reached, recorded
+// once, from the same streak as Home) and last month's gym goal once the month
+// is over (migration 20261206010000). Each step fails on its own.
 export async function GET(request: Request) {
   let secret: string | undefined;
   try { secret = getServerEnv().CRON_SECRET; } catch { secret = undefined; }
@@ -33,8 +36,16 @@ export async function GET(request: Request) {
     }
     let seasonPrizes: { result: string; winners?: number };
     try { seasonPrizes = await store.awardSeason(); } catch { seasonPrizes = { result: "unavailable" }; }
-    const failed = weeks.some((week) => week.result === "unavailable") || seasonPrizes.result === "unavailable";
-    return reply({ today, weeks, seasonPrizes }, failed ? 503 : 200);
+    let streaks: { result: string; members?: number; added?: number };
+    try {
+      const input = await store.streakInputs(addDays(today, -364));
+      const rows = input.firstMilestone === null ? [] : streakRows(input, today, input.target, input.firstMilestone);
+      streaks = rows.length === 0 ? { result: "none", members: 0 } : { members: rows.length, ...(await store.recordStreaks(rows)) };
+    } catch { streaks = { result: "unavailable" }; }
+    let goal: { result: string; months?: number; winners?: number };
+    try { goal = await store.awardGoal(); } catch { goal = { result: "unavailable" }; }
+    const failed = weeks.some((week) => week.result === "unavailable") || [seasonPrizes, streaks, goal].some((step) => step.result === "unavailable");
+    return reply({ today, weeks, seasonPrizes, streaks, goal }, failed ? 503 : 200);
   } catch {
     return reply({ error: "unavailable" }, 503);
   }

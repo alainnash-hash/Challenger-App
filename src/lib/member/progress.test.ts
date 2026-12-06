@@ -21,7 +21,13 @@ describe("a linked member's Home data", () => {
     expect(home).toMatchObject({ displayName: "Sam", weeklyStreak: 1, points: 135, history: ["completed"] });
     expect(home.core).toEqual({ completed: 2, target: 3, days: [true, true, false, false, false, false, false] });
     expect(home.entitlements).toEqual({ current: true, recovery_access: true, included_coaching_per_week: 1 });
-    expect(home.bonusMissions).toEqual([]);
+    // The three bonus missions are always listed (migration 20261206010000): recovery done Monday this week,
+    // no coaching, and no check-up this month (the last was 27 Nov).
+    expect(home.bonusMissions).toEqual([
+      { kind: "recovery", points: 15, doneOn: "2026-11-30" },
+      { kind: "coaching", points: 100 },
+      { kind: "checkup", points: 50, lastOn: "2026-11-27" },
+    ]);
     expect(homeDashboardSchema.safeParse(home).success).toBe(true);
   });
   it("gives a member with no saver to spend none, and says nothing was saved", () => {

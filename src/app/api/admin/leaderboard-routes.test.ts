@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   env: vi.fn(), limit: vi.fn(), claim: vi.fn(), finish: vi.fn(), audit: vi.fn(),
   season: vi.fn(), week: vi.fn(), seasonRows: vi.fn(), weekWinners: vi.fn(), seasonWinners: vi.fn(), bonus: vi.fn(), awardWeek: vi.fn(), awardSeason: vi.fn(),
+  streakInputs: vi.fn(), recordStreaks: vi.fn(), awardGoal: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/env.server", () => ({ getServerEnv: mocks.env }));
@@ -12,6 +13,7 @@ vi.mock("@/lib/admin/store", () => ({
     claimRequest: mocks.claim, finishRequest: mocks.finish, audit: mocks.audit, gymTimeZone: async () => "Australia/Melbourne",
     leaderboardSeason: mocks.season, weekStandings: mocks.week, seasonStandings: mocks.seasonRows, weekWinners: mocks.weekWinners,
     seasonWinners: mocks.seasonWinners, setBonusPoints: mocks.bonus, awardWeek: mocks.awardWeek, awardSeason: mocks.awardSeason,
+    streakInputs: mocks.streakInputs, recordStreaks: mocks.recordStreaks, awardGoal: mocks.awardGoal,
   }),
 }));
 import { GET as leaderboard } from "./survivor/leaderboard/route";
@@ -44,6 +46,8 @@ beforeEach(() => {
   mocks.seasonRows.mockResolvedValue([]);
   mocks.weekWinners.mockResolvedValue([]);
   mocks.seasonWinners.mockResolvedValue([]);
+  mocks.streakInputs.mockResolvedValue({ members: [], days: [], holidayWeeks: [], target: 3, firstMilestone: 4 });
+  mocks.awardGoal.mockResolvedValue({ result: "settled", months: 0, winners: 0 });
 });
 
 describe("GET /api/admin/survivor/leaderboard", () => {
@@ -114,7 +118,8 @@ describe("GET /api/cron/week-bonus", () => {
     const response = await cron(call("/api/cron/week-bonus", undefined, `Bearer ${cronSecret}`));
     expect(response.status).toBe(200);
     expect(mocks.awardWeek.mock.calls.map(([week]) => week)).toEqual(["2026-12-07", "2026-12-14"]);
-    expect(await response.json()).toEqual({ today: "2026-12-21", weeks: [{ weekStart: "2026-12-07", result: "already" }, { weekStart: "2026-12-14", result: "awarded", winners: 3 }], seasonPrizes: { result: "not_finished" } });
+    expect(await response.json()).toEqual({ today: "2026-12-21", weeks: [{ weekStart: "2026-12-07", result: "already" }, { weekStart: "2026-12-14", result: "awarded", winners: 3 }], seasonPrizes: { result: "not_finished" },
+      streaks: { result: "none", members: 0 }, goal: { result: "settled", months: 0, winners: 0 } });
   });
   it("keeps going when one week fails, and says so", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -124,5 +129,36 @@ describe("GET /api/cron/week-bonus", () => {
     const response = await cron(call("/api/cron/week-bonus", undefined, `Bearer ${cronSecret}`));
     expect(response.status).toBe(503);
     expect(mocks.awardWeek).toHaveBeenCalledTimes(2);
+  });
+  it("records streak rewards from the same streak as Home, then settles last month's gym goal", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-21T00:00:30Z")); // Mon 21 Dec
+    mocks.awardWeek.mockResolvedValue({ result: "already" });
+    mocks.awardSeason.mockResolvedValue({ result: "not_finished" });
+    // Member a: 3 visits in each of the 5 finished weeks from 16 Nov (streak 5); b: 2 weeks (under the first milestone).
+    const weekOf = (monday: string) => [0, 2, 4].map((offset) => new Date(Date.parse(monday + "T00:00:00Z") + offset * 86_400_000).toISOString().slice(0, 10));
+    const days = [
+      ...["2026-11-16", "2026-11-23", "2026-11-30", "2026-12-07", "2026-12-14"].flatMap(weekOf).map((local_date) => ({ member_id: "a", local_date, kinds: ["gym"] })),
+      ...["2026-12-07", "2026-12-14"].flatMap(weekOf).map((local_date) => ({ member_id: "b", local_date, kinds: ["gym"] })),
+    ];
+    mocks.streakInputs.mockResolvedValue({ members: ["a", "b"], days, holidayWeeks: [], target: 3, firstMilestone: 4 });
+    mocks.recordStreaks.mockResolvedValue({ result: "recorded", added: 1 });
+    mocks.awardGoal.mockResolvedValue({ result: "settled", months: 1, winners: 12 });
+    const response = await cron(call("/api/cron/week-bonus", undefined, "Bearer " + cronSecret));
+    expect(response.status).toBe(200);
+    expect(mocks.streakInputs).toHaveBeenCalledWith("2025-12-22");
+    expect(mocks.recordStreaks).toHaveBeenCalledWith([{ member: "a", streak: 5 }]);
+    expect(await response.json()).toMatchObject({ streaks: { result: "recorded", members: 1, added: 1 }, goal: { result: "settled", months: 1, winners: 12 } });
+  });
+  it("a failed streak or goal step doesn't stop the awards, but the run says it failed", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-21T00:00:30Z"));
+    mocks.awardWeek.mockResolvedValue({ result: "already" });
+    mocks.awardSeason.mockResolvedValue({ result: "not_finished" });
+    mocks.streakInputs.mockRejectedValue(new Error("down"));
+    const response = await cron(call("/api/cron/week-bonus", undefined, "Bearer " + cronSecret));
+    expect(response.status).toBe(503);
+    expect(mocks.awardGoal).toHaveBeenCalled();
+    expect(await response.json()).toMatchObject({ streaks: { result: "unavailable" }, goal: { result: "settled" } });
   });
 });
