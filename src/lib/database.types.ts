@@ -407,6 +407,7 @@ export type Database = {
           member_id: string
           mission_id: string
           post_id: string | null
+          result_seconds: number | null
         }
         ComputedFields: never
         Insert: {
@@ -415,6 +416,7 @@ export type Database = {
           member_id: string
           mission_id: string
           post_id?: string | null
+          result_seconds?: number | null
         }
         Update: {
           completed_on?: string
@@ -422,6 +424,7 @@ export type Database = {
           member_id?: string
           mission_id?: string
           post_id?: string | null
+          result_seconds?: number | null
         }
         Relationships: [
           {
@@ -628,6 +631,7 @@ export type Database = {
           id: string
           place: string
           points: number | null
+          proof: string | null
           season_id: string
           title: string
           unlocks_on: string
@@ -642,6 +646,7 @@ export type Database = {
           id?: string
           place: string
           points?: number | null
+          proof?: string | null
           season_id: string
           title: string
           unlocks_on: string
@@ -655,6 +660,7 @@ export type Database = {
           id?: string
           place?: string
           points?: number | null
+          proof?: string | null
           season_id?: string
           title?: string
           unlocks_on?: string
@@ -674,6 +680,7 @@ export type Database = {
         Row: {
           awarded_at: string
           member_id: string
+          points: number | null
           rank: number
           season_id: string
           sessions: number
@@ -682,6 +689,7 @@ export type Database = {
         Insert: {
           awarded_at?: string
           member_id: string
+          points?: number | null
           rank: number
           season_id: string
           sessions: number
@@ -689,6 +697,7 @@ export type Database = {
         Update: {
           awarded_at?: string
           member_id?: string
+          points?: number | null
           rank?: number
           season_id?: string
           sessions?: number
@@ -727,11 +736,13 @@ export type Database = {
           slug: string
           starts_on: string
           target_sessions: number
+          target_points: number
           season_opens: string | null
           season_standings: {
             member_id: string
             mission_points: number
             opted_in: boolean
+            points: number
             reached: string
             sessions: number
           } | null
@@ -753,6 +764,7 @@ export type Database = {
           slug: string
           starts_on: string
           target_sessions: number
+          target_points?: number
         }
         Update: {
           away_per_week?: number
@@ -770,6 +782,7 @@ export type Database = {
           slug?: string
           starts_on?: string
           target_sessions?: number
+          target_points?: number
         }
         Relationships: []
       }
@@ -1131,6 +1144,7 @@ export type Database = {
           display_name: string
           member_number: string
           opted_in: boolean
+          points: number
           prize_rank: number
           rank: number
           sessions: number
@@ -1173,6 +1187,7 @@ export type Database = {
           display_name: string
           member_number: string
           opted_in: boolean
+          points: number
           prize_rank: number
           rank: number
           sessions: number
@@ -1273,12 +1288,26 @@ export type Database = {
           week_start: string
         }[]
       }
+      ledger_points: {
+        Args: {
+          p_from: string
+          p_member?: string
+          p_public: boolean
+          p_to: string
+          p_weekly: boolean
+        }
+        Returns: {
+          member_id: string
+          points: number
+        }[]
+      }
       leaderboard_season: {
         Args: Record<PropertyKey, never>
         Returns: {
           initial: string
           me: boolean
           name: string
+          points: number
           rank: number
           sessions: number
         }[]
@@ -1289,6 +1318,7 @@ export type Database = {
           initial: string
           me: boolean
           name: string
+          points: number
           rank: number
           sessions: number
         }[]
@@ -1308,6 +1338,7 @@ export type Database = {
         Returns: number
       }
       my_points_balance: { Args: Record<PropertyKey, never>; Returns: number }
+      my_season_points: { Args: Record<PropertyKey, never>; Returns: number }
       own_season_sessions: {
         Args: {
           p_member: string
@@ -1427,6 +1458,10 @@ export type Database = {
       }
       survivor_join: { Args: Record<PropertyKey, never>; Returns: Json }
       survivor_log_away: { Args: { p_workout: string }; Returns: Json }
+      survivor_complete_challenge: {
+        Args: { p_mission: string; p_seconds?: number }
+        Returns: Json
+      }
       survivor_mark_gym_mission: { Args: { p_mission: string }; Returns: Json }
       survivor_set_holiday: { Args: { p_on: boolean }; Returns: Json }
       survivor_start_workout: { Args: { p_workout: string }; Returns: Json }

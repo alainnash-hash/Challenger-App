@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BonusMissionPoints, bonusMissionView } from "./bonus-mission";
 import { eligibleHomeMissions, missionProgressRatio } from "@/lib/domain/home";
+import { progressText } from "@/lib/domain/season-goal";
 import { missionsDashboardSchema, type MissionsDashboardData } from "@/lib/domain/missions";
 import { MissionsTabs } from "./missions-tabs";
 import { SurvivorMissions } from "./survivor-missions";
@@ -18,7 +19,7 @@ function SeasonStrip({ season }: { season: NonNullable<MissionsDashboardData["se
       <UnderwaterLogo className="missions-season-water" logo={false} interactive="card" />
       <p className="season-label">{season.label} · Week {season.week} of {season.weeks}</p>
       <h2 id="missions-season-heading">{season.name}</h2>
-      <p className="missions-season-count">{numbers.format(season.sessions)} of {numbers.format(season.target)} sessions · missions count toward it</p>
+      <p className="missions-season-count">{progressText(season)} · missions count toward it</p>
     </section>
   );
 }

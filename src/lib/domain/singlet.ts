@@ -1,3 +1,5 @@
+import { pointsReached } from "./season-goal";
+
 // The Survivor singlet (Nash, 4 Dec): everyone who reaches the season target
 // gets one, and gives their size once they've reached it. The size values are
 // the ones in the season_members.singlet_size check constraint and in
@@ -18,8 +20,9 @@ export const singletSizeLabel = (value: string) => {
 
 // Reached means the member's own count is at the target, from week 1 on (the
 // pre-season is practice and its days don't count, so nobody reaches it there).
-export const singletReached = (season: { joined: boolean; week: number; sessions: number; target: number }) =>
-  season.joined && season.week >= 1 && season.sessions >= season.target;
+// Evan's season needs the points target too (set_singlet_size checks both).
+export const singletReached = (season: { joined: boolean; week: number; sessions: number; target: number; points?: number | null; targetPoints?: number }) =>
+  season.joined && season.week >= 1 && season.sessions >= season.target && pointsReached(season);
 
 // What set_singlet_size answered, as the route passes it on (see
 // src/lib/survivor/singlet-action.ts), in plain words for the member. The two

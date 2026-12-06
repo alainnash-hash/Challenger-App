@@ -11,15 +11,22 @@ export type SurvivorRows = {
     // opens_on: the pre-season's first day (Nash, 4 Dec: "all ready today"); null when there is none.
     id: string; name: string; label: string; opens_on: string | null; starts_on: string; ends_on: string; target_sessions: number;
     reward_text: string | null; away_per_week: number; holiday_weeks_max: number; mission_points: number; share_points: number;
+    // Evan's season (migration 20261206020000): the points a finisher needs too. 0 or absent: sessions only.
+    target_points?: number | null;
   };
   // Live missions only (archived ones are left out when read). points: the mission's own, else the season's.
-  missions: { id: string; week: number; title: string; body: string; place: "app" | "gym"; alt_title: string | null; alt_body: string | null; unlocks_on: string; points?: number | null }[];
+  // place "challenge": Evan's weekly challenges; proof says how one is done.
+  missions: { id: string; week: number; title: string; body: string; place: MissionPlace; alt_title: string | null; alt_body: string | null; unlocks_on: string; points?: number | null;
+    proof?: string | null }[];
   joined: boolean;
   // The member's own season_members.singlet_size; null until they give it.
   singletSize?: string | null;
   days: { local_date: string; kinds: string[] }[];
   away: { local_date: string }[];
-  completions: { mission_id: string; completed_on: string }[];
+  // result_seconds: the week-1 row time the member entered.
+  completions: { mission_id: string; completed_on: string; result_seconds?: number | null }[];
+  // The member's own season points (my_season_points), every point counted; null when unread.
+  points?: number | null;
   // Every holiday week used this season, and those ended early (back to the
   // gym, migration 20261205150000): still used, but not on.
   holidayWeeks: string[];
@@ -34,11 +41,13 @@ export type SurvivorRows = {
 
 export type Survivor = {
   name: string; label: string; week: number; weeks: number; sessions: number; target: number;
+  // Season points so far (the member's own, private ones included) and the points a finisher needs (0: none).
+  points: number | null; targetPoints: number;
   // startsOn: the first day anything shows (the pre-season); weekOneOn: when the real count starts.
   reward: string | null; joined: boolean; running: boolean; startsOn: string; weekOneOn: string; lapsed: boolean;
   // The season's last day: the singlet size can be changed until then.
   endsOn: string; singletSize: string | null;
-  mission: { id: string; title: string; body: string; place: "app" | "gym"; points: number; done: boolean } | null;
+  mission: { id: string; title: string; body: string; place: MissionPlace; points: number; done: boolean; proof?: ChallengeProof; resultSeconds?: number } | null;
   share: { points: number; claimed: boolean };
   // from/to: the days of this season week (the holiday pass shows them).
   holiday: { on: boolean; weeksUsed: number; weeksMax: number; awayThisWeek: number; awayMax: number; loggedToday: boolean; from: string; to: string;
@@ -46,6 +55,12 @@ export type Survivor = {
 };
 
 export type AwayWorkout = "run" | "walk" | "swim" | "ride" | "home" | "other";
+export type MissionPlace = "app" | "gym" | "challenge";
+// time: the member enters a time; scan: needs a gym visit that day; honour: a
+// tick; staff / goals: staff tick it in the dashboard.
+export const challengeProofs = ["time", "scan", "honour", "staff", "goals"] as const;
+export type ChallengeProof = (typeof challengeProofs)[number];
+const isProof = (value: unknown): value is ChallengeProof => challengeProofs.includes(value as ChallengeProof);
 
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 
@@ -53,8 +68,8 @@ export function survivorProgress(rows: SurvivorRows, today: string): Survivor {
   const { season } = rows;
   const opens = season.opens_on ?? season.starts_on;
   const inSeason = (date: string) => date >= opens && date <= season.ends_on;
-  // 7 Dec to 25 Jan is 7 weeks; the final Monday belongs to week 7.
-  const weeks = Math.max(1, Math.floor(daysBetween(season.starts_on, season.ends_on) / 7));
+  // 7 Dec to Sun 17 Jan is 42 days counting both ends: 6 weeks.
+  const weeks = Math.max(1, Math.floor((daysBetween(season.starts_on, season.ends_on) + 1) / 7));
   // Week 0 is the pre-season (opens_on up to the day before starts_on).
   const preSeason = today < season.starts_on && season.opens_on !== null && today >= season.opens_on;
   const week = preSeason ? 0 : Math.min(Math.max(Math.floor(daysBetween(season.starts_on, today) / 7) + 1, 1), weeks);
@@ -75,13 +90,17 @@ export function survivorProgress(rows: SurvivorRows, today: string): Survivor {
   const lapsed = !rows.current;
   const thisWeekMission = today <= season.ends_on && !lapsed ? rows.missions.find((mission) => mission.week === Math.max(week, 1)) : undefined;
   const useAlt = thisWeekMission && !rows.recoveryAccess && thisWeekMission.alt_title;
+  const completion = thisWeekMission ? rows.completions.find((done) => done.mission_id === thisWeekMission.id) : undefined;
+  const proof = thisWeekMission?.place === "challenge" && isProof(thisWeekMission.proof) ? thisWeekMission.proof : undefined;
   const mission = thisWeekMission ? {
     id: thisWeekMission.id,
     title: useAlt ? thisWeekMission.alt_title! : thisWeekMission.title,
     body: useAlt ? thisWeekMission.alt_body ?? thisWeekMission.body : thisWeekMission.body,
     place: thisWeekMission.place,
     points: thisWeekMission.points ?? season.mission_points,
-    done: rows.completions.some((done) => done.mission_id === thisWeekMission.id),
+    done: completion !== undefined,
+    ...(proof ? { proof } : {}),
+    ...(proof === "time" && typeof completion?.result_seconds === "number" ? { resultSeconds: completion.result_seconds } : {}),
   } : null;
 
   // The season week, worked out from the season like the database does
@@ -93,6 +112,7 @@ export function survivorProgress(rows: SurvivorRows, today: string): Survivor {
 
   return {
     name: season.name, label: season.label, week, weeks, sessions: sessionDays.size, target: season.target_sessions,
+    points: typeof rows.points === "number" ? rows.points : null, targetPoints: season.target_points ?? 0,
     reward: season.reward_text, joined: rows.joined, running, startsOn: opens, weekOneOn: season.starts_on, lapsed, mission,
     endsOn: season.ends_on, singletSize: rows.singletSize ?? null,
     share: { points: season.share_points, claimed: rows.shareWeeks.includes(thisWeek) },

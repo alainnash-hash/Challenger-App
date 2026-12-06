@@ -28,7 +28,7 @@ export async function getMemberProgress(now: number): Promise<MemberProgress> {
       return status >= 500 ? { kind: "unavailable" } : { kind: "signed_out" };
     }
 
-    const [memberRow, settings, days, balance, seasonRow, joined, away, completions, holiday, shares, workouts, ledger, workoutStart] = await Promise.all([
+    const [memberRow, settings, days, balance, seasonRow, joined, away, completions, holiday, shares, workouts, ledger, workoutStart, seasonPoints] = await Promise.all([
       client.from("members").select("id, first_name, nickname, status, link_issue, entitlements, clubfit_member_id, backfilled_at").eq("auth_user_id", userId).maybeSingle(),
       // "*": the bonus points arrive with migration 20261206010000; this read works before and after it.
       client.from("settings").select("*").single(),
@@ -38,12 +38,12 @@ export async function getMemberProgress(now: number): Promise<MemberProgress> {
       // The season still running or coming up (a day of slack for time zones;
       // survivorProgress works out whether it is running today), with its live
       // missions (members can't read archived ones).
-      client.from("seasons").select("id, name, label, opens_on, starts_on, ends_on, target_sessions, reward_text, away_per_week, holiday_weeks_max, mission_points, share_points, season_missions(id, week, title, body, place, alt_title, alt_body, unlocks_on, points)")
+      client.from("seasons").select("id, name, label, opens_on, starts_on, ends_on, target_sessions, target_points, reward_text, away_per_week, holiday_weeks_max, mission_points, share_points, season_missions(id, week, title, body, place, alt_title, alt_body, unlocks_on, points, proof)")
         .gte("ends_on", new Date(now - 86_400_000).toISOString().slice(0, 10)).order("starts_on").limit(1).maybeSingle(),
       // The member's own Survivor rows, for every season; matched to the season below.
       client.from("season_members").select("season_id, singlet_size"),
       client.from("away_workouts").select("local_date").order("local_date", { ascending: false }).limit(400),
-      client.from("mission_completions").select("mission_id, completed_on"),
+      client.from("mission_completions").select("mission_id, completed_on, result_seconds"),
       // "*": ended_at arrives with migration 20261205150000; this read works before and after it.
       client.from("holiday_weeks").select("*"),
       client.from("share_claims").select("week_start").order("week_start", { ascending: false }).limit(100),
@@ -54,6 +54,8 @@ export async function getMemberProgress(now: number): Promise<MemberProgress> {
       client.from("points_ledger").select("amount, source_type, created_at").in("source_type", [...recapLedgerSources])
         .gte("created_at", new Date(now - 15 * 86_400_000).toISOString()).limit(500),
       openWorkout(client, now),
+      // The member's own season points (Evan's season: 20 sessions AND 600 points).
+      client.rpc("my_season_points"),
     ]);
     if (memberRow.error) return { kind: "unavailable" };
     const member = memberRow.data;
@@ -77,7 +79,7 @@ export async function getMemberProgress(now: number): Promise<MemberProgress> {
       const { season_missions: missions, ...row } = seasonRow.data;
       season = {
         season: row,
-        missions: [...(missions ?? [])].sort((a, b) => a.week - b.week).map((mission) => ({ ...mission, place: mission.place === "gym" ? "gym" as const : "app" as const })),
+        missions: [...(missions ?? [])].sort((a, b) => a.week - b.week).map((mission) => ({ ...mission, place: mission.place === "gym" || mission.place === "challenge" ? mission.place : "app" as const })),
         joined: (joined.data ?? []).some((entry) => entry.season_id === row.id),
         singletSize: (joined.data ?? []).find((entry) => entry.season_id === row.id)?.singlet_size ?? null,
         away: away.data ?? [],
@@ -87,6 +89,8 @@ export async function getMemberProgress(now: number): Promise<MemberProgress> {
           .map((entry) => entry.week_start),
         shareWeeks: (shares.data ?? []).map((entry) => entry.week_start),
         workoutStart,
+        // Unreadable: no points line rather than a wrong one.
+        points: seasonPoints.error || typeof seasonPoints.data !== "number" ? null : seasonPoints.data,
       };
     }
     // Every holiday week the member has used, in any season (already read in the same round; RLS limits it to their own).

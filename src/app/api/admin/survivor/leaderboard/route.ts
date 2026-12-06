@@ -9,11 +9,12 @@ export const runtime = "nodejs";
 
 // The Summer Survivor leaderboard for the dashboard (shape agreed with Jimmy, 4 Dec). Read-only.
 //   ?week=YYYY-MM-DD (a season week start; default this week) ->
-//     { season, week, weekEnd, preseason, rows: [{ rank, prizeRank, memberNumber, publicSessions, optedIn }],
+//     { season, week, weekEnd, preseason, rows: [{ rank, prizeRank, memberNumber, publicSessions, publicPoints, optedIn }],
 //       winners: [{ rank, memberNumber, points, awardedAt }], bonusPoints }
-//   ?scope=season -> { season, scope: "season", rows, seasonWinners: [{ rank, memberNumber, publicSessions, awardedAt }] }
-// rank counts everyone joined; prizeRank is the place among everyone who
-// qualifies (at least one public session, opted in or not); null at 0.
+//   ?scope=season -> { season, scope: "season", rows, seasonWinners: [{ rank, memberNumber, publicSessions, publicPoints, awardedAt }] }
+// Ranked by public points, then sessions (migration 20261206020000). rank counts
+// everyone joined; prizeRank is the place among everyone with public points
+// (opted in or not); null at 0. season carries targetPoints.
 // Member numbers only: the dashboard adds names from ClubFit.
 export async function GET(request: Request) {
   const refused = await guardAdmin(request);

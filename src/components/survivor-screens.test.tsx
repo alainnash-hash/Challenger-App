@@ -80,6 +80,16 @@ describe("Holiday mode on Home", () => {
     expect(screen.queryByRole("button", { name: "Start workout" })).toBeNull();
     expect(screen.getByText("All 3 away workouts logged this week.")).toBeTruthy();
   });
+  it("one away workout a week reads in the singular", () => {
+    home({ awayMax: 1 });
+    expect(screen.getByText(/log up to 1 away workout\./)).toBeTruthy();
+    cleanup();
+    home({ on: true, awayMax: 1, awayThisWeek: 0 });
+    expect(screen.getByRole("img", { name: "0 of 1 away workout this week" })).toBeTruthy();
+    cleanup();
+    home({ on: true, awayMax: 1, awayThisWeek: 1 });
+    expect(screen.getByText("Your away workout is logged this week.")).toBeTruthy();
+  });
   it("a running workout shows the time from the server's start, and Finish waits for 20:00", () => {
     home({ on: true, running: { workout: "run", startedAt: new Date(Date.now() - 12 * 60_000).toISOString() } });
     expect(screen.queryByRole("button", { name: "Start workout" })).toBeNull();
@@ -155,6 +165,55 @@ describe("Summer Survivor on Missions", () => {
     cleanup();
     render(<SurvivorMissions season={{ ...season, share: { points: 10, claimed: true } }} />);
     expect(screen.getByText(/Done this week. Thanks/)).toBeTruthy();
+  });
+  describe("Evan's challenges", () => {
+    const challenge = (proof: "time" | "scan" | "honour" | "staff" | "goals", extra = {}) =>
+      ({ ...season, targetPoints: 600, points: 340, target: 20, reward: "singlet", mission: { ...season.mission, place: "challenge" as const, proof, points: 50, ...extra } });
+    it("week 1: enter your row time in minutes and seconds", () => {
+      render(<SurvivorMissions season={challenge("time")} />);
+      expect(screen.getByText(/WEEK 2 CHALLENGE · ENTER YOUR TIME/)).toBeTruthy();
+      const button = screen.getByRole("button", { name: "Save my time" });
+      expect(button.closest("form")?.getAttribute("action")).toBe("/api/survivor/challenge");
+      expect(screen.getByLabelText("Minutes")).toBeTruthy();
+      expect(screen.getByLabelText("Seconds")).toBeTruthy();
+      cleanup();
+      render(<SurvivorMissions season={challenge("time", { done: true, resultSeconds: 245 })} />);
+      expect(screen.getByText("Your time: 4:05")).toBeTruthy();
+    });
+    it("scan and honour challenges are a tick; staff and goals are ticked by staff", () => {
+      for (const proof of ["scan", "honour"] as const) {
+        render(<SurvivorMissions season={challenge(proof)} />);
+        expect(screen.getByRole("button", { name: "Mark as done" }).closest("form")?.getAttribute("action")).toBe("/api/survivor/challenge");
+        cleanup();
+      }
+      render(<SurvivorMissions season={challenge("staff")} />);
+      expect(screen.queryByRole("button", { name: "Mark as done" })).toBeNull();
+      expect(screen.getByText("The front desk ticks this off when your guest trains with you.")).toBeTruthy();
+      cleanup();
+      render(<SurvivorMissions season={challenge("goals")} />);
+      expect(screen.getByText("Your coach ticks this off at your check-in.")).toBeTruthy();
+    });
+    it("holiday mode pauses the row and the Countdown, not the home-or-away ones", () => {
+      const away = (proof: "time" | "scan" | "honour") => ({ ...challenge(proof), holiday: { ...season.holiday, on: true, from: "2026-12-07", to: "2026-12-13" } });
+      for (const proof of ["time", "scan"] as const) {
+        render(<SurvivorMissions season={away(proof)} />);
+        expect(screen.getByText("Paused while you’re on holiday.")).toBeTruthy();
+        expect(screen.queryByRole("button", { name: /Save my time|Mark as done/ })).toBeNull();
+        cleanup();
+      }
+      render(<SurvivorMissions season={away("honour")} />);
+      expect(screen.getByRole("button", { name: "Mark as done" })).toBeTruthy();
+    });
+    it("shows sessions and points toward both targets, and #summersurvivor on the story mission", () => {
+      render(<SurvivorMissions season={challenge("honour")} />);
+      expect(screen.getByText(/3 of 20 sessions · 340 of 600 points/)).toBeTruthy();
+      expect(screen.getByText(/#summersurvivor/)).toBeTruthy();
+    });
+    it("Home's card has a points bar next to the sessions bar", () => {
+      render(<HomeDashboard data={{ weeklyStreak: 0, points: 0, core: null, season: challenge("honour") }} />);
+      expect(screen.getByRole("progressbar", { name: /points/ }).getAttribute("aria-valuetext")).toBe("340 of 600 points");
+      expect(screen.getByText("Hit both for your singlet")).toBeTruthy();
+    });
   });
   it("asks to join first, and pauses everything for a lapsed membership", () => {
     render(<SurvivorMissions season={{ ...season, joined: false }} />);

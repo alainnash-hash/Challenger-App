@@ -88,4 +88,34 @@ describe("Summer Survivor progress", () => {
   it("a lapsed membership is offered nothing (Jimmy's call for launch)", () => {
     expect(survivorProgress({ ...base, current: false }, "2026-12-10")).toMatchObject({ lapsed: true, mission: null });
   });
+  describe("Evan's season (7 Dec to Sun 17 Jan, 20 sessions and 600 points)", () => {
+    const evanMissions = [
+      { week: 1, proof: "time" }, { week: 2, proof: "scan" }, { week: 3, proof: "honour" },
+      { week: 4, proof: "honour" }, { week: 5, proof: "staff" }, { week: 6, proof: "goals" },
+    ].map(({ week, proof }) => ({ ...missions[week - 1]!, place: "challenge" as const, proof, alt_title: null, alt_body: null, points: 50 }));
+    const evan: SurvivorRows = { ...base, season: { ...base.season, ends_on: "2027-01-17", target_sessions: 20, target_points: 600 }, missions: evanMissions, points: 340 };
+    it("is 6 weeks; Sunday 17 Jan is in week 6", () => {
+      expect(survivorProgress(evan, "2027-01-17")).toMatchObject({ week: 6, weeks: 6, running: true });
+      expect(survivorProgress(evan, "2027-01-18")).toMatchObject({ running: false, mission: null });
+    });
+    it("carries the points target and the member's own points", () => {
+      expect(survivorProgress(evan, "2026-12-10")).toMatchObject({ target: 20, targetPoints: 600, points: 340 });
+      expect(survivorProgress({ ...evan, points: undefined }, "2026-12-10").points).toBeNull();
+      expect(survivorProgress(base, "2026-12-10")).toMatchObject({ targetPoints: 0, points: null });
+    });
+    it("this week's challenge with its proof; week 1's time once entered", () => {
+      expect(survivorProgress(evan, "2026-12-08").mission).toMatchObject({ place: "challenge", proof: "time", points: 50, done: false });
+      const timed = { ...evan, completions: [{ mission_id: "m1", completed_on: "2026-12-08", result_seconds: 245 }] };
+      expect(survivorProgress(timed, "2026-12-09").mission).toMatchObject({ done: true, resultSeconds: 245 });
+      expect(survivorProgress(evan, "2027-01-05").mission).toMatchObject({ proof: "staff" });
+    });
+    it("a challenge is not a session (a scan challenge's day already is one)", () => {
+      const rows = { ...evan, completions: [{ mission_id: "m2", completed_on: "2026-12-15" }] };
+      expect(survivorProgress(rows, "2026-12-16").sessions).toBe(0);
+    });
+    it("an unknown proof is left out rather than guessed", () => {
+      const odd = { ...evan, missions: evan.missions.map((mission) => (mission.week === 1 ? { ...mission, proof: "photo" } : mission)) };
+      expect(survivorProgress(odd, "2026-12-08").mission).not.toHaveProperty("proof");
+    });
+  });
 });

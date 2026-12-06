@@ -27,13 +27,14 @@ export function CommunityBoard({ board }: { board: Board }) {
       {board.winners && <Winners winners={board.winners} />}
 
       <Standings id="board-season" title="Season" when={seasonStarted ? `${fmt(board.season.startsOn)} – ${fmt(board.season.endsOn)}` : `Starts ${fmt(board.season.startsOn)}`}
-        rows={board.seasonRows} empty={seasonStarted ? "Nobody’s on the board yet." : "The season count starts Mon 7 Dec."} />
+        rows={board.seasonRows} empty={seasonStarted ? "Nobody’s on the board yet." : "The season count starts Mon 7 Dec."} note={board.season.prize ?? undefined} />
       {board.week && (
         <Standings id="board-week" title={board.week.preseason ? "Pre-season practice" : "This week"} when={`${fmt(board.week.start)} – ${fmt(board.week.end)}`}
           rows={board.weekRows} empty="Nobody’s trained yet this week."
           note={board.week.preseason ? "Practice only: no bonus points this week." : "The top 3 this week win bonus points."} />
       )}
-      <p className="board-note">The board counts gym and recovery days, away workouts and gym missions.</p>
+      {/* Public points only (Evan's season): private bonuses and clinic visits never reach the board. */}
+      <p className="board-note">Ranked by points. Private bonuses and clinic visits stay off the board but still count for you.</p>
 
       {!me ? <p className="board-optin"><span>Join Summer Survivor on Home to get on the board.</span></p>
         : board.optedIn ? (
@@ -54,7 +55,7 @@ export function CommunityBoard({ board }: { board: Board }) {
 }
 
 function Standings({ id, title, when, rows, empty, note }: { id: string; title: string; when: string; rows: BoardRow[]; empty: string; note?: string }) {
-  const nobody = rows.filter((row) => row.sessions > 0 || !row.me).length === 0;
+  const nobody = rows.filter((row) => row.points > 0 || !row.me).length === 0;
   return (
     <section className="board-card" aria-labelledby={id}>
       <div className="board-top">
@@ -62,7 +63,7 @@ function Standings({ id, title, when, rows, empty, note }: { id: string; title: 
         <p className="board-when">{when}</p>
       </div>
       <Rows rows={rows} />
-      {nobody && <p className="board-empty">{empty} Your sessions put you on it.</p>}
+      {nobody && <p className="board-empty">{empty} Your points put you on it.</p>}
       {note && <p className="board-note">{note}</p>}
     </section>
   );
@@ -85,7 +86,7 @@ function Rows({ rows }: { rows: BoardRow[] }) {
             <span className="board-rank" aria-label={row.rank ? place(row.rank) : "No place yet"}>{row.rank ?? "–"}</span>
             <span className="community-avatar" data-colour={row.me ? "lime" : undefined} aria-hidden="true">{row.initial}</span>
             <span className="board-name">{row.name}{row.me && <span className="board-you"> · You</span>}</span>
-            <span className="board-sessions">{numbers.format(row.sessions)}<small> {row.sessions === 1 ? "session" : "sessions"}</small></span>
+            <span className="board-sessions">{numbers.format(row.points)}<small> {row.points === 1 ? "point" : "points"}</small></span>
           </li>
         );
       })}
@@ -114,7 +115,7 @@ function Podium({ rows }: { rows: BoardRow[] }) {
             {index === 0 && <Crown className="board-podium-crown" size={30} aria-hidden="true" />}
             <span className="board-podium-avatar" aria-hidden="true">{row.initial}</span>
             <span className="board-podium-name">{row.name}{row.me && <span className="board-you"> · You</span>}</span>
-            <span className="board-podium-sessions">{numbers.format(row.sessions)} {row.sessions === 1 ? "session" : "sessions"}</span>
+            <span className="board-podium-sessions">{numbers.format(row.points)} {row.points === 1 ? "point" : "points"}</span>
             <span className="board-podium-step" aria-label={place(row.rank ?? 0)}><span>{row.rank}</span></span>
           </li>
         );

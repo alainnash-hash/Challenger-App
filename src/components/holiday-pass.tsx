@@ -10,6 +10,8 @@ import { HolidayThemeSync, reducedMotion, revealHolidayTheme } from "./holiday-t
 type Holiday = NonNullable<NonNullable<HomeDashboardData["season"]>["holiday"]>;
 const day = new Intl.DateTimeFormat("en-AU", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 const fmt = (date?: string) => (date ? day.format(new Date(`${date}T00:00:00Z`)) : "");
+// "1 away workout", "3 away workouts".
+const awayWorkouts = (n: number) => `${n} away workout${n === 1 ? "" : "s"}`;
 const workouts = [["run", "Run"], ["walk", "Walk"], ["swim", "Swim"], ["ride", "Ride"], ["home", "Home workout"], ["other", "Something else"]] as const;
 
 // Holiday mode, on Home under the season card (Nash, 4 Dec: "it changes
@@ -49,7 +51,7 @@ export function HolidayPass({ holiday }: { holiday: Holiday }) {
             <h3 id="holiday-heading"><Palmtree size={18} aria-hidden="true" />Holiday mode</h3>
             <span className="missions-muted">{left} of {holiday.weeksMax} weeks left</span>
           </div>
-          <p className="missions-muted">Away this week? Go on holiday and log up to {holiday.awayMax} away workouts. Each one counts as a session. Gym missions and coach workouts pause until you’re back.</p>
+          <p className="missions-muted">Away this week? Go on holiday and log up to {awayWorkouts(holiday.awayMax)}. Each one counts as a session. Gym missions and coach workouts pause until you’re back.</p>
           {/* Away workouts this week while off: the week was ended early, so it can come back on. */}
           {left > 0 || holiday.awayThisWeek > 0
             ? <SlideSwitch on={false} label="Slide to go on holiday" onFlip={flipTo} />
@@ -75,7 +77,7 @@ function Pass({ holiday, onFlip }: { holiday: Holiday; onFlip: (next: boolean) =
       </div>
       <div className="holiday-pass-tear" aria-hidden="true" />
       <div className="holiday-pass-stub">
-        <div className="holiday-pass-stamps" role="img" aria-label={`${holiday.awayThisWeek} of ${holiday.awayMax} away workouts this week`}>
+        <div className="holiday-pass-stamps" role="img" aria-label={`${holiday.awayThisWeek} of ${awayWorkouts(holiday.awayMax)} this week`}>
           {stamps.map((done, index) => <span key={index} data-done={done || undefined}>{done ? <Check size={16} aria-hidden="true" /> : index + 1}</span>)}
         </div>
         {holiday.loggedToday ? <p className="holiday-pass-note">Today’s away workout is logged.</p>
@@ -91,7 +93,7 @@ function Pass({ holiday, onFlip }: { holiday: Holiday; onFlip: (next: boolean) =
               </div>
               <p className="holiday-pass-hint">It counts once you’ve kept going for 20 minutes.</p>
             </ActionForm>
-          ) : <p className="holiday-pass-note">All {holiday.awayMax} away workouts logged this week.</p>}
+          ) : <p className="holiday-pass-note">{holiday.awayMax === 1 ? "Your away workout is logged this week." : `All ${awayWorkouts(holiday.awayMax)} logged this week.`}</p>}
         <div className="holiday-pass-back">
           <SlideSwitch on label="Slide back to the gym" onFlip={onFlip} />
           {holiday.awayThisWeek > 0 && <p>Your away workouts still count. This week stays one of your holiday weeks.</p>}

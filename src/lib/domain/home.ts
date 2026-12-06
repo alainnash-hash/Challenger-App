@@ -42,6 +42,9 @@ export const homeDashboardSchema = z.object({
     weeks: z.number().int().positive().safe(),
     sessions: count,
     target: z.number().int().positive().safe(),
+    // Evan's season: the member's own season points (null: unread) and the points a finisher needs (0: none).
+    points: z.number().int().safe().nullable().optional(),
+    targetPoints: count.optional(),
     // Null until Nash decides it: "Survivor reward: coming soon".
     reward: z.string().trim().min(1).max(24).nullable(),
     // Summer Survivor (survivorProgress in ./survivor). Defaults keep the sample
@@ -59,9 +62,12 @@ export const homeDashboardSchema = z.object({
       id: z.string().min(1).max(64),
       title: z.string().trim().min(1).max(80),
       body: z.string().trim().min(1).max(240),
-      place: z.enum(["app", "gym"]),
+      place: z.enum(["app", "gym", "challenge"]),
       points: count,
       done: z.boolean(),
+      // A challenge's proof, and the time the member entered (week 1's row), in seconds.
+      proof: z.enum(["time", "scan", "honour", "staff", "goals"]).optional(),
+      resultSeconds: z.number().int().min(30).max(7200).optional(),
     }).strict().nullable().default(null),
     share: z.object({ points: count, claimed: z.boolean() }).strict().optional(),
     holiday: z.object({

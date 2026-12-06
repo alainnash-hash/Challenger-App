@@ -23,7 +23,7 @@ describe("Survivor overview for staff", () => {
     const overview = survivorOverview(base, "2026-12-11");
     // From week 1 the 4 Dec pre-season visit no longer counts (testing only).
     expect(overview.members[0]).toEqual({
-      memberNumber: "T-0001", joinedAt: "2026-12-04T01:00:00.000Z", sessions: 2, publicSessions: 1, target: 12,
+      memberNumber: "T-0001", joinedAt: "2026-12-04T01:00:00.000Z", sessions: 2, publicSessions: 1, publicPoints: 0, target: 12,
       onTrack: true, reached: false, singletSize: null, holiday: false, missionsDone: 2, lastSessionDay: "2026-12-10",
     });
     // The 3 Dec visit is before the season opened.
@@ -36,6 +36,17 @@ describe("Survivor overview for staff", () => {
       members: [{ ...base.members[0]!, singletSize: "womens-m" }] }, "2026-12-11");
     expect(done.members[0]).toMatchObject({ sessions: 2, reached: true, singletSize: "womens-m" });
     expect(done.reached).toBe(1);
+  });
+  it("Evan's season: public points shown; reached needs the points target too, checked on the own total (never sent)", () => {
+    const rows = { ...base, season: { ...season, target_sessions: 2, target_points: 600 },
+      publicPoints: [{ member_id: "a", points: 550 }], ownPoints: [{ member_id: "a", points: 600 }] };
+    const reached = survivorOverview(rows, "2026-12-11");
+    expect(reached.members[0]).toMatchObject({ publicPoints: 550, reached: true });
+    expect(reached.season).toMatchObject({ targetPoints: 600 });
+    expect(Object.keys(reached.members[0]!)).not.toContain("points");
+    const short = survivorOverview({ ...rows, ownPoints: [{ member_id: "a", points: 599 }] }, "2026-12-11");
+    expect(short.members[0]?.reached).toBe(false);
+    expect(short.reached).toBe(0);
   });
   it("on track: sessions at least the share of the target for the days already past", () => {
     // 53 days from 4 Dec to 25 Jan; by 25 Dec, 21 days have passed: round(12 x 21 / 53) = 5.

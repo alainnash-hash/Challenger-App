@@ -81,17 +81,39 @@ function sampleSeason(holiday: string | string[] | undefined, now: number) {
   };
 }
 
+// ?evan=1..6: Evan's season in that week, with its challenge (the wording from
+// migration 20261206020000); ?evan=1&done=1 shows week 1 with a time entered.
+const evanChallenges = [
+  { title: "Summer Benchmark", body: "Row 1,000 m for time. Scale it to 750 m, or 1,000 m with rests. Enter your time here; you’ll try to beat it in week 6.", proof: "time" },
+  { title: "Christmas Countdown 25", body: "12 exercises × 25 reps, 35-minute cap. Do it in the gym: your door scan that day counts.", proof: "scan" },
+  { title: "Festive Fuel", body: "Log a meal photo or your protein on 4 of the 7 days this week. Once you’ve done 4 days, tick it here.", proof: "honour" },
+  { title: "The Summer K", body: "10,000 steps every day for 7 days.", proof: "honour" },
+  { title: "Bring the Fam", body: "Bring a friend or family member to train with you. The front desk logs your guest. +150 more if they join by Sun 17 Jan.", proof: "staff" },
+  { title: "2027 Game Plan", body: "Set 3 goals for the next 8 weeks and book a check-in with a coach.", proof: "goals" },
+] as const;
+function sampleEvan(week: number, done: boolean) {
+  const challenge = evanChallenges[week - 1]!;
+  return {
+    ...sample.season, week, weeks: 6, sessions: 3 * week, target: 20, points: 95 * week, targetPoints: 600,
+    joined: true, running: true, startsOn: "2026-12-07", weekOneOn: "2026-12-07", endsOn: "2027-01-17", lapsed: false,
+    mission: { id: "0b7a6c1e-3f2d-4e5a-9c8b-7d6e5f4a3b21", title: challenge.title, body: challenge.body, place: "challenge" as const, proof: challenge.proof, points: 50, done,
+      ...(done && challenge.proof === "time" ? { resultSeconds: 245 } : {}) },
+    share: { points: 10, claimed: false },
+    holiday: { on: false, weeksUsed: 0, weeksMax: 2, awayThisWeek: 0, awayMax: 3, loggedToday: false, from: "2026-12-07", to: "2026-12-13" },
+  };
+}
+
 // The board with made-up names: ?board=shown puts "you" on it, otherwise you're hidden (14th).
 function sampleBoard(shown: boolean): Board {
   const names = ["Jess", "Rico", "Mia", "Dana", "Coach Dan", "Priya", "Tom", "Lena", "Sam", "Ollie"];
-  const weekRows = names.map((name, index) => ({ rank: index < 2 ? 1 : index + 1, name, initial: name[0]!, sessions: Math.max(6 - Math.floor(index / 2), 1), me: false }));
-  const me = { rank: shown ? 4 : 14, name: "Nash", initial: "N", sessions: shown ? 5 : 2, me: true };
+  const weekRows = names.map((name, index) => ({ rank: index < 2 ? 1 : index + 1, name, initial: name[0]!, sessions: Math.max(6 - Math.floor(index / 2), 1), points: Math.max(6 - Math.floor(index / 2), 1) * 25, me: false }));
+  const me = { rank: shown ? 4 : 14, name: "Nash", initial: "N", sessions: shown ? 5 : 2, points: shown ? 120 : 45, me: true };
   return {
     optedIn: shown,
-    season: { startsOn: "2026-12-07", endsOn: "2027-01-25" },
+    season: { startsOn: "2026-12-07", endsOn: "2027-01-17", prize: "Top 5 at the end win an AHP duffle bag with goodies. An extra prize for the highest total will be announced." },
     week: { start: "2026-12-14", end: "2026-12-20", preseason: false },
     weekRows: shown ? [...weekRows.slice(0, 3), me, ...weekRows.slice(4)] : [...weekRows, me],
-    seasonRows: [...weekRows.map((row) => ({ ...row, sessions: row.sessions * 2 })), { ...me, rank: shown ? 6 : 17, sessions: shown ? 8 : 3 }],
+    seasonRows: [...weekRows.map((row) => ({ ...row, sessions: row.sessions * 2, points: row.points * 2 })), { ...me, rank: shown ? 6 : 17, sessions: shown ? 8 : 3, points: shown ? 210 : 80 }],
     winners: { weekStart: "2026-12-07", rows: [
       { rank: 1, name: "Jess", initial: "J", points: 100, me: false },
       { rank: 2, name: "Rico", initial: "R", points: 60, me: false },
@@ -106,7 +128,8 @@ export default async function SamplePage({ searchParams }: { searchParams: Promi
   await connection();
   const now = requestTime();
   const params = await searchParams;
-  const season = sampleSeason(params.holiday, now);
+  const evan = Number(params.evan);
+  const season = Number.isInteger(evan) && evan >= 1 && evan <= 6 ? sampleEvan(evan, params.done === "1") : sampleSeason(params.holiday, now);
 
   return (
     <>

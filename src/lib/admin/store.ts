@@ -53,7 +53,7 @@ export function adminStore(admin = createAdminClient()) {
     // Everything the Survivor overview needs, for linked and joined members of
     // the running (or next) season. Reads only; the server key bypasses RLS.
     async survivorOverviewRows(today: string): Promise<OverviewRows> {
-      const season = check(await admin.from("seasons").select("id, name, opens_on, starts_on, ends_on, target_sessions")
+      const season = check(await admin.from("seasons").select("id, name, opens_on, starts_on, ends_on, target_sessions, target_points")
         .gte("ends_on", today).order("starts_on").limit(1).maybeSingle());
       const empty: OverviewRows = { season: null, members: [], days: [], away: [], completions: [], gymMissionIds: [], holidayWeeks: [] };
       if (!season) return empty;
@@ -65,18 +65,23 @@ export function adminStore(admin = createAdminClient()) {
       if (members.length === 0) return { ...empty, season };
       const ids = members.map((member) => member.id);
       const opens = season.opens_on ?? season.starts_on;
-      const [days, away, completions, missions, holiday] = await Promise.all([
+      // Season points count from week 1, like the board (the pre-season never counts).
+      const pointsTo = today < season.ends_on ? today : season.ends_on;
+      const [days, away, completions, missions, holiday, publicPoints, ownPoints] = await Promise.all([
         admin.from("attendance_days").select("member_id, local_date, kinds").in("member_id", ids).gte("local_date", opens).lte("local_date", season.ends_on).limit(50000),
         admin.from("away_workouts").select("member_id, local_date").in("member_id", ids).gte("local_date", opens).limit(50000),
         admin.from("mission_completions").select("member_id, mission_id, completed_on").in("member_id", ids).limit(50000),
         admin.from("season_missions").select("id, place").eq("season_id", season.id),
         admin.from("holiday_weeks").select("member_id, week_start").eq("season_id", season.id).in("member_id", ids),
+        admin.rpc("ledger_points", { p_from: season.starts_on, p_to: pointsTo, p_public: true, p_weekly: false }),
+        admin.rpc("ledger_points", { p_from: season.starts_on, p_to: pointsTo, p_public: false, p_weekly: false }),
       ]);
       return {
         season, members,
         days: check(days) ?? [], away: check(away) ?? [], completions: check(completions) ?? [],
         gymMissionIds: (check(missions) ?? []).filter((mission) => mission.place === "gym").map((mission) => mission.id),
         holidayWeeks: check(holiday) ?? [],
+        publicPoints: check(publicPoints) ?? [], ownPoints: check(ownPoints) ?? [],
       };
     },
     // Recent Community posts for moderation, hidden ones included and flagged.
@@ -138,7 +143,7 @@ export function adminStore(admin = createAdminClient()) {
       const season = check(await admin.from("seasons").select("id, name, opens_on, starts_on, ends_on, target_sessions, mission_points")
         .gte("ends_on", today).order("starts_on").limit(1).maybeSingle());
       if (!season) return null;
-      const missions = check(await admin.from("season_missions").select("id, unlocks_on, title, body, place, points")
+      const missions = check(await admin.from("season_missions").select("id, unlocks_on, title, body, place, points, proof")
         .eq("season_id", season.id).is("archived_at", null).order("unlocks_on")) ?? [];
       const done = missions.length === 0 ? [] : check(await admin.from("mission_completions").select("mission_id")
         .in("mission_id", missions.map((mission) => mission.id)).limit(100000)) ?? [];
@@ -150,7 +155,9 @@ export function adminStore(admin = createAdminClient()) {
           const completions = counts.get(mission.id) ?? 0;
           return {
             id: mission.id, weekStart: mission.unlocks_on, title: mission.title, description: mission.body,
-            place: mission.place as "app" | "gym", points: mission.points ?? season.mission_points, completions, editable: completions === 0,
+            // A challenge stays a challenge when edited (admin_mission_save); proof says how members do it.
+            place: mission.place as "app" | "gym" | "challenge", proof: mission.proof ?? null,
+            points: mission.points ?? season.mission_points, completions, editable: completions === 0,
           };
         }),
       };
@@ -212,7 +219,7 @@ export function adminStore(admin = createAdminClient()) {
     // The latest season that has opened (so staff still see it after it ends),
     // or the next one before any has opened.
     async leaderboardSeason(today: string): Promise<LeaderboardSeason | null> {
-      const rows = check(await admin.from("seasons").select("id, name, opens_on, starts_on, ends_on, target_sessions, bonus_points")
+      const rows = check(await admin.from("seasons").select("id, name, opens_on, starts_on, ends_on, target_sessions, target_points, bonus_points")
         .order("starts_on", { ascending: false }).limit(20)) ?? [];
       const opened = rows.find((row) => (row.opens_on ?? row.starts_on) <= today);
       return opened ?? rows.at(-1) ?? null;
@@ -230,11 +237,11 @@ export function adminStore(admin = createAdminClient()) {
         points: row.points, awardedAt: new Date(row.awarded_at).toISOString() }));
     },
     async seasonWinners(seasonId: string) {
-      const rows = check(await admin.from("season_winners").select("rank, sessions, awarded_at, members!inner(clubfit_member_id)")
+      const rows = check(await admin.from("season_winners").select("rank, sessions, points, awarded_at, members!inner(clubfit_member_id)")
         .eq("season_id", seasonId).order("rank")) ?? [];
       return rows.map((row) => ({ rank: row.rank, memberNumber: (row.members as { clubfit_member_id: string | null }).clubfit_member_id,
         // publicSessions, the name the dashboard's contract uses (Jimmy, 4 Dec).
-        publicSessions: row.sessions, awardedAt: new Date(row.awarded_at).toISOString() }));
+        publicSessions: row.sessions, publicPoints: row.points ?? 0, awardedAt: new Date(row.awarded_at).toISOString() }));
     },
     async setBonusPoints(points: number[]): Promise<{ result: string; points?: number[] }> {
       const data = check(await admin.rpc("admin_set_bonus_points", { p_points: points })) as { result?: string; points?: number[] } | null;

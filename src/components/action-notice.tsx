@@ -11,6 +11,11 @@ const messages: Record<string, { text: string; tone: "good" | "info" }> = {
   joined: { text: "You’re in. Welcome to Summer Survivor!", tone: "good" },
   done: { text: "Mission done: +40 points", tone: "good" },
   workout_done: { text: "Workout done. Nice work!", tone: "good" },
+  // Evan's weekly challenges.
+  challenge_done: { text: "Challenge done. Nice work!", tone: "good" },
+  needs_scan: { text: "No gym scan yet today. Scan in at the gym, or if you just did, try again in 15 minutes.", tone: "info" },
+  staff_only: { text: "Staff tick this one off for you.", tone: "info" },
+  not_challenge: { text: "That isn’t a challenge", tone: "info" },
   claimed: { text: "Thanks for sharing: +10 points", tone: "good" },
   posted: { text: "Posted to Community", tone: "good" },
   replied: { text: "Comment posted", tone: "good" },

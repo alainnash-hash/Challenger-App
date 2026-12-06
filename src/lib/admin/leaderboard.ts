@@ -5,10 +5,10 @@ import { addDays } from "@/lib/domain/attendance";
 // ranking (admin_week_standings, award_week_bonus). Member numbers only: the
 // dashboard adds names from ClubFit.
 
-export type LeaderboardSeason = { id: string; name: string; opens_on: string | null; starts_on: string; ends_on: string; target_sessions: number; bonus_points: number[] };
+export type LeaderboardSeason = { id: string; name: string; opens_on: string | null; starts_on: string; ends_on: string; target_sessions: number; target_points?: number | null; bonus_points: number[] };
 
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
-const weekCount = (season: LeaderboardSeason) => Math.max(1, Math.floor(daysBetween(season.starts_on, season.ends_on) / 7));
+const weekCount = (season: LeaderboardSeason) => Math.max(1, Math.floor((daysBetween(season.starts_on, season.ends_on) + 1) / 7));
 
 // Every week the season has, as the database counts them (season_week_start):
 // the pre-season (opens_on to the day before week 1) is its own short week;
@@ -36,7 +36,8 @@ export function weeksToAward(season: LeaderboardSeason, today: string): string[]
   return seasonWeeks(season).filter((week) => !week.preseason && week.end < today).map((week) => week.start);
 }
 
-export type StandingRow = { rank: number; prize_rank: number | null; member_number: string | null; sessions: number; opted_in: boolean };
+// points: public points, the ranking since migration 20261206020000 (absent before it: 0).
+export type StandingRow = { rank: number; prize_rank: number | null; member_number: string | null; sessions: number; points?: number | null; opted_in: boolean };
 export const standingRows = (rows: StandingRow[]) => rows
   .filter((row) => row.member_number)
-  .map((row) => ({ rank: row.rank, prizeRank: row.prize_rank, memberNumber: row.member_number as string, publicSessions: row.sessions, optedIn: row.opted_in }));
+  .map((row) => ({ rank: row.rank, prizeRank: row.prize_rank, memberNumber: row.member_number as string, publicSessions: row.sessions, publicPoints: row.points ?? 0, optedIn: row.opted_in }));
