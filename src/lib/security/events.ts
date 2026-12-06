@@ -4,6 +4,11 @@ import { after } from "next/server";
 import { getServerEnv } from "@/lib/env.server";
 import { addressOf, countryOf, emailSubject, hashKeyFrom, securityHash, userSubject } from "@/lib/security/event-hash";
 import { createAdminClient } from "@/lib/supabase/admin";
+import type { Database } from "@/lib/database.types";
+
+// The generated types mark every argument as required text; the function takes null
+// for all but p_kind (migration 20261208000000), so the call says so here.
+type EventArgs = Database["public"]["Functions"]["record_security_event"]["Args"];
 
 // Security Watch for Rewards, Part A (design v2, section 4). One small row per
 // sign-in attempt, refusal, limit hit and prize run, read hourly by the
@@ -76,7 +81,7 @@ export function recordSecurityEvent(request: Request | null, kind: SecurityEvent
           p_kind: kind, p_subject: subject, p_user: options.userId ?? null,
           p_ip_hash: address ? securityHash(key, address) : null, p_country: country,
           p_detail: detail, p_counts: options.counts ?? null,
-        }).abortSignal(AbortSignal.timeout(TIMEOUT_MS));
+        } as unknown as EventArgs).abortSignal(AbortSignal.timeout(TIMEOUT_MS));
         if (error) failures += 1;
       } catch {
         failures += 1;

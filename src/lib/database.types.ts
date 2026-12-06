@@ -161,6 +161,73 @@ export type Database = {
         }
         Relationships: []
       }
+      community_photos: {
+        Row: {
+          alt: string
+          approved_at: string | null
+          approved_by: string | null
+          bytes: number
+          confirmed_at: string
+          created_at: string
+          height: number
+          member_id: string
+          path: string
+          photo_id: string
+          post_id: string
+          status: string
+          thumb_path: string
+          width: number
+        }
+        ComputedFields: never
+        Insert: {
+          alt: string
+          approved_at?: string | null
+          approved_by?: string | null
+          bytes: number
+          confirmed_at: string
+          created_at?: string
+          height: number
+          member_id: string
+          path: string
+          photo_id: string
+          post_id: string
+          status?: string
+          thumb_path: string
+          width: number
+        }
+        Update: {
+          alt?: string
+          approved_at?: string | null
+          approved_by?: string | null
+          bytes?: number
+          confirmed_at?: string
+          created_at?: string
+          height?: number
+          member_id?: string
+          path?: string
+          photo_id?: string
+          post_id?: string
+          status?: string
+          thumb_path?: string
+          width?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_photos_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "community_photos_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: true
+            referencedRelation: "community_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       community_posts: {
         Row: {
           body: string
@@ -249,6 +316,46 @@ export type Database = {
             columns: ["post_id"]
             isOneToOne: false
             referencedRelation: "community_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      game_plan_goals: {
+        Row: {
+          created_at: string
+          goals: string[]
+          member_id: string
+          season_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          goals: string[]
+          member_id: string
+          season_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          goals?: string[]
+          member_id?: string
+          season_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "game_plan_goals_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "game_plan_goals_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
             referencedColumns: ["id"]
           },
         ]
@@ -853,6 +960,59 @@ export type Database = {
         }
         Relationships: []
       }
+      security_event_drops: {
+        Row: {
+          count: number
+          hour: string
+          kind: string
+        }
+        ComputedFields: never
+        Insert: {
+          count?: number
+          hour: string
+          kind: string
+        }
+        Update: {
+          count?: number
+          hour?: string
+          kind?: string
+        }
+        Relationships: []
+      }
+      security_events: {
+        Row: {
+          at: string
+          country: string | null
+          counts: number[] | null
+          detail: string | null
+          id: number
+          ip_hash: string | null
+          kind: string
+          subject: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string
+          country?: string | null
+          counts?: number[] | null
+          detail?: string | null
+          id?: never
+          ip_hash?: string | null
+          kind: string
+          subject?: string | null
+        }
+        Update: {
+          at?: string
+          country?: string | null
+          counts?: number[] | null
+          detail?: string | null
+          id?: never
+          ip_hash?: string | null
+          kind?: string
+          subject?: string | null
+        }
+        Relationships: []
+      }
       settings: {
         Row: {
           bonus_checkup_points: number
@@ -861,6 +1021,7 @@ export type Database = {
           gym_name: string
           holiday_max_days: number
           id: boolean
+          photo_approval: string
           points_all_missions_bonus: number
           points_checkin: number
           points_core_mission: number
@@ -877,6 +1038,7 @@ export type Database = {
           gym_name?: string
           holiday_max_days?: number
           id?: boolean
+          photo_approval?: string
           points_all_missions_bonus?: number
           points_checkin?: number
           points_core_mission?: number
@@ -892,6 +1054,7 @@ export type Database = {
           gym_name?: string
           holiday_max_days?: number
           id?: boolean
+          photo_approval?: string
           points_all_missions_bonus?: number
           points_checkin?: number
           points_core_mission?: number
@@ -943,6 +1106,34 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      storage_purge_queue: {
+        Row: {
+          attempts: number
+          done_at: string | null
+          last_error: string | null
+          path: string
+          queued_at: string
+          reason: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          done_at?: string | null
+          last_error?: string | null
+          path: string
+          queued_at?: string
+          reason?: string
+        }
+        Update: {
+          attempts?: number
+          done_at?: string | null
+          last_error?: string | null
+          path?: string
+          queued_at?: string
+          reason?: string
+        }
+        Relationships: []
       }
       streak_milestones: {
         Row: {
@@ -1215,6 +1406,29 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_challenge_complete: {
+        Args: {
+          p_member_number: string
+          p_mission: string
+          p_note: string
+          p_staff: string
+        }
+        Returns: Json
+      }
+      admin_challenge_week: {
+        Args: { p_limit?: number; p_state?: string; p_week: number }
+        Returns: Json
+      }
+      admin_community_goal: { Args: { p_month?: string }; Returns: Json }
+      admin_fam_signup_bonus: {
+        Args: {
+          p_guest_member_number: string
+          p_member_number: string
+          p_staff: string
+        }
+        Returns: Json
+      }
+      admin_game_plan: { Args: { p_member_number: string }; Returns: Json }
       admin_member_rewards: {
         Args: { p_limit: number; p_state: string }
         Returns: {
@@ -1239,6 +1453,20 @@ export type Database = {
           p_week_start: string
         }
         Returns: Json
+      }
+      admin_photo_approve: {
+        Args: { p_photo: string; p_staff: string }
+        Returns: Json
+      }
+      admin_photo_delete: {
+        Args: { p_photo: string; p_staff: string }
+        Returns: Json
+      }
+      admin_photo_path: {
+        Args: { p_photo: string }
+        Returns: {
+          path: string
+        }[]
       }
       admin_reward_given: {
         Args: { p_id: string; p_staff: string }
@@ -1357,6 +1585,9 @@ export type Database = {
           mine: boolean
           mission_title: string
           name: string
+          photo_alt: string
+          photo_id: string
+          photo_state: string
           posted_at: string
           replies: Json
           reply_count: number
@@ -1372,10 +1603,31 @@ export type Database = {
         Returns: Json
       }
       community_high_five: { Args: { p_post: string }; Returns: Json }
+      community_photo_access: {
+        Args: { p_photo: string }
+        Returns: {
+          path: string
+          thumb_path: string
+        }[]
+      }
       community_post: {
         Args: { p_body: string; p_mission?: string }
         Returns: Json
       }
+      community_post_photo: {
+        Args: {
+          p_alt: string
+          p_body: string
+          p_bytes: number
+          p_confirmed: boolean
+          p_height: number
+          p_mission: string
+          p_photo_id: string
+          p_width: number
+        }
+        Returns: Json
+      }
+      community_remove_photo: { Args: { p_photo: string }; Returns: Json }
       community_reply: {
         Args: { p_body: string; p_post: string }
         Returns: Json
@@ -1480,6 +1732,23 @@ export type Database = {
         }
         Returns: number
       }
+      photo_orphans: {
+        Args: { p_grace_minutes?: number }
+        Returns: {
+          name: string
+        }[]
+      }
+      photo_purge_hidden: { Args: { p_days?: number }; Returns: number }
+      photo_purge_mark: {
+        Args: { p_error?: string; p_ok: boolean; p_paths: string[] }
+        Returns: number
+      }
+      photo_purge_pending: {
+        Args: { p_limit?: number }
+        Returns: {
+          path: string
+        }[]
+      }
       range_standings: {
         Args: {
           p_from: string
@@ -1512,6 +1781,18 @@ export type Database = {
       }
       reconcile_bonus_missions: {
         Args: { p_date: string; p_member: string }
+        Returns: undefined
+      }
+      record_security_event: {
+        Args: {
+          p_country: string
+          p_counts: number[]
+          p_detail: string
+          p_ip_hash: string
+          p_kind: string
+          p_subject: string
+          p_user: string
+        }
         Returns: undefined
       }
       record_streak_rewards: { Args: { p_rows: Json }; Returns: Json }
@@ -1597,6 +1878,15 @@ export type Database = {
         }
         Returns: string
       }
+      security_grants_report: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      security_signals: {
+        Args: { p_known: string[]; p_per_kind: number; p_since: string }
+        Returns: Json
+      }
+      security_try_date: { Args: { p_text: string }; Returns: string }
       set_singlet_size: { Args: { p_size: string }; Returns: Json }
       survivor_cancel_workout: {
         Args: Record<PropertyKey, never>
@@ -1614,6 +1904,7 @@ export type Database = {
       survivor_join: { Args: Record<PropertyKey, never>; Returns: Json }
       survivor_log_away: { Args: { p_workout: string }; Returns: Json }
       survivor_mark_gym_mission: { Args: { p_mission: string }; Returns: Json }
+      survivor_set_game_plan: { Args: { p_goals: string[] }; Returns: Json }
       survivor_set_holiday: { Args: { p_on: boolean }; Returns: Json }
       survivor_start_workout: { Args: { p_workout: string }; Returns: Json }
       take_rate_limit: {
