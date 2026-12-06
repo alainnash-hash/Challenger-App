@@ -3,6 +3,7 @@ import "server-only";
 import type { Json } from "@/lib/database.types";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { standingRows, type LeaderboardSeason } from "./leaderboard";
+import type { StreakInput } from "./streaks";
 import type { OverviewRows } from "./survivor-overview";
 
 // Database side of the staff dashboard's admin API, with the server key.
@@ -247,6 +248,37 @@ export function adminStore(admin = createAdminClient()) {
     async awardSeason(): Promise<{ result: string; winners?: number }> {
       const data = check(await admin.rpc("award_season_prizes")) as { result?: string; winners?: number } | null;
       return { result: data?.result ?? "unavailable", ...(typeof data?.winners === "number" ? { winners: data.winners } : {}) };
+    },
+    // Streak rewards and the monthly gym goal (migration 20261206010000; not in
+    // the generated types until it is applied, hence the plain calls).
+    // Everything the streak needs for every active member: their attended days
+    // from the last year (paged: the API returns at most 1,000 rows a time),
+    // their holiday weeks, the weekly target and the first milestone.
+    async streakInputs(since: string): Promise<StreakInput & { target: number; firstMilestone: number | null }> {
+      const from = admin.from.bind(admin) as unknown as (table: string) => any; // eslint-disable-line @typescript-eslint/no-explicit-any
+      const settings = check(await admin.from("settings").select("core_checkins_per_week").single());
+      const milestones = (check(await from("streak_milestones").select("weeks").order("weeks").limit(1)) ?? []) as { weeks: number }[];
+      const members = ((check(await admin.from("members").select("id").eq("status", "active").limit(20000)) ?? []) as { id: string }[]).map((row) => row.id);
+      const days: StreakInput["days"] = [];
+      for (let page = 0; page < 200; page += 1) {
+        const rows = check(await admin.from("attendance_days").select("member_id, local_date, kinds").gte("local_date", since)
+          .order("member_id").order("local_date").range(page * 1000, page * 1000 + 999)) ?? [];
+        days.push(...rows);
+        if (rows.length < 1000) break;
+      }
+      const holidayWeeks = check(await admin.from("holiday_weeks").select("member_id, week_start").limit(50000)) ?? [];
+      return { members, days, holidayWeeks, target: settings?.core_checkins_per_week ?? 3, firstMilestone: milestones[0]?.weeks ?? null };
+    },
+    async recordStreaks(rows: { member: string; streak: number }[]): Promise<{ result: string; added?: number }> {
+      const rpc = admin.rpc.bind(admin) as unknown as (fn: string, args?: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
+      const data = check(await rpc("record_streak_rewards", { p_rows: rows })) as { result?: string; added?: number } | null;
+      return { result: data?.result ?? "unavailable", ...(typeof data?.added === "number" ? { added: data.added } : {}) };
+    },
+    async awardGoal(): Promise<{ result: string; months?: number; winners?: number }> {
+      const rpc = admin.rpc.bind(admin) as unknown as (fn: string, args?: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
+      const data = check(await rpc("award_community_goal")) as { result?: string; months?: number; winners?: number } | null;
+      return { result: data?.result ?? "unavailable",
+        ...(typeof data?.months === "number" ? { months: data.months } : {}), ...(typeof data?.winners === "number" ? { winners: data.winners } : {}) };
     },
     async gymTimeZone(): Promise<string> {
       const settings = check(await admin.from("settings").select("timezone").single());

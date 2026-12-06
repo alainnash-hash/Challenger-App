@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Droplet, ShieldCheck, Target, UserRoundCheck } from "lucide-react";
+import { ShieldCheck, Target } from "lucide-react";
+import { BonusMissionPoints, bonusMissionView } from "./bonus-mission";
 import { RecipeHomeCard } from "./recipes/recipe-home-card";
 import { HolidayPass } from "./holiday-pass";
 import { HolidayThemeSync } from "./holiday-theme";
@@ -106,18 +107,19 @@ export function HomeDashboard({ data, state = "empty" }: {
         <div className="home-section-heading"><h2 id="home-bonus-heading">Bonus missions</h2><Link href="/missions">See all</Link></div>
         {missions.length === 0 ? <div className="home-card home-empty"><p className="home-muted">{progress ? "New missions are on the way." : "Missions included in your membership will appear here."}</p></div> : (
           <ul className="home-missions">
-            {missions.map((mission) => <li key={mission.kind}>
-              <Link className="home-mission" href="/missions">
-                <span className="home-mission-icon" data-kind={mission.kind}>
-                  {mission.kind === "recovery" ? <Droplet size={20} aria-hidden="true" /> : <UserRoundCheck size={20} aria-hidden="true" />}
-                </span>
-                <span className="home-mission-copy">
-                  <span>{mission.kind === "recovery" ? "Try the recovery room" : "Book a 1:1 coaching session"}</span>
-                  <span className="home-muted">{mission.kind === "recovery" ? "Detected automatically" : "Points land once you attend"}</span>
-                </span>
-                <span className="home-mission-points">+{numbers.format(mission.points)}</span>
-              </Link>
-            </li>)}
+            {missions.map((mission) => {
+              const view = bonusMissionView(mission);
+              return <li key={mission.kind}>
+                <Link className="home-mission" href="/missions" data-done={view.done || undefined}>
+                  <span className="home-mission-icon" data-kind={mission.kind}>{view.icon}</span>
+                  <span className="home-mission-copy">
+                    <span>{view.title}</span>
+                    <span className="home-muted">{view.note}</span>
+                  </span>
+                  <BonusMissionPoints mission={mission} className="home-mission-points" />
+                </Link>
+              </li>;
+            })}
           </ul>
         )}
       </section>

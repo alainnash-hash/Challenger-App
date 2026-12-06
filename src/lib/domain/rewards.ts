@@ -13,8 +13,16 @@ export const rewardsDashboardSchema = z.object({
   milestones: z.array(z.object({
     weeks: z.number().int().positive().safe(),
     reward: z.string().trim().min(1).max(40),
+    // claimed: handed over at reception; earned: reached, waiting to be collected.
     claimed: z.boolean(),
+    earned: z.boolean().optional(),
   }).strict()).max(6).refine((list) => list.every((item, index) => index === 0 || item.weeks > list[index - 1]!.weeks), "Milestones must be in increasing order of weeks.").default([]),
+  // Rewards earned and not yet collected (streak milestones, the gym goal):
+  // the member shows this at reception and staff mark it given (Nash, 4 Dec).
+  ready: z.array(z.object({
+    reward: z.string().trim().min(1).max(80),
+    why: z.string().trim().min(1).max(60),
+  }).strict()).max(12).default([]),
   shop: z.array(z.object({
     id: z.string().trim().min(1).max(64),
     name: z.string().trim().min(1).max(40),
@@ -28,13 +36,15 @@ export const rewardsDashboardSchema = z.object({
 }).strict();
 
 export type RewardsDashboardData = z.infer<typeof rewardsDashboardSchema>;
-export type MilestoneState = "claimed" | "next" | "locked";
+export type MilestoneState = "claimed" | "ready" | "next" | "locked";
 
-// Claimed rewards stay claimed; the first unclaimed one is "next"; the rest wait.
+// Claimed rewards stay claimed; one earned but not yet collected is "ready";
+// the first not reached is "next"; the rest wait.
 export function milestoneStates(milestones: RewardsDashboardData["milestones"]): MilestoneState[] {
   let nextFound = false;
   return milestones.map((milestone) => {
     if (milestone.claimed) return "claimed";
+    if (milestone.earned) return "ready";
     if (nextFound) return "locked";
     nextFound = true;
     return "next";

@@ -1218,3 +1218,20 @@ html[data-holiday] .recipe-button:focus-visible { outline-color: var(--foregroun
 html[data-holiday] .you-bar[data-bar="current"] { fill: rgb(11 107 122 / 0.2); }
 html[data-holiday] .you-bar[data-bar="missed"], html[data-holiday] .you-legend [data-bar="missed"]::before { fill: #9DB2BC; background: #9DB2BC; }
 /* ===== end "You" profile ===== */
+
+/* ===== Bonus missions: the check-up and the done tick ===== */
+.home-mission-icon[data-kind="checkup"], .missions-bonus-icon[data-kind="checkup"] { background: rgb(232 115 74 / 0.14); color: var(--coral); }
+.home-mission-points[data-done], .missions-points[data-done] { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--primary); color: var(--background); }
+html[data-holiday] .home-mission-icon[data-kind="checkup"], html[data-holiday] .missions-bonus-icon[data-kind="checkup"] { background: rgb(200 73 42 / 0.12); }
+/* ===== end bonus missions ===== */
+
+/* ===== Rewards ready to collect at reception (a lime card, no edge bar) ===== */
+.rewards-ready { display: grid; gap: 10px; padding: 18px; border-radius: 22px; background: var(--primary); color: var(--background); }
+.rewards-ready h2 { display: flex; align-items: center; gap: 8px; font: var(--type-card); }
+.rewards-ready ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.rewards-ready li { display: grid; gap: 2px; padding: 10px 12px; border-radius: 14px; background: rgb(14 15 18 / 0.08); }
+.rewards-ready li strong { font: 700 1.125rem/1.2 var(--font-space-grotesk), sans-serif; }
+.rewards-ready li span, .rewards-ready p { font-size: 0.875rem; }
+.rewards-stop[data-state="ready"] { background: var(--primary); color: var(--background); border-color: var(--primary); }
+.rewards-labels li[data-state="ready"] span { color: var(--primary); font-weight: 700; }
+/* ===== end rewards ready ===== */

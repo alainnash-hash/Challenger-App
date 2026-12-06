@@ -23,7 +23,8 @@ const sample = {
   savedLastWeek: true,
   core: { completed: 2, target: 3, days: [true, false, true, false, false, false, false] },
   entitlements: { recovery_access: true, included_coaching_per_week: 1 },
-  bonusMissions: [{ kind: "recovery", points: 50 }, { kind: "coaching", points: 100 }],
+  // Coaching done this week; recovery and the monthly check-up still open.
+  bonusMissions: [{ kind: "recovery", points: 15 }, { kind: "coaching", points: 100, doneOn: "2026-12-01" }, { kind: "checkup", points: 50, lastOn: "2026-10-14" }],
   season: { label: "Summer season", name: "Summer Survivor", week: 3, weeks: 7, sessions: 9, target: 21, reward: "Survivor singlet" },
   recap: { weekStart: "2026-11-23", days: [true, false, true, true, false, true, false], visits: 4, target: 3, streak: 4, points: 85, missionsDone: 1, highlight: { kind: "personal_best" } },
 };
@@ -32,10 +33,12 @@ const sampleRewards = {
   points: 1240,
   weeklyStreak: 6,
   milestones: [
-    { weeks: 4, reward: "Smoothie", claimed: true },
+    // Earned, waiting at reception.
+    { weeks: 4, reward: "Smoothie", claimed: false, earned: true },
     { weeks: 8, reward: "Free PT session", claimed: false },
     { weeks: 12, reward: "Gym hoodie", claimed: false },
   ],
+  ready: [{ reward: "Smoothie", why: "4-week streak" }, { reward: "a free recovery session", why: "November gym goal" }],
   shop: [
     { id: "shake", name: "Protein shake", cost: 150, look: "photo", image: "/sample/shake.jpg", alt: "Iced protein shake in a glass" },
     { id: "pass", name: "Guest pass", cost: 300, look: "pass" },
@@ -48,7 +51,7 @@ const sampleRewards = {
 function sampleCommunity(now: number) {
   const ago = (hours: number) => new Date(now - hours * 3_600_000).toISOString();
   return {
-    goal: { month: "December", current: 812, target: 1000, yours: 9, reward: "a free recovery session" },
+    goal: { month: "December", current: 812, target: 1000, yours: 9, reward: "a free recovery session", minVisits: 4 },
     posts: [
       { id: "p1", author: { name: "Jess A.", initials: "JA", colour: "lime", badge: "streak-8" }, postedAt: ago(2), kind: "milestone",
         text: "hit an 8-week streak", detail: "unlocked a free PT session", highFives: 14,
