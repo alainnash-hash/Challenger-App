@@ -60,6 +60,11 @@ const actions: Record<string, Record<string, Action>> = {
     "workout-finish": { fn: "survivor_finish_workout", back: "/", args: () => ({}) },
     "workout-cancel": { fn: "survivor_cancel_workout", back: "/", args: () => ({}) },
     share: { fn: "survivor_claim_share", back: "/missions", args: () => ({}) },
+    // The member's three 2027 Game Plan goals (fields goal1, goal2, goal3), private to them and the coaches.
+    "game-plan": { fn: "survivor_set_game_plan", back: "/missions", args: (form) => {
+      const goals = ["goal1", "goal2", "goal3"].map((name) => z.string().trim().min(1).max(140).safeParse(field(form, name)));
+      return goals.every((goal) => goal.success) ? { p_goals: goals.map((goal) => goal.data) } : null;
+    } },
     workout: { fn: "complete_workout", back: "/missions", rename: { done: "workout_done" }, args: (form) => {
       const workout = uuid.safeParse(field(form, "workout"));
       return workout.success ? { p_workout: workout.data } : null;
@@ -108,7 +113,7 @@ const actions: Record<string, Record<string, Action>> = {
 const MAX_BYTES = 4096;
 const outcomes = new Set(["joined", "already", "not_running", "not_linked", "not_current", "done", "not_joined", "not_this_week", "not_gym",
   "posted", "replied", "workout_done", "invalid", "on", "off", "high_fived", "high_five_removed", "deleted", "not_found", "limit", "in_use", "logged", "holiday_off", "on_holiday", "claimed", "unavailable", "limited", "board_on", "board_off",
-  "started", "already_started", "too_short", "expired", "not_started", "cancelled", "challenge_done", "needs_scan", "staff_only", "not_challenge"]);
+  "started", "already_started", "too_short", "expired", "not_started", "cancelled", "challenge_done", "needs_scan", "staff_only", "not_challenge", "saved"]);
 
 // A plain form gets a redirect back to its page; the app's own scripts ask for
 // JSON (Accept: application/json) and update the screen without a reload

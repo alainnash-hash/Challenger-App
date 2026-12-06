@@ -104,6 +104,20 @@ export const adminCommunityGoalSchema = z.object({
   minVisits: z.number().int().min(1).max(31),
   ...write,
 }).strict();
+// Staff-ticked challenges, the Bring the Fam bonus and the Game Plan goals (shapes agreed with Jimmy, 4 Dec).
+export const adminChallengeCompleteSchema = z.object({
+  mission: z.uuid(),
+  memberNumber: memberNumberSchema,
+  note: z.string().trim().max(200).optional(),
+  ...write,
+}).strict();
+export const adminFamBonusSchema = z.object({ memberNumber: memberNumberSchema, guestMemberNumber: memberNumberSchema, ...write }).strict();
+export const adminChallengeListSchema = z.object({
+  week: z.coerce.number().int().min(1).max(6).optional(),
+  state: z.enum(["waiting", "done", "all"]).default("all"),
+  // At most 200, here and in the database.
+  limit: z.coerce.number().int().min(1).transform((value) => Math.min(value, 200)).default(100),
+});
 export const adminWorkoutSchema = z.object({
   title: z.string().trim().min(1).max(80),
   coachName: z.string().trim().min(1).max(80),

@@ -258,6 +258,42 @@ export function adminStore(admin = createAdminClient()) {
     async setCommunityGoal(goal: { month: string; target: number; reward: string; minVisits: number }): Promise<string> {
       return resultOf(check(await admin.rpc("admin_set_community_goal", { p_month: goal.month, p_target: goal.target, p_reward: goal.reward, p_min_visits: goal.minVisits })));
     },
+    // Staff-ticked challenges (Bring the Fam, 2027 Game Plan). done | already | not_found | not_challenge | invalid,
+    // and not_joined | not_current | not_open.
+    async challengeComplete(mission: string, memberNumber: string, staffName: string, note: string | null): Promise<string> {
+      return resultOf(check(await admin.rpc("admin_challenge_complete", {
+        p_mission: mission, p_member_number: memberNumber, p_staff: staffName,
+        // The generated types can't say the note takes null; the function does.
+        p_note: note as string,
+      })));
+    },
+    // +150 for a guest who joined. done | already | not_found | invalid | closed, and not_joined | not_current.
+    async famSignupBonus(memberNumber: string, guestMemberNumber: string, staffName: string): Promise<string> {
+      return resultOf(check(await admin.rpc("admin_fam_signup_bonus", { p_member_number: memberNumber, p_guest_member_number: guestMemberNumber, p_staff: staffName })));
+    },
+    // Who is done or waiting for one challenge week (the current week when week is null), by gym member number only.
+    async challengeWeek(week: number | null, state: "waiting" | "done" | "all", limit: number) {
+      const data = check(await admin.rpc("admin_challenge_week", { p_week: week as number, p_state: state, p_limit: limit })) as {
+        result?: string;
+        mission?: { id: string; week: number; title: string; proof: string | null; points: number; unlocks_on: string };
+        counts?: { joined: number; done: number; waiting: number };
+        rows?: { member_number: string; done: boolean; completed_on: string | null; goals_set: boolean | null }[];
+      } | null;
+      if (!data || data.result !== "ok" || !data.mission || !data.counts) return data?.result === "invalid" ? "invalid" as const : null;
+      return {
+        mission: { id: data.mission.id, week: data.mission.week, title: data.mission.title, proof: data.mission.proof, points: data.mission.points, unlocksOn: data.mission.unlocks_on },
+        counts: data.counts,
+        rows: (data.rows ?? []).map((row) => ({ memberNumber: row.member_number, done: row.done, completedOn: row.completed_on, goalsSet: row.goals_set })),
+      };
+    },
+    // A member's three goals, for coaches: ok | none | not_found.
+    async gamePlan(memberNumber: string) {
+      const data = check(await admin.rpc("admin_game_plan", { p_member_number: memberNumber })) as { result?: string; goals?: string[]; updated_at?: string } | null;
+      if (data?.result === "ok" && Array.isArray(data.goals) && typeof data.updated_at === "string") {
+        return { result: "ok" as const, goals: data.goals, updatedAt: new Date(data.updated_at).toISOString() };
+      }
+      return { result: data?.result === "none" ? "none" as const : "not_found" as const };
+    },
     // The latest season that has opened (so staff still see it after it ends),
     // or the next one before any has opened.
     async leaderboardSeason(today: string): Promise<LeaderboardSeason | null> {
