@@ -156,6 +156,10 @@ export async function runMemberAction(request: Request, area: "survivor" | "comm
     const result = await rpc(action.fn, args);
     if (result.error || !result.data || typeof result.data !== "object") return back(action.back, "unavailable");
     const reply = result.data as { result?: unknown; mission?: unknown };
+    // A deleted post's photo files were queued by the database; clear them now (best effort, the daily run is the backstop).
+    if (action.fn === "community_delete_post" && reply.result === "deleted") {
+      try { await (await import("@/lib/photos/purge")).drainPhotoQueueQuietly(); } catch { /* the daily run picks it up */ }
+    }
     // A post that completed (or tried) a mission reports the mission outcome.
     const outcome = typeof reply.mission === "string" ? reply.mission : reply.result;
     return back(action.back, typeof outcome === "string" ? action.rename?.[outcome] ?? outcome : "unavailable");

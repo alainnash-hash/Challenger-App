@@ -127,5 +127,58 @@ describe("recipe shares migration", () => {
   });
   it("seeds only the first recipe", () => {
     expect(recipes).toContain("insert into public.recipes (slug, title, episode) values ('dubai-choc-cream-of-rice', 'dubai choc cream of rice', 3);");
+// Community photos (the real behaviour is proved against the migrations in PGlite outside the repo; these
+// catch a text-level slip at review time).
+describe("community photos migration", () => {
+  const photos = readFileSync(path.join(dir, "20261206090000_community_photos.sql"), "utf8").replace(/\r\n/g, "\n").replace(/--.*$/gm, "").toLowerCase();
+  const staff = ["admin_photo_delete(uuid, text)", "admin_photo_approve(uuid, text)", "admin_photo_path(uuid)", "photo_purge_hidden(int)", "photo_purge_pending(int)",
+    "photo_purge_mark(text[], boolean, text)", "photo_orphans(int)"];
+  const members = ["community_post_photo(text, uuid, uuid, text, int, int, int, boolean)", "community_photo_access(uuid)", "community_remove_photo(uuid)"];
+  it("makes the bucket private, 1 MB and JPEG only, and gives members and visitors no policy on storage.objects", () => {
+    expect(photos).toContain("values ('community-photos', 'community-photos', false, 1048576, array['image/jpeg'])");
+    expect(photos).not.toMatch(/(create|alter|drop) policy[^;]*storage\./);
+    expect(photos).not.toMatch(/(alter|drop|create)\s+table\s+storage\./);
+    expect(photos).not.toMatch(/grant[^;]*on\s+(table\s+)?storage\./);
+  });
+  it("keeps the staff and queue functions service_role-only", () => {
+    for (const signature of staff) {
+      expect(photos, signature).toContain(`revoke all on function public.${signature} from public, anon, authenticated;`);
+      expect(photos, signature).toContain(`grant execute on function public.${signature} to service_role;`);
+    }
+    expect(photos).not.toMatch(/grant execute on function public\.(admin_photo|photo_)[^;]* to [^;]*(authenticated|anon|public)/);
+  });
+  it("lets only signed-in members call the three member functions, never visitors", () => {
+    for (const signature of members) {
+      expect(photos, signature).toContain(`revoke all on function public.${signature} from public, anon;`);
+      expect(photos, signature).toContain(`grant execute on function public.${signature} to authenticated;`);
+    }
+  });
+  it("gives members no direct access to the photo tables, and nothing can update or delete from the queue", () => {
+    expect(photos).toContain("revoke all on public.community_photos from public, anon, authenticated;");
+    expect(photos).toContain("revoke all on public.storage_purge_queue from public, anon, authenticated;");
+    expect(photos).not.toMatch(/create policy[^;]*on public\.(community_photos|storage_purge_queue)/);
+    expect(photos).not.toMatch(/grant[^;]*on public\.(community_photos|storage_purge_queue) to[^;]*(authenticated|anon)/);
+    expect(photos).not.toMatch(/grant[^;]*(update|delete|insert)[^;]* on public\.(community_photos|storage_purge_queue)/);
+  });
+  it("queues a photo's two files whenever its row goes, and unlink removes the member's photos", () => {
+    expect(photos).toContain("insert into public.storage_purge_queue (path) values (old.path), (old.thumb_path) on conflict (path) do nothing");
+    expect(photos).toContain("create trigger community_photos_queue_purge before delete on public.community_photos\n  for each row execute function public.community_photo_queue_purge();");
+    expect(photos).toContain("delete from public.community_photos where member_id = p_member_id;");
+  });
+  it("builds the paths itself, requires the consent tick, and limits photos (3 an hour, 10 a day, 100 live)", () => {
+    expect(photos).toContain("v_path := v_member::text || '/' || p_photo_id::text || '.jpg';");
+    expect(photos).toContain("if p_confirmed is not true then return jsonb_build_object('result', 'consent_required'); end if;");
+    expect(photos).toContain("take_rate_limit('community-photo:' || v_member::text, 3, 3600)");
+    expect(photos).toContain("take_rate_limit('community-photo-day:' || v_member::text, 10, 86400)");
+    expect(photos).toContain("where member_id = v_member) >= 100 then");
+  });
+  it("sets the approval switch with three values, defaulting to live-at-once, and the 7-day purge default", () => {
+    expect(photos).toContain("photo_approval text not null default 'off'");
+    expect(photos).toContain("check (photo_approval in ('off', 'first', 'all'))");
+    expect(photos).toContain("photo_purge_hidden(p_days int default 7)");
+  });
+  it("shows a photo to others only while it is live, and never one on a hidden post", () => {
+    expect(photos).toContain("and p.hidden_at is null\n    and (ph.status = 'live' or ph.member_id = public.current_member_id())");
+    expect(photos).toContain("on ph.post_id = p.id and (ph.status = 'live' or ph.member_id = v_member)");
   });
 });
