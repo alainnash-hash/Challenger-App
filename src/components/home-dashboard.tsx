@@ -5,6 +5,7 @@ import { RecipeHomeCard } from "./recipes/recipe-home-card";
 import { HolidayPass } from "./holiday-pass";
 import { HolidayThemeSync } from "./holiday-theme";
 import { SeasonCard } from "./season-card";
+import { StartHereCard } from "./walkthrough/start-here";
 import { TiltCard } from "./tilt-card";
 import { WeeklyRecap } from "./weekly-recap";
 import { latestRecipe } from "@/lib/domain/recipes";
@@ -47,6 +48,9 @@ export function HomeDashboard({ data, state = "empty" }: {
           <Link href="/account" prefetch={false}>Open your account</Link>
         </section>
       )}
+
+      {/* The walkthrough, until it has been watched once or put away (it lives on You afterwards). */}
+      {progress && <StartHereCard />}
 
       {progress?.season && <SeasonCard season={progress.season} />}
       {/* Holiday mode lives here, under the season it belongs to (Nash, 4 Dec: "it changes settings"). */}

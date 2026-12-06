@@ -1,0 +1,65 @@
+"use client";
+
+import { useState, useSyncExternalStore } from "react";
+import { ChevronRight, Play, X } from "lucide-react";
+import { readSeen, writeSeen, type Seen } from "@/lib/domain/walkthrough";
+import { WalkthroughPlayer } from "./walkthrough-player";
+
+// "Start here" at the top of Home: shown until the member has watched the walkthrough once or put the card
+// away (remembered on this phone only). If the phone's storage is blocked we can't know, so it shows.
+// It stays reachable afterwards from You ("How Summer Survivor works").
+const listeners = new Set<() => void>();
+// Used when storage is blocked, so "hide" still works until the page is reloaded.
+let remembered: Seen = null;
+const subscribe = (notify: () => void) => {
+  listeners.add(notify);
+  window.addEventListener("storage", notify);
+  return () => { listeners.delete(notify); window.removeEventListener("storage", notify); };
+};
+const shown = () => (readSeen() ?? remembered) === null;
+// The server and the first paint show nothing; the card appears once the phone has been asked.
+const serverShown = () => false;
+
+export function StartHereCard() {
+  const show = useSyncExternalStore(subscribe, shown, serverShown);
+  const [open, setOpen] = useState(false);
+
+  function dismiss() {
+    remembered = "dismissed";
+    writeSeen("dismissed");
+    listeners.forEach((notify) => notify());
+  }
+  // The player saves "watched" when it reaches the end; the card follows (even if storage is blocked).
+  const watched = () => { remembered = "seen"; listeners.forEach((notify) => notify()); };
+
+  return (
+    <>
+      {show && (
+        <section className="wt-start" aria-labelledby="wt-start-title">
+          <button type="button" className="wt-start-main" onClick={() => setOpen(true)} aria-haspopup="dialog">
+            <span className="wt-start-play" aria-hidden="true"><Play size={22} /></span>
+            <span className="wt-start-copy">
+              <span id="wt-start-title" className="wt-start-title">Start here</span>
+              <span className="wt-start-sub">How Summer Survivor works · 45 seconds</span>
+            </span>
+          </button>
+          <button type="button" className="wt-start-dismiss" onClick={dismiss} aria-label="Hide Start here"><X size={18} aria-hidden="true" /></button>
+        </section>
+      )}
+      {open && <WalkthroughPlayer onClose={() => setOpen(false)} onWatched={watched} />}
+    </>
+  );
+}
+
+// On You: the same walkthrough, any time.
+export function HowItWorksButton() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="you-account wt-you-button" onClick={() => setOpen(true)} aria-haspopup="dialog">
+        <span>How Summer Survivor works</span><ChevronRight size={20} aria-hidden="true" />
+      </button>
+      {open && <WalkthroughPlayer onClose={() => setOpen(false)} />}
+    </>
+  );
+}

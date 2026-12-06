@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import type { ProfileData } from "@/lib/domain/profile";
+import { HowItWorksButton } from "../walkthrough/start-here";
 import { StreakCalendar } from "./streak-calendar";
 import { TrainingLog } from "./training-log";
 import { WeekRing } from "./week-ring";
@@ -28,6 +29,8 @@ export function YouProfile({ data, name, state = "empty" }: { data?: ProfileData
         <StreakCalendar trained={data.trained} today={data.today} holidayWeeks={data.holidayWeeks} firstDate={data.firstDate} />
         <TrainingLog log={data.log} />
       </>}
+
+      <HowItWorksButton />
 
       <Link className="you-account" href="/account" prefetch={false}>
         <span>Account and membership</span><ChevronRight size={20} aria-hidden="true" />
