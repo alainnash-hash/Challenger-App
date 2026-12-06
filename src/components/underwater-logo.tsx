@@ -13,8 +13,9 @@ const Water = dynamic(() => import("@paper-design/shaders-react").then((module) 
 // so it reads on the light lagoon water. The halo adds 48px on every side.
 const LOGO_SRC = "/ahp-logo-water.png";
 const LOGO_ASPECT = 576 / 476;
-// Lagoon turquoise with white light (Nash chose option A, 2026-12-03).
-const WATER_COLOUR = "#0b7d8a";
+// Pool water with white light. The colour follows --pool-base (muted brand green;
+// holiday mode keeps its sea teal); this is the fallback before it is read.
+const WATER_COLOUR = "#1F7A46";
 const LIGHT_COLOUR = "#ffffff";
 // How far the water leans toward a finger or the mouse, in degrees.
 const LEAN = 3;
@@ -46,6 +47,7 @@ export function UnderwaterLogo({ className, anchorId, interactive = false, logo 
   const host = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<"pending" | "water" | "still">("pending");
   const [calm, setCalm] = useState(false);
+  const [water, setWater] = useState(WATER_COLOUR);
   const [target, setTarget] = useState<Box | null>(null);
   const [canvas, setCanvas] = useState({ width: 0, height: 0 });
   const [ripples, setRipples] = useState<Ripple[]>([]);
@@ -54,6 +56,7 @@ export function UnderwaterLogo({ className, anchorId, interactive = false, logo 
     const timer = window.setTimeout(() => {
       // Some browsers (and test runners) have no matchMedia: then motion stays on.
       setCalm(typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+      setWater(getComputedStyle(document.documentElement).getPropertyValue("--pool-base").trim() || WATER_COLOUR);
       setMode(supportsWebGl2() ? "water" : "still");
     }, 0);
     return () => window.clearTimeout(timer);
@@ -144,11 +147,11 @@ export function UnderwaterLogo({ className, anchorId, interactive = false, logo 
       {mode === "water" && logo && placement && (
         <Water className="underwater-water" image={LOGO_SRC} fit="contain" scale={placement.scale}
           offsetX={placement.offsetX} offsetY={placement.offsetY} speed={calm ? 0 : 1}
-          colorBack={WATER_COLOUR} colorHighlight={LIGHT_COLOUR} size={1} highlights={0.07}
+          colorBack={water} colorHighlight={LIGHT_COLOUR} size={1} highlights={0.07}
           layering={0.5} waves={0.3} caustic={0.1} edges={0.8} />
       )}
       {mode === "water" && !logo && (
-        <Water className="underwater-water" speed={calm ? 0 : 1} colorBack={WATER_COLOUR} colorHighlight={LIGHT_COLOUR}
+        <Water className="underwater-water" speed={calm ? 0 : 1} colorBack={water} colorHighlight={LIGHT_COLOUR}
           size={1} highlights={0.07} layering={0.5} waves={0.3} caustic={0.1} edges={0.8} />
       )}
       {mode === "still" && logo && target && (
