@@ -33,9 +33,18 @@ describe("season weeks", () => {
 describe("standing rows", () => {
   it("member numbers only, no names, and skips rows without a number", () => {
     const rows = standingRows([
-      { rank: 1, prize_rank: 1, member_number: "1126", sessions: 4, opted_in: false },
+      { rank: 1, prize_rank: 1, member_number: "1126", sessions: 4, points: 85, opted_in: false },
       { rank: 2, prize_rank: null, member_number: null, sessions: 0, opted_in: true },
     ]);
-    expect(rows).toEqual([{ rank: 1, prizeRank: 1, memberNumber: "1126", publicSessions: 4, optedIn: false }]);
+    expect(rows).toEqual([{ rank: 1, prizeRank: 1, memberNumber: "1126", publicSessions: 4, publicPoints: 85, optedIn: false }]);
+  });
+  it("rows from before the points migration read as 0 points", () => {
+    expect(standingRows([{ rank: 1, prize_rank: 1, member_number: "1126", sessions: 4, opted_in: true }])[0]?.publicPoints).toBe(0);
+  });
+  it("Evan's season, 7 Dec to Sun 17 Jan, is 6 weeks and 17 Jan is in week 6", () => {
+    const evan = { ...season, ends_on: "2027-01-17" };
+    expect(seasonWeeks(evan).filter((week) => !week.preseason)).toHaveLength(6);
+    expect(weekOf(evan, "2027-01-17")).toEqual({ start: "2027-01-11", end: "2027-01-17", preseason: false });
+    expect(weeksToAward(evan, "2027-01-18").at(-1)).toBe("2027-01-11");
   });
 });

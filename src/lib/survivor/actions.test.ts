@@ -61,6 +61,24 @@ describe("member actions", () => {
     expect(response.status).toBe(303);
     expect(response.headers.get("location")).toBe("/missions?survivor=done");
   });
+  it("completes a challenge; week 1's time comes as minutes and seconds", async () => {
+    let response = await runMemberAction(post({ mission }), "survivor", "challenge");
+    expect(mocks.rpc).toHaveBeenLastCalledWith("survivor_complete_challenge", { p_mission: mission });
+    expect(response.headers.get("location")).toBe("/missions?survivor=challenge_done");
+    response = await runMemberAction(post({ mission, minutes: "4", seconds: "05" }), "survivor", "challenge");
+    expect(mocks.rpc).toHaveBeenLastCalledWith("survivor_complete_challenge", { p_mission: mission, p_seconds: 245 });
+    mocks.rpc.mockResolvedValueOnce({ data: { result: "needs_scan" }, error: null });
+    response = await runMemberAction(post({ mission }), "survivor", "challenge");
+    expect(response.headers.get("location")).toBe("/missions?survivor=needs_scan");
+  });
+  it("refuses a time under 30 seconds, over 2 hours or with bad seconds, without calling the database", async () => {
+    mocks.rpc.mockClear();
+    for (const time of [{ minutes: "0", seconds: "20" }, { minutes: "121", seconds: "0" }, { minutes: "4", seconds: "60" }, { minutes: "-1", seconds: "40" }, { minutes: "4.5", seconds: "0" }]) {
+      const response = await runMemberAction(post({ mission, ...time }), "survivor", "challenge");
+      expect(response.headers.get("location")).toBe("/missions?survivor=invalid");
+    }
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
   it("a post with a mission completes it and reports the mission outcome", async () => {
     mocks.rpc.mockResolvedValue({ data: { result: "posted", id: "p1", mission: "done" }, error: null });
     const response = await runMemberAction(post({ body: "  Mr Brightside, The Killers  ", mission }), "community", "post");

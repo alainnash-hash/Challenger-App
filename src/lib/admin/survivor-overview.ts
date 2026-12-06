@@ -8,8 +8,11 @@ import { addDays, countsPublicly, type AttendanceKind } from "@/lib/domain/atten
 //     visit (never physio- or coaching-only days), plus away workouts and gym-mission days.
 //   onTrack: sessions >= round(target x elapsed days / season days), elapsed days
 //     counted through yesterday (Melbourne), so nobody is off track at 6am.
+//   publicPoints: season points others may see (no private bonuses, no clinic-only
+//     days). reached also needs the points target, checked on the member's own total,
+//     which is never sent: it would show private points (migration 20261206020000).
 
-export type OverviewSeason = { id: string; name: string; opens_on: string | null; starts_on: string; ends_on: string; target_sessions: number };
+export type OverviewSeason = { id: string; name: string; opens_on: string | null; starts_on: string; ends_on: string; target_sessions: number; target_points?: number | null };
 export type OverviewMember = { id: string; memberNumber: string; joinedAt: string; singletSize?: string | null };
 export type OverviewRows = {
   season: OverviewSeason | null;
@@ -19,6 +22,9 @@ export type OverviewRows = {
   completions: { member_id: string; mission_id: string; completed_on: string }[];
   gymMissionIds: string[];
   holidayWeeks: { member_id: string; week_start: string }[];
+  // Season points per member from week 1 (ledger_points): public, and their own total. Absent: 0.
+  publicPoints?: { member_id: string; points: number }[];
+  ownPoints?: { member_id: string; points: number }[];
 };
 
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
@@ -26,11 +32,11 @@ const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T
 // The season as the dashboard sees it, in the overview and the missions list alike.
 export function seasonSummary(season: OverviewSeason, today: string) {
   const opens = season.opens_on ?? season.starts_on;
-  const weeks = Math.max(1, Math.floor(daysBetween(season.starts_on, season.ends_on) / 7));
+  const weeks = Math.max(1, Math.floor((daysBetween(season.starts_on, season.ends_on) + 1) / 7));
   const running = today >= opens && today <= season.ends_on;
   // 0 during the pre-season, 1-7 in season, null before it opens and after it ends (Jimmy, 4 Dec).
   const week = !running ? null : today < season.starts_on ? 0 : Math.min(Math.floor(daysBetween(season.starts_on, today) / 7) + 1, weeks);
-  return { id: season.id, name: season.name, startsOn: season.starts_on, ...(season.opens_on ? { opensOn: season.opens_on } : {}), endsOn: season.ends_on, target: season.target_sessions, week };
+  return { id: season.id, name: season.name, startsOn: season.starts_on, ...(season.opens_on ? { opensOn: season.opens_on } : {}), endsOn: season.ends_on, target: season.target_sessions, targetPoints: season.target_points ?? 0, week };
 }
 
 export function survivorOverview(rows: OverviewRows, today: string) {
@@ -50,6 +56,8 @@ export function survivorOverview(rows: OverviewRows, today: string) {
   const elapsed = Math.min(Math.max(daysBetween(opens, today), 0), seasonDays);
   const expected = Math.round((season.target_sessions * elapsed) / seasonDays);
   const gym = new Set(rows.gymMissionIds);
+  const targetPoints = season.target_points ?? 0;
+  const pointsOf = (list: { member_id: string; points: number }[] | undefined, id: string) => list?.find((row) => row.member_id === id)?.points ?? 0;
 
   const members = rows.members.map((member) => {
     const own = new Set<string>();
@@ -68,10 +76,11 @@ export function survivorOverview(rows: OverviewRows, today: string) {
       joinedAt: member.joinedAt,
       sessions,
       publicSessions: shown.size,
+      publicPoints: pointsOf(rows.publicPoints, member.id),
       target: season.target_sessions,
       onTrack: sessions >= expected,
       // Earned the singlet, and the size they picked (null until they pick).
-      reached: sessions >= season.target_sessions,
+      reached: sessions >= season.target_sessions && pointsOf(rows.ownPoints, member.id) >= targetPoints,
       singletSize: member.singletSize ?? null,
       holiday: thisWeek !== null && rows.holidayWeeks.some((row) => row.member_id === member.id && row.week_start === thisWeek),
       missionsDone: done.length,
@@ -83,7 +92,7 @@ export function survivorOverview(rows: OverviewRows, today: string) {
     season: seasonSummary(season, today),
     joined: members.length,
     onTrack: members.filter((member) => member.onTrack).length,
-    reached: members.filter((member) => member.sessions >= season.target_sessions).length,
+    reached: members.filter((member) => member.reached).length,
     holidayNow: members.filter((member) => member.holiday).length,
     members,
   };

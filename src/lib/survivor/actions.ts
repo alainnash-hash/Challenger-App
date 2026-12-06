@@ -32,6 +32,21 @@ const actions: Record<string, Record<string, Action>> = {
       const mission = uuid.safeParse(field(form, "mission"));
       return mission.success ? { p_mission: mission.data } : null;
     } },
+    // Evan's weekly challenges (migration 20261206020000). Week 1's row time comes
+    // as minutes and seconds; the database checks the week, the proof and the
+    // same-day door scan, and keeps the time between 30 seconds and 2 hours.
+    challenge: { fn: "survivor_complete_challenge", back: "/missions", rename: { done: "challenge_done" }, args: (form) => {
+      const mission = uuid.safeParse(field(form, "mission"));
+      if (!mission.success) return null;
+      const rawMinutes = field(form, "minutes");
+      const rawSeconds = field(form, "seconds");
+      if (rawMinutes === undefined && rawSeconds === undefined) return { p_mission: mission.data };
+      const minutes = z.coerce.number().int().min(0).max(120).safeParse(rawMinutes || "0");
+      const seconds = z.coerce.number().int().min(0).max(59).safeParse(rawSeconds || "0");
+      if (!minutes.success || !seconds.success) return null;
+      const total = minutes.data * 60 + seconds.data;
+      return total >= 30 && total <= 7200 ? { p_mission: mission.data, p_seconds: total } : null;
+    } },
     holiday: { fn: "survivor_set_holiday", back: "/missions", args: (form) => {
       const on = field(form, "on");
       return on === "1" || on === "0" ? { p_on: on === "1" } : null;
@@ -93,7 +108,7 @@ const actions: Record<string, Record<string, Action>> = {
 const MAX_BYTES = 4096;
 const outcomes = new Set(["joined", "already", "not_running", "not_linked", "not_current", "done", "not_joined", "not_this_week", "not_gym",
   "posted", "replied", "workout_done", "invalid", "on", "off", "high_fived", "high_five_removed", "deleted", "not_found", "limit", "in_use", "logged", "holiday_off", "on_holiday", "claimed", "unavailable", "limited", "board_on", "board_off",
-  "started", "already_started", "too_short", "expired", "not_started", "cancelled"]);
+  "started", "already_started", "too_short", "expired", "not_started", "cancelled", "challenge_done", "needs_scan", "staff_only", "not_challenge"]);
 
 // A plain form gets a redirect back to its page; the app's own scripts ask for
 // JSON (Accept: application/json) and update the screen without a reload

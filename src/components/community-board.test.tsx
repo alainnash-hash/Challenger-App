@@ -7,13 +7,13 @@ import type { Board } from "@/lib/member/leaderboard.server";
 afterEach(cleanup);
 
 // Synthetic names.
-const others = ["Jess", "Rico", "Mia"].map((name, index) => ({ rank: index + 1, name, initial: name[0]!, sessions: 5 - index, me: false }));
-const board = (optedIn: boolean, me = { rank: 14 as number | null, name: "Sam", initial: "S", sessions: 1, me: true }): Board => ({
+const others = ["Jess", "Rico", "Mia"].map((name, index) => ({ rank: index + 1, name, initial: name[0]!, sessions: 5 - index, points: (5 - index) * 20, me: false }));
+const board = (optedIn: boolean, me = { rank: 14 as number | null, name: "Sam", initial: "S", sessions: 1, points: 10, me: true }): Board => ({
   optedIn,
-  season: { startsOn: "2026-12-07", endsOn: "2027-01-25" },
+  season: { startsOn: "2026-12-07", endsOn: "2027-01-25", prize: null },
   week: { start: "2026-12-14", end: "2026-12-20", preseason: false },
   weekRows: [...others, me],
-  seasonRows: [{ ...others[0]!, sessions: 12 }, { ...me, rank: 20, sessions: 3 }],
+  seasonRows: [{ ...others[0]!, sessions: 12, points: 240 }, { ...me, rank: 20, sessions: 3, points: 30 }],
   winners: { weekStart: "2026-12-07", rows: [{ rank: 1, name: "Jess", initial: "J", points: 100, me: false }] },
 });
 

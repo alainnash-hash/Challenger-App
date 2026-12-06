@@ -122,7 +122,7 @@ function RecapShare({ recap }: { recap: Recap }) {
       <button type="button" className="survivor-button" data-tone="quiet" onClick={share} disabled={state === "busy"}>
         <Share2 size={18} aria-hidden="true" />Share to your story
       </button>
-      {state === "saved" && <p className="home-muted" role="status">Image saved. Post it to your story and tag @assethp.</p>}
+      {state === "saved" && <p className="home-muted" role="status">Image saved. Post it to your story, tag @assethp and add #summersurvivor.</p>}
       {state === "failed" && <p className="home-muted" role="alert">Your phone couldn’t make the image. Please try again.</p>}
     </div>
   );

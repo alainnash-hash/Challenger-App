@@ -140,10 +140,13 @@ export async function drawRecapStory(recap: RecapStory): Promise<Blob> {
     });
   }
 
-  // Footer: the tag.
+  // Footer: the tag and the season hashtag (Nash, 4 Dec: #summersurvivor; the handle stays @assethp).
   ctx.fillStyle = lime;
   ctx.font = `700 52px ${display}`;
   ctx.fillText("@assethp", left, H - 110);
+  ctx.fillStyle = dim;
+  ctx.font = `500 34px ${body}`;
+  ctx.fillText("#summersurvivor", left, H - 62);
   ctx.textAlign = "right";
   ctx.font = `500 34px ${body}`;
   ctx.fillStyle = dim;

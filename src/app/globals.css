@@ -385,6 +385,8 @@ a:focus-visible {
 .missions-bonus-copy h3 { font-size: 0.9375rem; font-weight: 500; }
 .missions-bonus-copy p { font-size: 0.75rem; }
 .missions-points { color: var(--primary); font-size: 0.875rem; font-weight: 600; max-width: 30%; overflow-wrap: anywhere; }
+/* A short number like +50 never splits across lines. */
+.survivor-card-top .missions-points { flex-shrink: 0; white-space: nowrap; }
 
 /* Motion. One language throughout: things have weight, press down under a
    finger and settle with a small overshoot. Reduced motion turns all of it off. */
@@ -777,6 +779,11 @@ html[data-intro="seen"] .intro { display: none; }
 .survivor-button[data-tone="quiet"] { background: var(--raised); color: var(--foreground); border: 1px solid var(--border); }
 .survivor-button:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 3px; }
 .survivor-share { display: flex; flex-wrap: wrap; gap: 10px; }
+/* Week 1’s row time: minutes and seconds side by side, then the button. */
+.challenge-time { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.challenge-time label { display: grid; gap: 4px; color: var(--muted-foreground); font-size: 0.8125rem; }
+.challenge-time input { width: 5.5rem; min-height: 48px; padding: 0 12px; border-radius: 14px; border: 1px solid var(--border); background: var(--raised); color: var(--foreground); font: 600 1.125rem/1 var(--font-space-grotesk), sans-serif; font-variant-numeric: tabular-nums; }
+.challenge-time input:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .survivor-done { display: inline-flex; align-items: center; gap: 8px; color: var(--primary); font-weight: 600; }
 .survivor-count { font-weight: 600; }
 .survivor-away { display: grid; gap: 8px; }

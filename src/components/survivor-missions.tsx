@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Check, Palmtree, Share2 } from "lucide-react";
 import type { HomeDashboardData } from "@/lib/domain/home";
+import { formatTime, goalText, progressText } from "@/lib/domain/season-goal";
 import { ActionForm } from "./action-form";
 import { HolidayThemeSync } from "./holiday-theme";
 import { SurvivorShare } from "./survivor-share";
@@ -23,13 +24,13 @@ export function SurvivorMissions({ season }: { season: Season }) {
         <UnderwaterLogo className="missions-season-water" logo={false} interactive="card" />
         <p className="season-label">{season.label} · {season.running ? (season.week === 0 ? "Pre-season" : `Week ${season.week} of ${season.weeks}`) : starts ? `Starts ${starts}` : "Finished"}</p>
         <h2 id="missions-season-heading">{season.name}</h2>
-        <p className="missions-season-count">{numbers.format(season.sessions)} of {numbers.format(season.target)} sessions · {season.reward === null ? "Survivor reward: coming soon" : `finish for your ${season.reward}`}</p>
+        <p className="missions-season-count">{progressText(season)} · {season.reward === null ? "Survivor reward: coming soon" : `finish for your ${season.reward}`}</p>
       </div>
 
       {!season.joined ? (
         <TiltCard max={4} className="missions-card" aria-labelledby="survivor-join-heading">
           <h3 id="survivor-join-heading">Join to start counting</h3>
-          <p className="missions-muted">{numbers.format(season.target)} sessions by the end of the season. Visits, away workouts and gym missions all count, one a day.</p>
+          <p className="missions-muted">{goalText(season)} by the end of the season. Visits, away workouts and gym missions count as sessions, one a day{(season.targetPoints ?? 0) > 0 ? "; everything you earn counts as points" : ""}.</p>
           <ActionForm action="/api/survivor/join"><button type="submit" className="survivor-button">Join Survivor</button></ActionForm>
         </TiltCard>
       ) : season.lapsed ? (
@@ -40,7 +41,7 @@ export function SurvivorMissions({ season }: { season: Season }) {
           <TiltCard max={4} className="missions-card" aria-labelledby="survivor-share-heading">
             <div className="survivor-card-top"><Share2 size={20} aria-hidden="true" /><span className="missions-points">+{numbers.format(season.share.points)} weekly</span></div>
             <h3 id="survivor-share-heading">Post a story, tag @assethp</h3>
-            <p className="missions-muted">Post any story on Instagram and tag @assethp, then tap Done. The gym checks tagged stories.</p>
+            <p className="missions-muted">Post any story on Instagram, tag @assethp and add #summersurvivor, then tap Done. The gym checks tagged stories.</p>
             <SurvivorShare points={season.share.points} claimed={season.share.claimed} />
           </TiltCard>
         )}
@@ -56,7 +57,10 @@ export function SurvivorMissions({ season }: { season: Season }) {
   );
 }
 
-function MissionCard({ mission, week, running, starts, onHoliday }: { mission: NonNullable<Season["mission"]>; week: number; running: boolean; starts: string | null; onHoliday: boolean }) {
+type Mission = NonNullable<Season["mission"]>;
+
+function MissionCard({ mission, week, running, starts, onHoliday }: { mission: Mission; week: number; running: boolean; starts: string | null; onHoliday: boolean }) {
+  if (mission.place === "challenge") return <ChallengeCard mission={mission} week={week} running={running} starts={starts} onHoliday={onHoliday} />;
   return (
     <TiltCard max={4} className="missions-card survivor-mission" aria-labelledby="survivor-mission-heading">
       <div className="survivor-card-top"><p className="missions-eyebrow">{week === 0 ? "PRE-SEASON" : `WEEK ${week}`} MISSION · {mission.place === "app" ? "IN COMMUNITY" : "IN THE GYM"}</p>
@@ -69,6 +73,42 @@ function MissionCard({ mission, week, running, starts, onHoliday }: { mission: N
           ? <Link className="survivor-button" href={`/community?mission=${mission.id}`}>Post in Community</Link>
           : onHoliday ? <p className="missions-muted">Paused while you’re on holiday.</p>
           : <ActionForm action="/api/survivor/gym-mission"><input type="hidden" name="mission" value={mission.id} />
+            <button type="submit" className="survivor-button">Mark as done</button></ActionForm>}
+    </TiltCard>
+  );
+}
+
+// Evan's weekly challenges (Nash, 4 Dec: they replace our draft missions). How
+// each is done comes from its proof: week 1's row is a time the member enters
+// (beaten in week 6), the Countdown needs a door scan that day (the database
+// checks), honour ones are a tick, and staff tick the rest in the dashboard.
+const proofWhere: Record<NonNullable<Mission["proof"]>, string> = {
+  time: "ENTER YOUR TIME", scan: "IN THE GYM", honour: "ANYWHERE", staff: "FRONT DESK", goals: "WITH A COACH",
+};
+
+function ChallengeCard({ mission, week, running, starts, onHoliday }: { mission: Mission; week: number; running: boolean; starts: string | null; onHoliday: boolean }) {
+  const proof = mission.proof ?? "honour";
+  return (
+    <TiltCard max={4} className="missions-card survivor-mission" aria-labelledby="survivor-mission-heading">
+      <div className="survivor-card-top"><p className="missions-eyebrow">{week === 0 ? "PRE-SEASON" : `WEEK ${week}`} CHALLENGE · {proofWhere[proof]}</p>
+        <span className="missions-points">+{numbers.format(mission.points)}</span></div>
+      <h3 id="survivor-mission-heading">{mission.title}</h3>
+      <p className="missions-muted">{mission.body}</p>
+      {mission.done ? <p className="survivor-done"><Check size={18} aria-hidden="true" />
+          {proof === "time" && mission.resultSeconds !== undefined ? `Your time: ${formatTime(mission.resultSeconds)}` : "Done this week"}</p>
+        : !running ? <p className="missions-muted">Unlocks {starts ?? "soon"}.</p>
+        // Holiday mode pauses the gym-based ones; the home-or-away ones still work.
+        : onHoliday && (proof === "time" || proof === "scan") ? <p className="missions-muted">Paused while you’re on holiday.</p>
+        : proof === "time" ? (
+          <ActionForm action="/api/survivor/challenge" className="challenge-time">
+            <input type="hidden" name="mission" value={mission.id} />
+            <label><span>Minutes</span><input name="minutes" type="number" inputMode="numeric" min={0} max={120} required placeholder="4" /></label>
+            <label><span>Seconds</span><input name="seconds" type="number" inputMode="numeric" min={0} max={59} required placeholder="05" /></label>
+            <button type="submit" className="survivor-button">Save my time</button>
+          </ActionForm>)
+        : proof === "staff" ? <p className="missions-muted">The front desk ticks this off when your guest trains with you.</p>
+        : proof === "goals" ? <p className="missions-muted">Your coach ticks this off at your check-in.</p>
+        : <ActionForm action="/api/survivor/challenge"><input type="hidden" name="mission" value={mission.id} />
             <button type="submit" className="survivor-button">Mark as done</button></ActionForm>}
     </TiltCard>
   );
