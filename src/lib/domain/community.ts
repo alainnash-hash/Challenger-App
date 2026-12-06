@@ -34,7 +34,11 @@ export const communitySchema = z.object({
     kind: z.enum(["milestone", "post", "question"]),
     text: z.string().trim().min(1).max(600),
     detail: z.string().trim().max(120).optional(),
-    photo: z.object({ src: z.string().regex(/^\/[A-Za-z0-9/_.-]+$/).max(200), alt: z.string().trim().min(1).max(160) }).strict().optional(),
+    // id: the photo's own id, for "Remove photo" on your own post. state: held = waiting for staff (only the poster sees it).
+    photo: z.object({
+      src: z.string().regex(/^\/[A-Za-z0-9/_.-]+$/).max(200), alt: z.string().trim().min(1).max(160),
+      id: z.string().regex(/^[A-Za-z0-9-]{8,64}$/).optional(), state: z.enum(["live", "held"]).default("live"),
+    }).strict().optional(),
     highFives: count,
     // From the real feed: whether it is the viewer's own post, whether they
     // high-fived it, and the Survivor mission it completed.

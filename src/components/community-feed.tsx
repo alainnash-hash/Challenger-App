@@ -1,16 +1,18 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Camera, Hand, MessageCircle, SendHorizontal, Trash2, X } from "lucide-react";
+import { Camera, Clock, Hand, MessageCircle, SendHorizontal, Trash2, X } from "lucide-react";
 import { badgeImage, badges, type BadgeId } from "@/lib/domain/badges";
 import { communitySchema, goalRatio, timeAgo, type CommunityData } from "@/lib/domain/community";
 import { ActionForm } from "./action-form";
+import { CommunityComposer } from "./community-composer";
 import { HighFive } from "./high-five";
+import { RemovePhoto } from "./remove-photo";
 
 const numbers = new Intl.NumberFormat("en-AU");
 
 // Layout and copy from design/Community.dc.html. Linked members post text and
-// high-five (plain forms to /api/community/*); photos, replies and the weekly
-// league are not built yet, so those controls stay switched off.
+// high-five (plain forms to /api/community/*), and add one photo to a post
+// (CommunityComposer); the weekly league is not built yet.
 // now: the request time, for "2h ago" (passed in so rendering stays pure).
 // canPost: a linked member. mission: this week's Survivor app mission, when the
 // member came from "Post in Community"; the post completes it.
@@ -39,17 +41,7 @@ export function CommunityFeed({ data, state = "empty", now, timeZone = "Australi
       </div>}
 
       {canPost ? (
-        <ActionForm className="community-form" action="/api/community/post" resetOnSuccess>
-          {mission && <><span className="community-mission-tag">Week mission · {mission.title}</span>
-            <input type="hidden" name="mission" value={mission.id} /></>}
-          <label htmlFor="community-body">{mission ? "Your post for this week’s mission" : "Share something with the gym"}</label>
-          <textarea id="community-body" name="body" required maxLength={500} autoFocus={Boolean(mission)}
-            placeholder={mission ? "Tell the gym…" : "Share something with the gym…"} />
-          <div className="community-form-actions">
-            <span className="community-muted">Everyone in the gym can see this. Up to 500 characters.</span>
-            <button type="submit" className="survivor-button">Post</button>
-          </div>
-        </ActionForm>
+        <CommunityComposer mission={mission} />
       ) : (
         <div className="community-composer">
           <button type="button" className="community-composer-prompt" disabled>Share something with the gym…</button>
@@ -113,7 +105,12 @@ function Post({ post, now, timeZone, interactive }: { post: CommunityData["posts
           </span>
         </p>
       </div>
-      {post.photo && <Image className="community-photo" src={post.photo.src} alt={post.photo.alt} width={720} height={480} unoptimized />}
+      {post.photo && (
+        <div className="community-photo-wrap">
+          <Image className="community-photo" src={post.photo.src} alt={post.photo.alt} width={720} height={480} unoptimized />
+          {post.photo.state === "held" && <span className="community-photo-held"><Clock size={14} aria-hidden="true" />Waiting for staff</span>}
+        </div>
+      )}
       {post.mission && <span className="community-mission-tag">Week mission · {post.mission}</span>}
       {post.kind !== "milestone" && <p className="community-text">{post.text}</p>}
       {/* Icons only (Nash, 4 Dec); each still has a spoken name. */}
@@ -126,6 +123,7 @@ function Post({ post, now, timeZone, interactive }: { post: CommunityData["posts
             <MessageCircle size={20} aria-hidden="true" /><span aria-hidden="true">{numbers.format(replyCount)}</span>
           </label>
         )}
+        {interactive && post.mine && post.photo?.id && <RemovePhoto photoId={post.photo.id} />}
         {interactive && post.mine && (
           <ActionForm action="/api/community/delete" className="community-actions-end">
             <input type="hidden" name="post" value={post.id} />

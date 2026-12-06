@@ -19,6 +19,8 @@ const messages: Record<string, { text: string; tone: "good" | "info" }> = {
   claimed: { text: "Thanks for sharing: +10 points", tone: "good" },
   posted: { text: "Posted to Community", tone: "good" },
   replied: { text: "Comment posted", tone: "good" },
+  photo_held: { text: "Posted. Your photo is waiting for staff.", tone: "info" },
+  photo_removed: { text: "Photo removed", tone: "info" },
   logged: { text: "Away workout logged. It counts as a session.", tone: "good" },
   // The timed away workout (20 minutes to count).
   started: { text: "Workout started. Finish once you’re done (20 minutes or more counts).", tone: "good" },

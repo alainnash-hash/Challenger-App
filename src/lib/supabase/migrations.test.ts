@@ -127,6 +127,9 @@ describe("recipe shares migration", () => {
   });
   it("seeds only the first recipe", () => {
     expect(recipes).toContain("insert into public.recipes (slug, title, episode) values ('dubai-choc-cream-of-rice', 'dubai choc cream of rice', 3);");
+  });
+});
+
 // Community photos (the real behaviour is proved against the migrations in PGlite outside the repo; these
 // catch a text-level slip at review time).
 describe("community photos migration", () => {
