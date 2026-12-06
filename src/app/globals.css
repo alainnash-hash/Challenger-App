@@ -977,3 +977,26 @@ html[data-holiday] .season-card :focus-visible, html[data-holiday] .holiday-pass
 .board-podium li[data-step="1"] .board-podium-step > span { font-size: 3.25rem; color: #0E0F12; text-shadow: none; }
 .board-podium li[data-step="2"] .board-podium-step { height: 96px; }
 .board-podium li[data-step="3"] .board-podium-step { height: 78px; }
+
+/* ---- Community photo posts (composer, privacy notice, consent tick, held state, remove) ---- */
+.community-form .community-composer-photo { flex-shrink: 0; cursor: pointer; }
+.community-form .community-composer-photo:focus-visible, .community-photo-clear:focus-visible, .community-consent:focus-within { outline: 2px solid var(--foreground); outline-offset: 2px; }
+.community-photo-compose { display: grid; gap: 10px; }
+.community-photo-preview { position: relative; overflow: hidden; border-radius: 14px; background: var(--raised); }
+.community-photo-preview img { display: block; width: 100%; max-height: 260px; object-fit: cover; }
+.community-photo-clear { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgb(14 15 18 / 0.82); color: #F2F3F5; cursor: pointer; }
+.community-photo-alt { min-height: 44px; padding: 0 12px; border-radius: 12px; background: var(--raised); color: var(--foreground); border: 1px solid var(--border); font: inherit; font-size: 0.875rem; }
+.community-photo-notice { display: grid; gap: 6px; padding: 12px 14px; border-radius: 14px; background: var(--raised); font-size: 0.8125rem; line-height: 1.45; color: var(--muted-foreground); }
+.community-photo-notice strong { color: var(--foreground); font-size: 0.875rem; }
+.community-form .community-consent { display: flex; align-items: flex-start; gap: 12px; min-height: 48px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--card); color: var(--foreground); font-size: 0.9375rem; line-height: 1.35; cursor: pointer; }
+.community-consent input { flex-shrink: 0; width: 24px; height: 24px; margin: 0; accent-color: var(--primary); }
+.community-consent[data-invalid] { border-color: var(--coral); }
+.community-error { color: var(--coral); font-size: 0.875rem; line-height: 1.4; }
+.community-photo-wrap { position: relative; }
+.community-photo-held { position: absolute; left: -4px; bottom: 10px; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: rgb(14 15 18 / 0.86); color: #F2F3F5; font-size: 0.75rem; font-weight: 600; }
+.community-remove-photo { font-size: 0.8125rem; }
+.community-remove-confirm { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 0.8125rem; color: var(--muted-foreground); }
+.community-chip[data-tone="danger"] { color: var(--coral); }
+.community-chip:focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; }
+.community-form[data-pending] button[type="submit"] { opacity: 0.7; }
+.community-actions .community-remove-confirm { order: 5; flex-basis: 100%; }

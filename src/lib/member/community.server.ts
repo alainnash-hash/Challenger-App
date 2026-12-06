@@ -8,7 +8,7 @@ export type CommunityLoad =
   | { kind: "linked"; data: CommunityData };
 
 type FeedReply = { id: string; name: string; initial: string; posted_at: string; body: string; mine: boolean };
-type FeedRow = { id: string; name: string; initial: string; posted_at: string; body: string; mission_title: string | null; high_fives: number; mine: boolean; high_fived: boolean; reply_count?: number; replies?: FeedReply[] | null };
+type FeedRow = { id: string; name: string; initial: string; posted_at: string; body: string; mission_title: string | null; photo_id?: string | null; photo_alt?: string | null; photo_state?: string | null; high_fives: number; mine: boolean; high_fived: boolean; reply_count?: number; replies?: FeedReply[] | null };
 
 // The Community feed for the signed-in member, through community_feed() with
 // their own session: other members come back only as a nickname or first name.
@@ -35,6 +35,20 @@ export async function getCommunity(): Promise<CommunityLoad> {
   }
 }
 
+// The post's photo, shown through our own route (never a Storage address). A photo still waiting for staff
+// is for its poster only: anyone else gets the post without it.
+function photoOf(row: FeedRow) {
+  if (!row.photo_id) return {};
+  const held = row.photo_state === "held";
+  if (held && !row.mine) return {};
+  return {
+    photo: {
+      id: row.photo_id, src: `/api/community/photo/${row.photo_id}`,
+      alt: (row.photo_alt?.trim() || "Photo shared by a member").slice(0, 160), state: held ? "held" as const : "live" as const,
+    },
+  };
+}
+
 export function feedToCommunity(rows: FeedRow[]): CommunityData {
   return {
     goal: null,
@@ -48,6 +62,7 @@ export function feedToCommunity(rows: FeedRow[]): CommunityData {
       mine: row.mine,
       highFived: row.high_fived,
       ...(row.mission_title ? { mission: row.mission_title.slice(0, 80) } : {}),
+      ...photoOf(row),
       replyCount: row.reply_count ?? 0,
       replies: (row.replies ?? []).map((reply) => ({
         id: reply.id, name: reply.name.slice(0, 40), initials: reply.initial.slice(0, 3) || "M", colour: reply.mine ? "lime" as const : "grey" as const,
