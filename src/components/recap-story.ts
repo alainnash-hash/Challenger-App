@@ -13,7 +13,7 @@ export type RecapStory = {
 };
 
 const W = 1080, H = 1920;
-const lime = "#C8F04B", dim = "rgba(200,240,75,0.72)", charcoal = "#0D0D0D";
+const lime = "#5DBB6A", dim = "rgba(93,187,106,0.72)", charcoal = "#0D0D0D";
 const BACKGROUNDS = 7;
 const shortDate = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", timeZone: "UTC" });
 const addDays = (value: string, days: number) => new Date(Date.parse(`${value}T00:00:00Z`) + days * 86_400_000);
