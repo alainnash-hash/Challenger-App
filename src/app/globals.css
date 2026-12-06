@@ -1218,3 +1218,127 @@ html[data-holiday] .recipe-button:focus-visible { outline-color: var(--foregroun
 html[data-holiday] .you-bar[data-bar="current"] { fill: rgb(11 107 122 / 0.2); }
 html[data-holiday] .you-bar[data-bar="missed"], html[data-holiday] .you-legend [data-bar="missed"]::before { fill: #9DB2BC; background: #9DB2BC; }
 /* ===== end "You" profile ===== */
+
+/* ===== "How to start" walkthrough: the Start here card, the full-screen player and its scenes ===== */
+@keyframes wt-start-in { from { opacity: 0; translate: 0 -6px; } }
+@keyframes wt-open { from { opacity: 0; } }
+@keyframes wt-rise { from { opacity: 0; translate: 0 20px; scale: 0.97; } }
+@keyframes wt-pop { from { opacity: 0; scale: 0.7; } }
+@keyframes wt-slide { from { opacity: 0; translate: -18px 0; } }
+@keyframes wt-fill { from { transform: scaleX(0); } }
+@keyframes wt-step { from { transform: scaleY(0); } }
+@keyframes wt-pill { from { opacity: 0; scale: 0.7; background: var(--raised); } }
+@keyframes wt-type { from { width: 0; } }
+@keyframes wt-press { 0% { scale: 1; filter: brightness(1); } 40% { scale: 0.96; filter: brightness(1.3); } }
+@keyframes wt-thumb { from { left: 4px; } }
+@keyframes wt-text { from { opacity: 0; translate: 0 8px; } }
+@keyframes wt-progress { from { transform: scaleX(0); } }
+
+.wt-start { display: flex; align-items: center; border-radius: 22px; background: var(--card); border: 1px solid var(--border); animation: wt-start-in 400ms var(--ease-out) backwards; }
+.wt-start-main { display: flex; align-items: center; gap: 14px; flex: 1; min-width: 0; min-height: 72px; padding: 12px 8px 12px 14px; border: 0; border-radius: 22px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.wt-start-play { display: grid; place-items: center; flex-shrink: 0; width: 48px; height: 48px; border-radius: 50%; background: var(--primary); color: var(--primary-foreground); }
+.wt-start-copy { display: grid; gap: 2px; min-width: 0; }
+.wt-start-title { font: var(--type-card); }
+.wt-start-sub { color: var(--muted-foreground); font-size: 0.8125rem; line-height: 1.35; }
+.wt-start-dismiss { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; margin-right: 8px; border: 0; border-radius: 50%; background: transparent; color: var(--muted-foreground); cursor: pointer; }
+.wt-start-main:focus-visible, .wt-start-dismiss:focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; }
+button.you-account { width: 100%; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+
+.wt { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; gap: 12px; padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); background: var(--background); color: var(--foreground); outline: none; animation: wt-open 320ms var(--ease-out) backwards; }
+.wt-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
+.wt-top h2 { color: var(--muted-foreground); font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.04em; }
+.wt-icon { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 48px; min-height: 48px; padding: 0 12px; border: 1px solid var(--border); border-radius: 24px; background: var(--card); color: var(--foreground); font: inherit; font-weight: 600; cursor: pointer; }
+.wt-icon[data-wide] { padding: 0 18px; }
+.wt-icon:disabled { opacity: 0.4; cursor: not-allowed; }
+.wt-icon:focus-visible, .wt-go:focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; }
+.wt-progress { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.wt-progress li { flex: 1; height: 4px; border-radius: 2px; background: var(--border); overflow: hidden; }
+.wt-progress li span { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--primary); }
+.wt-progress li[data-state="done"] span { width: 100%; }
+.wt-progress li[data-state="now"] span { width: 100%; transform-origin: left; animation: wt-progress var(--ms) linear backwards paused; }
+.wt[data-playing] li[data-state="now"] span { animation-play-state: running; }
+.wt[data-last] li[data-state="now"] span { animation: none; }
+
+.wt-stage { position: relative; display: grid; flex: 1; align-items: center; min-height: 0; overflow: hidden; cursor: pointer; }
+.wt[data-static] .wt-stage, .wt[data-last] .wt-stage { cursor: default; }
+.wt-scene { display: grid; gap: 14px; align-content: center; width: 100%; padding: 4px 0; }
+.wt-scene > * { animation: wt-rise 650ms var(--ease-out) var(--d, 0ms) backwards; }
+.wt .season-card h2 { max-width: 260px; font: var(--type-hero); letter-spacing: -0.02em; text-wrap: balance; }
+
+.wt-caption { display: grid; gap: 8px; align-content: start; min-height: 150px; padding: 4px 4px 0; }
+.wt-step { color: var(--primary); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+.wt-text { font: 600 1.4375rem/1.25 var(--font-space-grotesk), sans-serif; text-wrap: balance; animation: wt-text 500ms var(--ease-out) backwards; }
+.wt-detail { color: var(--muted-foreground); font-size: 0.9375rem; line-height: 1.4; }
+.wt-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; }
+.wt-go { flex: 1; margin-left: 12px; }
+
+/* Scene 1: the season card, and its six weeks */
+.wt-weeks { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.wt-weeks li { display: grid; justify-items: center; gap: 2px; padding: 8px 2px; border-radius: 12px; background: color-mix(in srgb, var(--primary) 16%, var(--card)); font-size: 0.6875rem; animation: wt-pill 500ms var(--ease-spring) var(--d, 0ms) backwards; }
+.wt-weeks li b { font: 700 0.9375rem var(--font-space-grotesk), sans-serif; }
+.wt-weeks li span { color: var(--muted-foreground); }
+.wt-weeks-end { color: var(--muted-foreground); font-size: 0.8125rem; text-align: center; }
+
+/* Scene 2: a check-in ticks a day */
+.wt-checkin .home-core-ring circle + circle { animation: ring-draw 2400ms var(--ease-out) 700ms backwards; }
+.wt-checkin .home-days li[data-attended="true"] { animation: pop-in 420ms var(--ease-spring) var(--d, 0ms) backwards; }
+.wt-visits { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.wt-visits li { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--border); font-weight: 600; animation: wt-slide 500ms var(--ease-out) var(--d, 0ms) backwards; }
+.wt-visits small { display: block; color: var(--muted-foreground); font-size: 0.75rem; font-weight: 400; }
+.wt-visit-icon { display: grid; place-items: center; flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--primary); color: var(--primary-foreground); }
+
+/* Scene 3: two bars, then the singlet */
+.wt-goals { display: grid; gap: 14px; padding: 22px 20px; }
+.wt-goal p { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; color: var(--muted-foreground); font-size: 0.9375rem; }
+.wt-goal strong { color: var(--foreground); font: var(--type-card); font-variant-numeric: tabular-nums; }
+.wt-bar { height: 14px; border-radius: 7px; background: var(--raised); overflow: hidden; }
+.wt-bar > div { width: 100%; height: 100%; border-radius: inherit; background: var(--primary); transform-origin: left; animation: wt-fill 1200ms var(--ease-out) var(--d, 0ms) backwards; }
+.wt-and { justify-self: center; padding: 3px 12px; border-radius: 999px; background: var(--raised); color: var(--muted-foreground); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; animation: wt-pop 400ms var(--ease-spring) var(--d, 0ms) backwards; }
+.wt-earned { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 22px; background: color-mix(in srgb, var(--primary) 16%, var(--card)); animation: wt-pop 600ms var(--ease-spring) var(--d, 0ms) backwards; }
+.wt-earned-icon, .wt-prize-icon { display: grid; place-items: center; flex-shrink: 0; width: 56px; height: 56px; border-radius: 50%; background: var(--primary); color: var(--primary-foreground); }
+.wt-earned strong, .wt-prize strong { display: block; font: var(--type-card); }
+.wt-earned small, .wt-prize small { display: flex; align-items: center; gap: 4px; color: var(--muted-foreground); font-size: 0.8125rem; }
+
+/* Scene 4: the weekly challenge */
+.wt-challenge-weeks { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.wt-challenge-weeks li { padding: 6px 0; border-radius: 10px; background: var(--raised); color: var(--muted-foreground); font-size: 0.75rem; font-weight: 700; text-align: center; }
+.wt-challenge-weeks li[data-now] { background: var(--primary); color: var(--primary-foreground); }
+.wt-challenge { display: grid; gap: 10px; padding: 22px 20px; }
+.wt-challenge h2 { font: var(--type-page); }
+.wt-eyebrow { color: var(--primary); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+.wt-eyebrow-row { display: flex; justify-content: space-between; gap: 12px; }
+.wt-time-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.wt-time-done { margin: 0; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; animation: wt-pop 500ms var(--ease-spring) var(--d, 0ms) backwards; }
+.wt-time-field { display: grid; gap: 6px; padding: 12px 14px; border-radius: 14px; background: var(--raised); border: 1px solid var(--border); }
+.wt-time-label { color: var(--muted-foreground); font-size: 0.75rem; }
+.wt-time-value { justify-self: start; width: calc(var(--n) * 1ch); overflow: hidden; white-space: nowrap; font: 700 1.75rem/1.15 var(--font-space-grotesk), sans-serif; font-variant-numeric: tabular-nums; animation: wt-type 1500ms steps(var(--n)) var(--d, 0ms) backwards; }
+.wt-save { display: grid; place-items: center; min-height: 48px; border-radius: 14px; background: var(--primary); color: var(--primary-foreground); font-weight: 700; animation: wt-press 600ms var(--ease-out) var(--d, 0ms) backwards; }
+.wt-points-chip { justify-self: center; display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 999px; background: color-mix(in srgb, var(--primary) 18%, var(--card)); color: var(--primary); font-weight: 700; animation: wt-pop 600ms var(--ease-spring) var(--d, 0ms) backwards; }
+
+/* Scene 5: holiday mode, the pass and the timer */
+.wt-holiday-switch { cursor: default; }
+.wt-thumb { left: calc(100% - 52px); animation: wt-thumb 900ms var(--ease-spring) var(--d, 0ms) backwards; }
+.wt-pass { animation: wt-rise 700ms var(--ease-out) var(--d, 0ms) backwards; }
+.wt-timer-fill { width: 100%; transform-origin: left; animation: wt-fill 2600ms linear var(--d, 0ms) backwards; }
+
+/* Scene 6: the board */
+.wt-board .board-podium li > :not(.board-podium-step) { animation: wt-rise 600ms var(--ease-out) calc(var(--d, 0ms) + 450ms) backwards; }
+.wt-board .board-podium-step { transform-origin: bottom; animation: wt-step 700ms var(--ease-out) var(--d, 0ms) backwards; }
+.wt-board { gap: 8px; }
+.wt-board .board-podium li[data-step="1"] .board-podium-step { height: 100px; }
+.wt-board .board-podium li[data-step="2"] .board-podium-step { height: 72px; }
+.wt-board .board-podium li[data-step="3"] .board-podium-step { height: 56px; }
+.wt-board-list li { min-height: 44px; }
+.wt-board-list li { animation: wt-slide 500ms var(--ease-out) var(--d, 0ms) backwards; }
+.wt-prize { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 20px; background: color-mix(in srgb, var(--primary) 16%, var(--card)); animation: wt-pop 600ms var(--ease-spring) var(--d, 0ms) backwards; }
+.wt-prize-icon { width: 48px; height: 48px; }
+
+/* Scene 7: share it */
+.wt-story { position: relative; justify-self: center; display: grid; align-content: space-between; justify-items: center; width: min(64%, 250px); aspect-ratio: 9 / 15; padding: 22px 14px; border-radius: 24px; background: linear-gradient(165deg, color-mix(in srgb, var(--primary) 28%, #0E0F12), var(--pool-base)); color: #FFFFFF; text-align: center; box-shadow: 0 18px 40px rgb(0 0 0 / 0.35); }
+.wt-story-top { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+.wt-story-number { font: 700 5.5rem/1 var(--font-space-grotesk), sans-serif; }
+.wt-story-label { margin-top: -8px; font-size: 0.9375rem; font-weight: 600; white-space: nowrap; }
+.wt-story-foot { font-size: 0.75rem; opacity: 0.9; }
+.wt-sticker { position: absolute; padding: 8px 14px; border-radius: 999px; background: #FFFFFF; color: #0E0F12; font-size: 0.9375rem; font-weight: 700; box-shadow: 0 8px 20px rgb(0 0 0 / 0.3); animation: wt-pop 500ms var(--ease-spring) var(--d, 0ms) backwards; }
+.wt-sticker[data-n="1"] { left: -22%; top: 30%; rotate: -7deg; }
+.wt-sticker[data-n="2"] { right: -22%; top: 73%; rotate: 5deg; }
