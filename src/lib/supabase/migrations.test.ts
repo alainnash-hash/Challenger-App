@@ -185,3 +185,30 @@ describe("community photos migration", () => {
     expect(photos).toContain("on ph.post_id = p.id and (ph.status = 'live' or ph.member_id = v_member)");
   });
 });
+
+// The staff rewards routes' migration (the real behaviour is proved in PGlite outside the repo).
+describe("admin rewards routes migration", () => {
+  const file = "20261206100000_admin_rewards_routes.sql";
+  const clean = (name: string) => readFileSync(path.join(dir, name), "utf8").replace(/\r\n/g, "\n").replace(/--.*$/gm, "").toLowerCase();
+  const actionsOf = (text: string) => (text.match(/admin_requests_action_check\s+check \(action in \(([^)]*)\)\)/)?.[1] ?? "").match(/'(\w+)'/g)?.map((quoted) => quoted.slice(1, -1)) ?? [];
+  const mine = clean(file);
+  it("keeps EVERY action the previous list had (a migration that forgets one breaks its requests), and adds reward_given and goal_set", () => {
+    const earlier = readdirSync(dir).filter((name) => name.endsWith(".sql") && name < file && actionsOf(clean(name)).length > 0).sort();
+    const previous = actionsOf(clean(earlier[earlier.length - 1]!));
+    expect(previous.length).toBeGreaterThan(8);
+    const now = actionsOf(mine);
+    for (const action of previous) expect(now, action).toContain(action);
+    expect(now).toEqual(expect.arrayContaining(["reward_given", "goal_set", "share_review", "bonus_points", "photo_delete", "photo_approve"]));
+    expect(new Set(now).size).toBe(now.length);
+  });
+  it("keeps the staff goal read service_role-only", () => {
+    expect(mine).toContain("revoke all on function public.admin_community_goal(date) from public, anon, authenticated;");
+    expect(mine).toContain("grant execute on function public.admin_community_goal(date) to service_role;");
+    expect(mine).not.toMatch(/grant execute on function public\.admin_community_goal[^;]* to [^;]*(authenticated|anon|public)/);
+    expect(mine).toContain("security definer set search_path = ''");
+  });
+  it("adds no table and changes no grant on an existing one", () => {
+    expect(mine).not.toMatch(/\bcreate table\b/);
+    expect(mine).not.toMatch(/\bgrant\b[^;]* on public\.(?!admin)/);
+  });
+});

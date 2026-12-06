@@ -232,6 +232,32 @@ export function adminStore(admin = createAdminClient()) {
     async approvePhoto(photoId: string, staffName: string): Promise<string> {
       return resultOf(check(await admin.rpc("admin_photo_approve", { p_photo: photoId, p_staff: staffName })));
     },
+    // Earned rewards (streak milestones and the community goal) for reception to hand over: newest first,
+    // the gym member number only (never a name or an email). Only the two reward kinds are ever passed on, so
+    // nothing else the database may one day hold (a bonus mission, anything clinical) can reach the dashboard.
+    async memberRewards(state: "waiting" | "all", limit: number) {
+      const rows = check(await admin.rpc("admin_member_rewards", { p_state: state, p_limit: limit })) ?? [];
+      return rows.filter((row) => row.kind === "streak" || row.kind === "goal").map((row) => ({
+        id: row.id, memberNumber: row.member_number, kind: row.kind as "streak" | "goal", ref: row.ref, reward: row.reward,
+        earnedAt: new Date(row.earned_at).toISOString(), givenAt: row.given_at === null ? null : new Date(row.given_at).toISOString(), givenBy: row.given_by,
+      }));
+    },
+    // 'given' | 'already' | 'not_found' | 'invalid'
+    async rewardGiven(id: string, staffName: string): Promise<string> {
+      return resultOf(check(await admin.rpc("admin_reward_given", { p_id: id, p_staff: staffName })));
+    },
+    // A month's goal and the gym's check-ins so far; month defaults to this month. target, reward and minVisits are
+    // null until a goal is set.
+    async communityGoal(month?: string) {
+      const data = check(await admin.rpc("admin_community_goal", month ? { p_month: month } : {})) as
+        { result?: string; month?: string; target?: number | null; reward?: string | null; min_visits?: number | null; current?: number; settled?: boolean } | null;
+      if (!data || data.result !== "ok" || typeof data.month !== "string") return null;
+      return { month: data.month, target: data.target ?? null, reward: data.reward ?? null, minVisits: data.min_visits ?? null, current: data.current ?? 0, settled: data.settled === true };
+    },
+    // 'saved' | 'settled' | 'invalid'
+    async setCommunityGoal(goal: { month: string; target: number; reward: string; minVisits: number }): Promise<string> {
+      return resultOf(check(await admin.rpc("admin_set_community_goal", { p_month: goal.month, p_target: goal.target, p_reward: goal.reward, p_min_visits: goal.minVisits })));
+    },
     // The latest season that has opened (so staff still see it after it ends),
     // or the next one before any has opened.
     async leaderboardSeason(today: string): Promise<LeaderboardSeason | null> {
