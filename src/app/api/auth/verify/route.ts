@@ -3,6 +3,7 @@ import { getAuthEnv } from "@/lib/auth/env";
 import { privateAuthResponse, readAuthJson } from "@/lib/auth/http";
 import { isSameOriginPost, signInCodeSchema } from "@/lib/domain/auth";
 import { recordVerifiedEmail } from "@/lib/auth/verified-email";
+import { recordSecurityEvent } from "@/lib/security/events";
 import { clientAddress, takeRateLimit } from "@/lib/security/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -38,14 +39,27 @@ export async function POST(request: Request) {
       takeRateLimit("auth-code-recipient", input.data.email, MAX_PER_EMAIL, WINDOW_SECONDS),
     ]);
     if (limits.includes("unavailable")) return unavailable();
-    if (limits.includes("limited")) return json({ error: "Too many tries. Request a new code in 15 minutes." }, 429);
+    // Security Watch: the account is the typed email, stored only as a keyed
+    // hash; the code typed is never recorded.
+    const email = input.data.email;
+    if (limits.includes("limited")) {
+      recordSecurityEvent(request, "code_limited", { email, detail: limits[0] === "limited" ? "address" : "recipient" });
+      return json({ error: "Too many tries. Request a new code in 15 minutes." }, 429);
+    }
 
     const client = await createClient();
     // On success the server client writes the session cookies to this response.
     const { data, error } = await client.auth.verifyOtp({ email: input.data.email, token: input.data.code, type: "email" });
-    if (error?.status === 429) return json({ error: "Too many tries. Request a new code in 15 minutes." }, 429);
+    if (error?.status === 429) {
+      recordSecurityEvent(request, "code_limited", { email, detail: "supabase" });
+      return json({ error: "Too many tries. Request a new code in 15 minutes." }, 429);
+    }
     if (error && (!error.status || error.status >= 500)) return unavailable();
-    if (error || !data.session) return json({ error: "That code didn’t work. Check it, or request a new one." }, 400);
+    if (error || !data.session) {
+      recordSecurityEvent(request, "code_wrong", { email });
+      return json({ error: "That code didn’t work. Check it, or request a new one." }, 400);
+    }
+    recordSecurityEvent(request, "code_ok", { email });
     // The code proved this inbox: remember it for linking. If this fails the
     // member is still signed in; linking will ask them to sign in again.
     if (data.user?.email) await recordVerifiedEmail(data.user.id, data.user.email).catch(() => undefined);

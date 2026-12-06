@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getAuthEnv } from "@/lib/auth/env";
 import { privateAuthResponse, readAuthJson } from "@/lib/auth/http";
 import { isSameOriginPost } from "@/lib/domain/auth";
+import { recordSecurityEvent } from "@/lib/security/events";
 import { takeRateLimit } from "@/lib/security/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 
@@ -34,7 +35,10 @@ export async function claimRecipeShare(request: Request): Promise<Response> {
     if (!parsed.success) return json({ error: "invalid" }, 400);
 
     const limit = await takeRateLimit("member-action", data.user.id, 30, 60);
+    if (limit === "limited") recordSecurityEvent(request, "member_limited", { userId: data.user.id, detail: "member-action" });
     if (limit !== "ok") return limit === "limited" ? json({ error: "limited" }, 429) : json({ error: "unavailable" }, 503);
+    // Security Watch: refused claims (RW9) and the database's own per-member limit (RW12).
+    const refused = (detail: string) => recordSecurityEvent(request, detail === "recipe-share" ? "member_limited" : "claim_refused", { userId: data.user.id, detail });
 
     const { data: answer, error: failed } = await client.rpc("claim_recipe_share", { p_slug: parsed.data.slug });
     if (failed || !answer || typeof answer !== "object" || Array.isArray(answer)) return json({ error: "unavailable" }, 503);
@@ -43,10 +47,10 @@ export async function claimRecipeShare(request: Request): Promise<Response> {
       case "claimed":
       case "already":
         return json({ result: reply.result, points: Number.isSafeInteger(reply.points) ? reply.points : 0 }, 200);
-      case "invalid": return json({ error: "invalid" }, 400);
-      case "not_linked": return json({ error: "not_linked" }, 403);
-      case "not_current": return json({ error: "not_current" }, 403);
-      case "limited": return json({ error: "limited" }, 429);
+      case "invalid": refused("invalid"); return json({ error: "invalid" }, 400);
+      case "not_linked": refused("not_linked"); return json({ error: "not_linked" }, 403);
+      case "not_current": refused("not_current"); return json({ error: "not_current" }, 403);
+      case "limited": refused("recipe-share"); return json({ error: "limited" }, 429);
       default: return json({ error: "unavailable" }, 503);
     }
   } catch {
