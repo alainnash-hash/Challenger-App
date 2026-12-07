@@ -242,6 +242,11 @@ export function adminStore(admin = createAdminClient()) {
         earnedAt: new Date(row.earned_at).toISOString(), givenAt: row.given_at === null ? null : new Date(row.given_at).toISOString(), givenBy: row.given_by,
       }));
     },
+    // A reward's kind ('streak' | 'goal'), or null when there is no such reward: held streak rewards are refused before handing over.
+    async rewardKind(id: string): Promise<string | null> {
+      const row = check(await admin.from("member_rewards").select("kind").eq("id", id).maybeSingle()) as { kind: string } | null;
+      return row?.kind ?? null;
+    },
     // 'given' | 'already' | 'not_found' | 'invalid'
     async rewardGiven(id: string, staffName: string): Promise<string> {
       return resultOf(check(await admin.rpc("admin_reward_given", { p_id: id, p_staff: staffName })));

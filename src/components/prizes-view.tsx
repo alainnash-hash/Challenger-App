@@ -1,6 +1,5 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
 import { missionProgressRatio, type HomeDashboardData } from "@/lib/domain/home";
 import { goalText } from "@/lib/domain/season-goal";
 import { singletReached } from "@/lib/domain/singlet";
@@ -9,14 +8,21 @@ import { SingletPanel } from "./singlet-panel";
 import { HowItWorksButton } from "./walkthrough/start-here";
 
 type Season = NonNullable<HomeDashboardData["season"]>;
+// The member's place on the season board: opted in or not, and their rank (null: no points yet).
+export type BoardPlace = { optedIn: boolean; rank: number | null };
 const numbers = new Intl.NumberFormat("en-AU");
 const lastDay = new Intl.DateTimeFormat("en-AU", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 const places = ["1st", "2nd", "3rd"];
+const ordinal = (n: number) => {
+  const tens = n % 100, ones = n % 10;
+  return `${n}${tens >= 11 && tens <= 13 ? "th" : ones === 1 ? "st" : ones === 2 ? "nd" : ones === 3 ? "rd" : "th"}`;
+};
 
-// Where the Summer Survivor card leads (Nash, 7 Dec: "when we click the summer
-// survivor card it directs us on the prizes like the singlet and how to win
-// them"). Every number is the season's or the gym's own; nothing is invented here.
-export function PrizesView({ season, facts }: { season: Season; facts: PrizeFacts }) {
+// The Rewards tab for the season (Nash, 7 Dec, for the client: "lets just show the how
+// to get the singlet and the goodies"): progress to the singlet with how to earn it, then
+// the top-5 goodies and where the member stands. Every number is the season's or the
+// gym's own; nothing is invented here.
+export function PrizesView({ season, facts, place = null }: { season: Season; facts: PrizeFacts; place?: BoardPlace | null }) {
   const targetPoints = season.targetPoints ?? 0;
   const points = typeof season.points === "number" ? Math.max(season.points, 0) : null;
   const ends = season.endsOn ? lastDay.format(new Date(`${season.endsOn}T00:00:00Z`)) : null;
@@ -25,14 +31,8 @@ export function PrizesView({ season, facts }: { season: Season; facts: PrizeFact
 
   return (
     <div className="prizes">
-      <Link className="recipe-back" href="/"><ChevronLeft size={18} aria-hidden="true" />Home</Link>
-      <header className="prizes-header">
-        <p className="season-label">{season.label}</p>
-        <h1>Prizes and how to win</h1>
-      </header>
-
       <section className="prizes-card" aria-labelledby="prizes-singlet">
-        {/* Nash's photo replaces public/prizes/singlet.webp (a stand-in until it arrives); the 4:5 frame crops any photo to fit. */}
+        {/* Nash's photo (public/prizes/singlet.webp); the 4:5 frame crops any replacement to fit. */}
         <Image className="prizes-singlet-photo" src="/prizes/singlet.webp" alt="AHP Survivor singlet" width={752} height={940} sizes="(max-width: 520px) 60vw, 280px" priority />
         <h2 id="prizes-singlet">{season.reward ? `The ${season.reward}` : "The Survivor reward"}</h2>
         <p className="prizes-muted">Hit {goalText(season)}{ends ? ` by ${ends}` : " by the end of the season"}. Everyone who makes it gets one.</p>
@@ -50,38 +50,32 @@ export function PrizesView({ season, facts }: { season: Season; facts: PrizeFact
             </div>
           </>}
         </div>}
-        {!season.joined && <p className="prizes-muted">Join Summer Survivor on Home to start counting.</p>}
+        {!season.joined && <p className="prizes-muted"><Link href="/">Join Summer Survivor on Home</Link> to start counting.</p>}
         {reached && <SingletPanel season={season.name} target={season.target} endsOn={season.endsOn} running={season.running} singletSize={season.singletSize ?? null} />}
-      </section>
 
-      {facts.prizeText && (
-        <section className="prizes-card" aria-labelledby="prizes-top5">
-          <h2 id="prizes-top5">Top 5 at the end</h2>
-          <p className="prizes-muted">{facts.prizeText}</p>
-          <p className="prizes-muted">Ranked by points on the <Link href="/community">board</Link>.</p>
-        </section>
-      )}
-
-      {facts.weeklyBonus.length > 0 && (
-        <section className="prizes-card" aria-labelledby="prizes-weekly">
-          <h2 id="prizes-weekly">Top 3 every week</h2>
-          <ul className="prizes-places">
-            {facts.weeklyBonus.map((bonus, index) => <li key={index}><span>{places[index]}</span><strong>+{numbers.format(bonus)} points</strong></li>)}
-          </ul>
-          <p className="prizes-muted">The week’s board points decide it. Bonus points are added after the week ends.</p>
-        </section>
-      )}
-
-      <section className="prizes-card" aria-labelledby="prizes-earn">
-        <h2 id="prizes-earn">How you earn points</h2>
+        <h3 className="prizes-subheading">How to earn it</h3>
         <ul className="prizes-earn">
           {facts.visitPoints !== null && <li><strong>Visits</strong><span>+{numbers.format(facts.visitPoints)} each day you check in{facts.recoveryPoints ? `, +${numbers.format(facts.recoveryPoints)} more on a recovery day` : ""}.</span></li>}
-          <li><strong>Weekly challenge</strong><span>{challenge !== null ? `+${numbers.format(challenge)}` : "Points"} for each week’s challenge, on Missions.</span></li>
-          <li><strong>Bonus missions</strong><span>Coaching and more, picked up automatically. See Missions.</span></li>
+          <li><strong>Weekly challenge</strong><span>{challenge !== null ? `+${numbers.format(challenge)}` : "Points"} for each week’s challenge, on <Link href="/missions">Missions</Link>.</span></li>
+          <li><strong>Bonus missions</strong><span>Coaching and more, picked up automatically.</span></li>
           {season.share && <li><strong>Sharing</strong><span>+{numbers.format(season.share.points)} a week for a story tagging @assethp.</span></li>}
+          {facts.weeklyBonus.length > 0 && <li><strong>Top 3 each week</strong><span>{facts.weeklyBonus.map((bonus, index) => `${places[index]} +${numbers.format(bonus)}`).join(", ")} bonus points.</span></li>}
         </ul>
         <HowItWorksButton />
       </section>
+
+      {facts.prizeText && (
+        <section className="prizes-card" aria-labelledby="prizes-goodies">
+          <h2 id="prizes-goodies">The goodies</h2>
+          <p className="prizes-muted">{facts.prizeText}</p>
+          {place?.optedIn && place.rank !== null
+            ? <p className="prizes-place">{place.rank <= 5 ? `You’re in the top 5 right now: ${ordinal(place.rank)}.` : `You’re ${ordinal(place.rank)} on the board right now.`} <Link href="/community?tab=board">See the board</Link></p>
+            : place?.optedIn
+              ? <p className="prizes-muted">Earn points to get on the <Link href="/community?tab=board">board</Link>.</p>
+              : place ? <Link className="survivor-button prizes-show-me" href="/community?tab=board">Show me on the board to compete</Link>
+              : <p className="prizes-muted">Ranked by points on the <Link href="/community?tab=board">board</Link>.</p>}
+        </section>
+      )}
 
       <p className="prizes-note">The board counts your visit, challenge and sharing points. Private bonuses and clinic visits count only for you.</p>
     </div>

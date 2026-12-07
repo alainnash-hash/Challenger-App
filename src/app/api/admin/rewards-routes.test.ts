@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   env: vi.fn(), limit: vi.fn(), claim: vi.fn(), finish: vi.fn(), audit: vi.fn(),
-  memberRewards: vi.fn(), rewardGiven: vi.fn(), communityGoal: vi.fn(), setCommunityGoal: vi.fn(),
+  memberRewards: vi.fn(), rewardGiven: vi.fn(), rewardKind: vi.fn(), communityGoal: vi.fn(), setCommunityGoal: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/env.server", () => ({ getServerEnv: mocks.env }));
@@ -10,7 +10,7 @@ vi.mock("@/lib/security/rate-limit", () => ({ clientAddress: () => "203.0.113.7"
 vi.mock("@/lib/admin/store", () => ({
   adminStore: () => ({
     claimRequest: mocks.claim, finishRequest: mocks.finish, audit: mocks.audit,
-    memberRewards: mocks.memberRewards, rewardGiven: mocks.rewardGiven, communityGoal: mocks.communityGoal, setCommunityGoal: mocks.setCommunityGoal,
+    memberRewards: mocks.memberRewards, rewardGiven: mocks.rewardGiven, rewardKind: mocks.rewardKind, communityGoal: mocks.communityGoal, setCommunityGoal: mocks.setCommunityGoal,
   }),
 }));
 import { GET as listRewards } from "./rewards/route";
@@ -36,6 +36,7 @@ beforeEach(() => {
   mocks.env.mockReturnValue({ REWARDS_ADMIN_KEY: key });
   mocks.limit.mockResolvedValue("ok");
   mocks.claim.mockResolvedValue(null);
+  mocks.rewardKind.mockResolvedValue("goal");
 });
 
 describe("GET /api/admin/rewards", () => {
@@ -48,6 +49,13 @@ describe("GET /api/admin/rewards", () => {
     expect(Object.keys(body)).toEqual(["rows"]);
     expect(Object.keys(body.rows[0])).toEqual(["id", "memberNumber", "kind", "ref", "reward", "earnedAt", "givenAt", "givenBy"]);
     expect(mocks.memberRewards).toHaveBeenCalledWith("waiting", 50);
+  });
+  it("while streak rewards are held (the default), lists only goal rewards; switched on, both", async () => {
+    mocks.memberRewards.mockResolvedValue([row, { ...row, id: "x", kind: "goal", ref: "2026-12", reward: "a free recovery session" }]);
+    expect((await (await listRewards(call("/api/admin/rewards"))).json()).rows.map((r: { kind: string }) => r.kind)).toEqual(["goal"]);
+    vi.stubEnv("STREAK_REWARDS", "on");
+    expect((await (await listRewards(call("/api/admin/rewards"))).json()).rows.map((r: { kind: string }) => r.kind)).toEqual(["streak", "goal"]);
+    vi.unstubAllEnvs();
   });
   it("passes state=all and a limit through, and caps the limit at 200", async () => {
     mocks.memberRewards.mockResolvedValue([]);
@@ -86,6 +94,17 @@ describe("POST /api/admin/rewards/given", () => {
     expect(mocks.rewardGiven).toHaveBeenCalledWith(id, "Reception One");
     expect(mocks.claim).toHaveBeenCalledWith(requestId, "reward_given", null, expect.any(String));
     expect(mocks.audit).toHaveBeenCalledWith(actor, "rewards.given", null, { requestId, rewardId: id });
+  });
+  it("a held streak reward is refused (409 held) and nothing is handed over; switched on, it goes through", async () => {
+    mocks.rewardKind.mockResolvedValue("streak");
+    mocks.rewardGiven.mockResolvedValue("given");
+    const held = await rewardGiven(call(url, body));
+    expect([held.status, await held.json()]).toEqual([409, { error: "held" }]);
+    expect(mocks.rewardGiven).not.toHaveBeenCalled();
+    expect(mocks.audit).not.toHaveBeenCalled();
+    vi.stubEnv("STREAK_REWARDS", "on");
+    expect((await rewardGiven(call(url, { ...body, requestId: "1e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b" }))).status).toBe(200);
+    vi.unstubAllEnvs();
   });
   it("already handed over: 200 already, and nothing is audited a second time", async () => {
     mocks.rewardGiven.mockResolvedValue("already");

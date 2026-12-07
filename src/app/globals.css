@@ -1512,3 +1512,8 @@ html[data-holiday] .rewards-cta[data-affordable="true"] { background: none; }
 .wt-hero-fallback { position: absolute; inset: 0; display: grid; place-items: center; color: var(--primary); }
 .wt-hero-badge { position: absolute; left: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); font-weight: 700; font-size: 0.9375rem; animation: wt-pop calc(600ms * var(--wt-slow)) var(--ease-spring) var(--d, 0ms) backwards; }
 .wt-earn { justify-self: center; display: inline-flex; align-items: center; gap: 6px; margin: 0; color: var(--primary); font-weight: 700; animation: wt-pop calc(500ms * var(--wt-slow)) var(--ease-spring) var(--d, 0ms) backwards; }
+/* Rewards tab: the singlet and the goodies (Nash, 7 Dec, for the client) */
+.prizes-subheading { margin-top: 6px; font-size: 1rem; font-weight: 600; }
+.prizes-place { margin: 0; font-weight: 600; line-height: 1.5; }
+.prizes-place a, .prizes-muted a, .prizes-earn a { color: var(--primary); text-underline-offset: 3px; }
+.prizes-show-me { justify-self: start; max-width: 100%; text-align: center; }

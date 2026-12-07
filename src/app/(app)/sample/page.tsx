@@ -40,7 +40,8 @@ const sampleRewards = {
     { weeks: 8, reward: "Reward", claimed: false },
     { weeks: 12, reward: "Reward", claimed: false },
   ],
-  ready: [{ reward: "Reward", why: "4-week streak" }, { reward: "a free recovery session", why: "November gym goal" }],
+  // Nothing waits at reception on the Rewards tab for now (Nash, 7 Dec).
+  ready: [],
   shop: [
     { id: "shake", name: "Protein shake", cost: 150, look: "photo", image: "/sample/shake.jpg", alt: "Iced protein shake in a glass" },
     { id: "pass", name: "Guest pass", cost: 300, look: "pass" },
@@ -149,7 +150,12 @@ export default async function SamplePage({ searchParams }: { searchParams: Promi
   const evan = Number(params.evan);
   const season = Number.isInteger(evan) && evan >= 1 && evan <= 6 ? sampleEvan(evan, params.done === "1") : sampleSeason(params.holiday, now);
   // ?prizes=1: the page the Summer Survivor card opens (use with ?evan= for Evan's season).
-  if (params.prizes === "1") return <><p className="sample-banner" role="note">Sample data for design review. Not real member data.</p><PrizesView season={homeDashboardSchema.parse({ ...sample, season }).season!} facts={sampleFacts} /></>;
+  // The Rewards tab's season part: ?board=shown puts "you" 6th, ?board=top 3rd, otherwise you're hidden from the board.
+  const place = params.board === "shown" ? { optedIn: true, rank: 6 } : params.board === "top" ? { optedIn: true, rank: 3 } : { optedIn: false, rank: null };
+  const rewardsSeason = homeDashboardSchema.parse({ ...sample, season }).season;
+  const rewardsTab = <RewardsDashboard data={sampleRewards}>{rewardsSeason && <PrizesView season={rewardsSeason} facts={sampleFacts} place={place} />}</RewardsDashboard>;
+  // ?prizes=1: the Rewards tab on its own (use with ?evan= for Evan's season).
+  if (params.prizes === "1") return <><p className="sample-banner" role="note">Sample data for design review. Not real member data.</p>{rewardsTab}</>;
 
   return (
     <>
@@ -159,7 +165,7 @@ export default async function SamplePage({ searchParams }: { searchParams: Promi
       <hr className="sample-divider" />
       <MissionsDashboard data={{ core: sample.core, entitlements: sample.entitlements, bonusMissions: sample.bonusMissions, workouts: sampleWorkouts, season }} />
       <hr className="sample-divider" />
-      <RewardsDashboard data={sampleRewards} />
+      {rewardsTab}
       <hr className="sample-divider" />
       <CommunityTabs feed={<CommunityFeed data={sampleCommunity(now)} now={now} />} board={<CommunityBoard board={sampleBoard(params.board === "shown")} />}
         initial={params.tab === "board" ? "board" : "feed"} />

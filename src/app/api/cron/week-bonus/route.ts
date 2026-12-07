@@ -1,6 +1,6 @@
 import { reply } from "@/lib/admin/http";
 import { weeksToAward } from "@/lib/admin/leaderboard";
-import { streakRows } from "@/lib/admin/streaks";
+import { streakRewardsOn, streakRows } from "@/lib/admin/streaks";
 import { adminStore } from "@/lib/admin/store";
 import { addDays, localDate } from "@/lib/domain/attendance";
 import { getServerEnv } from "@/lib/env.server";
@@ -48,7 +48,8 @@ export async function GET(request: Request) {
     let seasonPrizes: { result: string; winners?: number };
     try { seasonPrizes = await store.awardSeason(); } catch { seasonPrizes = { result: "unavailable" }; }
     let streaks: { result: string; members?: number; added?: number };
-    try {
+    if (!streakRewardsOn()) streaks = { result: "paused" };
+    else try {
       const input = await store.streakInputs(addDays(today, -364));
       const rows = input.firstMilestone === null ? [] : streakRows(input, today, input.target, input.firstMilestone);
       streaks = rows.length === 0 ? { result: "none", members: 0 } : { members: rows.length, ...(await store.recordStreaks(rows)) };

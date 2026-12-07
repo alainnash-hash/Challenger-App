@@ -18,7 +18,9 @@ export function rewardsFromRows(milestoneRows: { weeks: number; reward: string }
     const mine = streak.get(String(row.weeks));
     return { weeks: row.weeks, reward: STREAK_REWARD, claimed: Boolean(mine?.given_at), ...(mine && !mine.given_at ? { earned: true } : {}) };
   });
-  const ready = earned.filter((row) => !row.given_at).slice(0, 12).map((row) => ({
+  // Streak rewards are off the Rewards tab for now (Nash, 7 Dec: "remove the 4 and 8 weeks
+  // reward"): ones already earned stay valid for staff, but only the gym goal shows here.
+  const ready = earned.filter((row) => !row.given_at && row.kind !== "streak").slice(0, 12).map((row) => ({
     reward: row.kind === "streak" ? STREAK_REWARD : row.reward.slice(0, 80),
     why: row.kind === "goal" && /^\d{4}-\d{2}$/.test(row.ref) ? `${monthName.format(new Date(`${row.ref}-01T00:00:00Z`))} gym goal` : `${row.ref}-week streak`,
   }));

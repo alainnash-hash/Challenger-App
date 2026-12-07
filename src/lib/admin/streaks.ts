@@ -29,3 +29,10 @@ export function streakRows(input: StreakInput, today: string, target: number, fi
   }
   return rows;
 }
+
+// Streak rewards are paused while they're off the Rewards tab (Nash, 7 Dec, for the
+// client), so none pile up for staff to hand out unseen. Off unless the server's
+// STREAK_REWARDS setting is "on"; rewards already recorded stay as they are.
+export function streakRewardsOn(env: Record<string, string | undefined> = process.env): boolean {
+  return env.STREAK_REWARDS === "on";
+}

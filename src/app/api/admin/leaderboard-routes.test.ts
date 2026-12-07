@@ -119,7 +119,10 @@ describe("GET /api/cron/week-bonus", () => {
     expect(response.status).toBe(200);
     expect(mocks.awardWeek.mock.calls.map(([week]) => week)).toEqual(["2026-12-07", "2026-12-14"]);
     expect(await response.json()).toEqual({ today: "2026-12-21", weeks: [{ weekStart: "2026-12-07", result: "already" }, { weekStart: "2026-12-14", result: "awarded", winners: 3 }], seasonPrizes: { result: "not_finished" },
-      streaks: { result: "none", members: 0 }, goal: { result: "settled", months: 0, winners: 0 } });
+      streaks: { result: "paused" }, goal: { result: "settled", months: 0, winners: 0 } });
+    // Paused by default (Nash, 7 Dec: off the Rewards tab for now): the streaks aren't even read.
+    expect(mocks.streakInputs).not.toHaveBeenCalled();
+    expect(mocks.recordStreaks).not.toHaveBeenCalled();
   });
   it("keeps going when one week fails, and says so", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -130,7 +133,8 @@ describe("GET /api/cron/week-bonus", () => {
     expect(response.status).toBe(503);
     expect(mocks.awardWeek).toHaveBeenCalledTimes(2);
   });
-  it("records streak rewards from the same streak as Home, then settles last month's gym goal", async () => {
+  it("records streak rewards from the same streak as Home, then settles last month's gym goal (when switched on)", async () => {
+    vi.stubEnv("STREAK_REWARDS", "on");
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-21T00:00:30Z")); // Mon 21 Dec
     mocks.awardWeek.mockResolvedValue({ result: "already" });
@@ -149,8 +153,10 @@ describe("GET /api/cron/week-bonus", () => {
     expect(mocks.streakInputs).toHaveBeenCalledWith("2025-12-22");
     expect(mocks.recordStreaks).toHaveBeenCalledWith([{ member: "a", streak: 5 }]);
     expect(await response.json()).toMatchObject({ streaks: { result: "recorded", members: 1, added: 1 }, goal: { result: "settled", months: 1, winners: 12 } });
+    vi.unstubAllEnvs();
   });
   it("a failed streak or goal step doesn't stop the awards, but the run says it failed", async () => {
+    vi.stubEnv("STREAK_REWARDS", "on");
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-21T00:00:30Z"));
     mocks.awardWeek.mockResolvedValue({ result: "already" });
@@ -160,5 +166,6 @@ describe("GET /api/cron/week-bonus", () => {
     expect(response.status).toBe(503);
     expect(mocks.awardGoal).toHaveBeenCalled();
     expect(await response.json()).toMatchObject({ streaks: { result: "unavailable" }, goal: { result: "settled" } });
+    vi.unstubAllEnvs();
   });
 });

@@ -1,63 +1,70 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
+import { homeDashboardSchema } from "@/lib/domain/home";
+import { PrizesView } from "./prizes-view";
 import { RewardsDashboard } from "./rewards-dashboard";
 
 afterEach(cleanup);
 
 // Filled states are local fixtures; the public Rewards route never supplies them.
-const fixture = {
-  points: 1240,
-  weeklyStreak: 6,
-  milestones: [
-    { weeks: 4, reward: "Smoothie", claimed: true },
-    { weeks: 8, reward: "Free PT session", claimed: false },
-    { weeks: 12, reward: "Gym hoodie", claimed: false },
-  ],
-  shop: [
-    { id: "pass", name: "Guest pass", cost: 300, look: "pass" },
-    { id: "pt", name: "Free PT session", cost: 1500, look: "pt" },
-  ],
-};
+const fixture = { points: 1240, weeklyStreak: 6, milestones: [], ready: [], shop: [] };
+const season = homeDashboardSchema.parse({
+  weeklyStreak: 6, points: 1240, core: null,
+  season: { label: "Summer season", name: "Summer Survivor", week: 2, weeks: 6, sessions: 9, target: 20, points: 285, targetPoints: 600, reward: "Survivor singlet",
+    joined: true, running: true, startsOn: "2026-12-07", weekOneOn: "2026-12-07", endsOn: "2027-01-17", lapsed: false, mission: null, share: { points: 10, claimed: false } },
+}).season!;
+const facts = { prizeText: "Top 5 at the end win an AHP duffle bag with goodies. An extra prize for the highest total will be announced.", weeklyBonus: [100, 60, 30], visitPoints: 10, recoveryPoints: 15 };
+const rewardsTab = (place: { optedIn: boolean; rank: number | null } | null, data: object = fixture) =>
+  render(<RewardsDashboard data={data}><PrizesView season={season} facts={facts} place={place} /></RewardsDashboard>);
 
-describe("Rewards presentation", () => {
-  it("lists rewards waiting at reception by name, and says to show the screen", () => {
-    render(<RewardsDashboard data={{ ...fixture, ready: [{ reward: "Smoothie", why: "4-week streak" }, { reward: "a free recovery session", why: "November gym goal" }] }} />);
-    const ready = screen.getByRole("region", { name: "Ready to collect" });
-    expect(ready.querySelectorAll("strong")[1]?.textContent).toBe("Free recovery session");
-    expect(screen.getByText("Show this screen at reception to collect.")).toBeTruthy();
-    cleanup();
-    render(<RewardsDashboard data={{ ...fixture, ready: [] }} />);
-    expect(screen.queryByRole("region", { name: "Ready to collect" })).toBeNull();
+// Nash, 7 Dec, for the client: "change it to like a progress bar but remove the 4 and 8
+// weeks reward. and lets just show the how to get the singlet and the goodies".
+describe("Rewards tab: the singlet and the goodies", () => {
+  it("shows the balance, the singlet photo and both progress bars, with how to earn it", () => {
+    rewardsTab({ optedIn: true, rank: 6 });
+    expect(screen.getByLabelText("1,240 points")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "AHP Survivor singlet" }).getAttribute("src")).toContain("singlet.webp");
+    expect(screen.getByRole("progressbar", { name: "Your sessions" }).getAttribute("aria-valuetext")).toBe("9 of 20 sessions");
+    expect(screen.getByRole("progressbar", { name: "Your points" }).getAttribute("aria-valuetext")).toBe("285 of 600 points");
+    expect(screen.getByText(/by Sun,? 17 Jan\. Everyone who makes it gets one\./)).toBeTruthy();
+    const earn = screen.getByRole("heading", { name: "How to earn it" }).nextElementSibling!;
+    expect(earn.textContent).toContain("+10 each day you check in, +15 more on a recovery day");
+    expect(earn.textContent).toContain("+10 a week for a story tagging @assethp");
+    expect(earn.textContent).toContain("1st +100, 2nd +60, 3rd +30 bonus points");
   });
-  it("shows unavailable totals and no invented rewards before linking", () => {
-    render(<RewardsDashboard />);
+  it("has no streak track, next reward or points shop any more", () => {
+    rewardsTab({ optedIn: true, rank: 6 });
+    expect(screen.queryByText(/week streak/)).toBeNull();
+    expect(screen.queryByText("Next reward")).toBeNull();
+    expect(screen.queryByText(/Points shop|Reward coming soon|Guaranteed rewards/)).toBeNull();
+  });
+  it("the goodies say where the member stands, or ask them onto the board", () => {
+    rewardsTab({ optedIn: true, rank: 6 });
+    const goodies = screen.getByRole("region", { name: "The goodies" });
+    expect(goodies.textContent).toContain("AHP duffle bag with goodies");
+    expect(goodies.textContent).toContain("You’re 6th on the board right now.");
+    cleanup();
+    rewardsTab({ optedIn: true, rank: 3 });
+    expect(screen.getByText(/You’re in the top 5 right now: 3rd\./)).toBeTruthy();
+    cleanup();
+    rewardsTab({ optedIn: false, rank: null });
+    expect(screen.getByRole("link", { name: "Show me on the board to compete" }).getAttribute("href")).toBe("/community?tab=board");
+  });
+  it("shows nothing to collect at reception, even if a gym goal reward is passed (Nash, 7 Dec: not in the PDF)", () => {
+    rewardsTab(null, { ...fixture, ready: [{ reward: "a free recovery session", why: "November gym goal" }] });
+    expect(screen.queryByRole("region", { name: "Ready to collect" })).toBeNull();
+    expect(screen.queryByText(/recovery session/i)).toBeNull();
+  });
+  it("shows unavailable totals and nothing invented before linking", () => {
+    render(<RewardsDashboard><p>season</p></RewardsDashboard>);
     expect(screen.getByLabelText("Points unavailable").textContent).toBe("— pts");
     expect(screen.getByText(/once your gym membership is linked/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Open your account" }).getAttribute("href")).toBe("/account");
-    expect(screen.queryByText(/hoodie|Guest pass|1,240/i)).toBeNull();
-    expect(screen.getByRole("list", { name: "Rewards you can spend points on will appear here." })).toBeTruthy();
-    expect(screen.queryByText(/\d+ pts/)).toBeNull();
-  });
-  it("shows the balance, streak track and next reward from supplied data", () => {
-    render(<RewardsDashboard data={fixture} />);
-    expect(screen.getByLabelText("1,240 points")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "6 week streak" })).toBeTruthy();
-    expect(screen.getByRole("img", { name: "Week 6 of 12: 4-week reward claimed, 8-week reward next, 12-week reward locked" })).toBeTruthy();
-    expect(screen.getByText("Next reward").parentElement?.textContent).toContain("Free PT session");
-    expect(screen.getByText("2").parentElement?.textContent).toBe("2weeks");
-  });
-  it("says what the balance covers without offering an action", () => {
-    render(<RewardsDashboard data={fixture} />);
-    expect(screen.getByRole("heading", { name: "Guest pass" })).toBeTruthy();
-    expect(screen.getByText("300 pts")).toBeTruthy();
-    expect(screen.getByText("1,500 pts · 260 to go")).toBeTruthy();
-    expect(screen.getByText("Enough points")).toBeTruthy();
-    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByText("season")).toBeNull();
   });
   it("discards invalid data and hides stale values while loading or failing", () => {
     const { rerender } = render(<RewardsDashboard data={{ ...fixture, points: "lots" }} />);
     expect(screen.getByRole("alert").textContent).toContain("couldn’t load");
-    expect(screen.queryByText("Guest pass")).toBeNull();
     rerender(<RewardsDashboard state="loading" data={fixture} />);
     expect(screen.getByRole("status").textContent).toBe("Loading your rewards…");
     expect(screen.queryByText("1,240 pts")).toBeNull();

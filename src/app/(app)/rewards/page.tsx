@@ -1,15 +1,23 @@
+import { PrizesView } from "@/components/prizes-view";
 import { RewardsDashboard } from "@/components/rewards-dashboard";
+import { getBoard } from "@/lib/member/leaderboard.server";
+import { getPrizeFacts } from "@/lib/member/prizes.server";
 import { getMemberProgress } from "@/lib/member/progress.server";
-import { memberRewards } from "@/lib/member/rewards.server";
 import { requestTime } from "@/lib/request-time";
 
-// The member's real points balance and streak (Nash, 4 Dec: "i already have
-// points right? it didnt show in rewards tab"), from the same read as Home,
-// with the streak rewards and anything waiting at reception (migration
-// 20261206010000). The points shop isn't set up yet, so it keeps its
-// placeholders: nothing is invented.
+// The Rewards tab, simple for the season (Nash, 7 Dec, for the client): the balance,
+// then progress to the singlet and the goodies. Every read
+// goes out at once; the board only tells the member where they stand.
 export default async function RewardsPage() {
-  const [progress, rewards] = await Promise.all([getMemberProgress(requestTime()), memberRewards()]);
+  const now = requestTime();
+  const [progress, facts, board] = await Promise.all([getMemberProgress(now), getPrizeFacts(now), getBoard(now)]);
   if (progress.kind !== "linked") return <RewardsDashboard state={progress.kind === "unavailable" ? "error" : "empty"} />;
-  return <RewardsDashboard data={{ points: progress.home.points, weeklyStreak: progress.home.weeklyStreak, milestones: rewards.milestones, ready: rewards.ready, shop: [] }} />;
+  const season = progress.home.season;
+  const place = board.kind === "linked" ? { optedIn: board.board.optedIn, rank: board.board.seasonRows.find((row) => row.me)?.rank ?? null } : null;
+  return (
+    <RewardsDashboard data={{ points: progress.home.points, weeklyStreak: progress.home.weeklyStreak, milestones: [], ready: [], shop: [] }}>
+      {season ? <PrizesView season={season} facts={facts} place={place} />
+        : <p className="missions-muted">Season rewards show here when Summer Survivor is on.</p>}
+    </RewardsDashboard>
+  );
 }

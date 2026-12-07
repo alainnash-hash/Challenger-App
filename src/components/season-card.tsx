@@ -26,7 +26,7 @@ export function SeasonCard({ season }: { season: NonNullable<HomeDashboardData["
     <TiltCard max={9} device className="season-card" aria-labelledby="season-heading">
       <UnderwaterLogo className="season-water" logo={false} interactive="card" />
       {/* A tap anywhere on the card opens the prizes (Nash, 7 Dec); the visible link below is the same place, for keyboards and screen readers. */}
-      <Link className="season-prizes-hit" href="/prizes" tabIndex={-1} aria-hidden="true" />
+      <Link className="season-prizes-hit" href="/rewards" tabIndex={-1} aria-hidden="true" />
       <p className="season-label">{season.label} · {starts ? `Starts ${starts}` : season.week === 0 ? "Pre-season" : `Week ${season.week} of ${season.weeks}`}</p>
       <h2 id="season-heading">{season.name}</h2>
       {season.joined ? <>
@@ -63,7 +63,7 @@ export function SeasonCard({ season }: { season: NonNullable<HomeDashboardData["
           <span>{season.reward === null ? "Survivor reward: coming soon" : `Finish for your ${season.reward}`}</span>
         </ActionForm>
       </>}
-      <Link className="season-prizes-link" href="/prizes">Prizes and how to win<ChevronRight size={16} aria-hidden="true" /></Link>
+      <Link className="season-prizes-link" href="/rewards">Prizes and how to win<ChevronRight size={16} aria-hidden="true" /></Link>
     </TiltCard>
   );
 }
