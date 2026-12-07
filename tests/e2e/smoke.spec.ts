@@ -16,7 +16,7 @@ test("home and all four navigation destinations", async ({ page }) => {
     await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
     if (path === "/") await expect(page.getByRole("heading", { name: "Your progress, in one place" })).toBeVisible();
     else if (path === "/missions") await expect(page.getByRole("tab", { name: "This week" })).toBeVisible();
-    else if (path === "/rewards") await expect(page.getByRole("heading", { name: "Points shop" })).toBeVisible();
+    else if (path === "/rewards") await expect(page.locator(".rewards-balance")).toBeVisible();
     else if (path === "/community") await expect(page.getByRole("button", { name: "Share something with the gym…" })).toBeVisible();
     else await expect(page.getByText(`Coming in Session ${session}`, { exact: true })).toBeVisible();
     await expect(link).toHaveAttribute("aria-current", "page");

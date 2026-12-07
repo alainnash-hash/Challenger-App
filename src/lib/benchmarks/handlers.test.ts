@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ getUser: vi.fn(), rpc: vi.fn(), limit: vi.fn(), env: vi.fn() }));
+const mocks = vi.hoisted(() => ({ getUser: vi.fn(), rpc: vi.fn(), limit: vi.fn(), env: vi.fn(), gate: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth/env", () => ({ getAuthEnv: mocks.env }));
 vi.mock("@/lib/security/rate-limit", () => ({ takeRateLimit: mocks.limit }));
+// The BENCHMARKS switch has its own tests (benchmarks-flag.server.test.ts); here it is on, except where said.
+vi.mock("@/lib/member/benchmarks-flag.server", () => ({ benchmarksGate: mocks.gate }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser: mocks.getUser }, rpc: mocks.rpc }) }));
 import { GET as listRoute } from "@/app/api/benchmarks/route";
 import { POST as recordRoute } from "@/app/api/benchmarks/record/route";
@@ -26,6 +28,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   mocks.getUser.mockResolvedValue({ data: { user: { id: "user-1" } }, error: null });
   mocks.limit.mockResolvedValue("ok");
+  mocks.gate.mockResolvedValue(null);
   mocks.env.mockReturnValue({ siteUrl: "https://rewards.example.test", emailEnabled: true });
 });
 
@@ -263,5 +266,21 @@ describe("DELETE /api/benchmarks/entry/<id>", () => {
     mocks.getUser.mockResolvedValue({ data: { user: { id: "user-1" } }, error: null });
     answer({ result: "not_linked" });
     expect((await deleteRoute(del(), params())).status).toBe(403);
+  });
+});
+
+describe("while Benchmarks is dark", () => {
+  it("every route answers 404 and nothing else runs", async () => {
+    mocks.gate.mockResolvedValue(Response.json({ error: "not_found" }, { status: 404 }));
+    const statuses = [
+      (await listRoute(get())).status,
+      (await recordRoute(post("record", { exerciseId, value: 100 }))).status,
+      (await exerciseRoute(post("exercise", { name: "Front squat", unit: "kg", direction: "higher" }))).status,
+      (await shareRoute(post("share", { entryId }))).status,
+      (await deleteRoute(del(), params())).status,
+    ];
+    expect(statuses).toEqual([404, 404, 404, 404, 404]);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(mocks.getUser).not.toHaveBeenCalled();
   });
 });
