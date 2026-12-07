@@ -3,6 +3,7 @@ import { BonusMissionCard } from "./bonus-mission-card";
 import { eligibleHomeMissions, missionProgressRatio } from "@/lib/domain/home";
 import { progressText } from "@/lib/domain/season-goal";
 import { missionsDashboardSchema, type MissionsDashboardData } from "@/lib/domain/missions";
+import { BenchmarksSection } from "./benchmarks/benchmarks-section";
 import { MissionsTabs } from "./missions-tabs";
 import { SurvivorMissions } from "./survivor-missions";
 import { CoachWorkouts } from "./coach-workouts";
@@ -24,9 +25,11 @@ function SeasonStrip({ season }: { season: NonNullable<MissionsDashboardData["se
   );
 }
 
-export function MissionsDashboard({ data, state = "empty" }: {
+export function MissionsDashboard({ data, state = "empty", benchmarks = false }: {
   data?: unknown;
   state?: "empty" | "loading" | "error";
+  // Benchmarks ships dark: the page says whether this member may see it (BENCHMARKS flag).
+  benchmarks?: boolean;
 }) {
   const parsed = data == null ? null : missionsDashboardSchema.safeParse(data);
   const unavailable = state === "error" || (parsed !== null && !parsed.success);
@@ -46,6 +49,8 @@ export function MissionsDashboard({ data, state = "empty" }: {
       </div>}
       {progress?.season && (progress.season.share || progress.season.holiday || !progress.season.joined
         ? <SurvivorMissions season={progress.season} /> : <SeasonStrip season={progress.season} />)}
+      {/* Benchmarks sit right under the week's challenge (Nash, 7 Dec). */}
+      {progress && benchmarks && <BenchmarksSection season={progress.season} />}
       <MissionsTabs weekly={<>
         <CoachWorkouts workouts={progress?.workouts ?? []} paused={progress?.season?.holiday?.on ?? false} />
         <TiltCard max={4} still={!core} className="missions-core" aria-labelledby="missions-core-heading">

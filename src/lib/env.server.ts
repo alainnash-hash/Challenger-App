@@ -27,6 +27,10 @@ const serverEnvSchema = publicEnvSchema.extend({
   // 2026-12-03 after the security review found a sign-in email could be changed
   // to someone else's before linking; back on once that is fixed and reviewed.
   REWARDS_SELF_LINK_ENABLED: optionalText,
+  // Benchmarks ships dark (7 Dec): "on" for everyone, "test" for the member numbers in BENCHMARKS_TEST_MEMBERS
+  // (comma separated), anything else (or unset) off. See domain/benchmark-flag.
+  BENCHMARKS: optionalText,
+  BENCHMARKS_TEST_MEMBERS: optionalText,
 });
 
 export function selfLinkEnabled(env: { REWARDS_SELF_LINK_ENABLED?: string }) {
