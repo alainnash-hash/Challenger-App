@@ -136,56 +136,6 @@ export type Database = {
           },
         ]
       }
-      community_goal_progress: {
-        Row: {
-          as_of: string
-          event_seq: number
-          member_days: number
-          month: string
-          updated_at: string
-        }
-        ComputedFields: never
-        Insert: {
-          as_of: string
-          event_seq?: number
-          member_days: number
-          month: string
-          updated_at?: string
-        }
-        Update: {
-          as_of?: string
-          event_seq?: number
-          member_days?: number
-          month?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      community_goals: {
-        Row: {
-          awarded_at: string | null
-          min_visits: number
-          month: string
-          reward: string
-          target: number
-        }
-        ComputedFields: never
-        Insert: {
-          awarded_at?: string | null
-          min_visits?: number
-          month: string
-          reward: string
-          target: number
-        }
-        Update: {
-          awarded_at?: string | null
-          min_visits?: number
-          month?: string
-          reward?: string
-          target?: number
-        }
-        Relationships: []
-      }
       benchmark_entries: {
         Row: {
           created_at: string
@@ -292,6 +242,56 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      community_goal_progress: {
+        Row: {
+          as_of: string
+          event_seq: number
+          member_days: number
+          month: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          as_of: string
+          event_seq?: number
+          member_days: number
+          month: string
+          updated_at?: string
+        }
+        Update: {
+          as_of?: string
+          event_seq?: number
+          member_days?: number
+          month?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      community_goals: {
+        Row: {
+          awarded_at: string | null
+          min_visits: number
+          month: string
+          reward: string
+          target: number
+        }
+        ComputedFields: never
+        Insert: {
+          awarded_at?: string | null
+          min_visits?: number
+          month: string
+          reward: string
+          target: number
+        }
+        Update: {
+          awarded_at?: string | null
+          min_visits?: number
+          month?: string
+          reward?: string
+          target?: number
+        }
+        Relationships: []
       }
       community_photos: {
         Row: {
@@ -1710,7 +1710,10 @@ export type Database = {
         Args: { p_better: string; p_name: string; p_unit: string }
         Returns: Json
       }
-      benchmark_beat_points: { Args: Record<PropertyKey, never>; Returns: number }
+      benchmark_beat_points: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       benchmark_delete_entry: { Args: { p_id: string }; Returns: Json }
       benchmark_format: {
         Args: { p_reps: number; p_unit: string; p_value: number }
@@ -1718,12 +1721,22 @@ export type Database = {
       }
       benchmark_list: { Args: Record<PropertyKey, never>; Returns: Json }
       benchmark_record: {
-        Args: { p_exercise: string; p_note: string; p_reps: number; p_value: number }
+        Args: {
+          p_exercise: string
+          p_note: string
+          p_reps: number
+          p_value: number
+        }
         Returns: Json
       }
       benchmark_share: { Args: { p_entry: string }; Returns: Json }
       benchmark_week1_baseline: {
-        Args: { p_exercise: string; p_from: string; p_member: string; p_mission: string }
+        Args: {
+          p_exercise: string
+          p_from: string
+          p_member: string
+          p_mission: string
+        }
         Returns: Json
       }
       claim_member_number: {
