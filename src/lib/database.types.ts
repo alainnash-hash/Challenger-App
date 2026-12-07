@@ -1725,9 +1725,9 @@ export type Database = {
       apply_attendance_days: { Args: { p_events: Json }; Returns: Json }
       apply_gym_month_totals: { Args: { p_events: Json }; Returns: Json }
       apply_membership_changes: { Args: { p_events: Json }; Returns: Json }
+      award_badges_daily: { Args: Record<PropertyKey, never>; Returns: Json }
       award_community_goal: { Args: Record<PropertyKey, never>; Returns: Json }
       award_season_prizes: { Args: Record<PropertyKey, never>; Returns: Json }
-      award_badges_daily: { Args: Record<PropertyKey, never>; Returns: Json }
       award_week_bonus: { Args: { p_week_start: string }; Returns: Json }
       away_refusal: {
         Args: {
@@ -1740,6 +1740,15 @@ export type Database = {
         }
         Returns: string
       }
+      badge_counts: { Args: { p_member: string }; Returns: Json }
+      badge_grant: {
+        Args: { p_badge: string; p_member: string }
+        Returns: boolean
+      }
+      badge_mark_seen: { Args: { p_badge: string }; Returns: Json }
+      badge_rank: { Args: { p_badge: string }; Returns: number }
+      badge_target: { Args: { p_badge: string }; Returns: number }
+      badges_refresh_member: { Args: { p_member: string }; Returns: number }
       benchmark_add_exercise: {
         Args: { p_better: string; p_name: string; p_unit: string }
         Returns: Json
@@ -1773,12 +1782,6 @@ export type Database = {
         }
         Returns: Json
       }
-      badge_counts: { Args: { p_member: string }; Returns: Json }
-      badge_grant: { Args: { p_badge: string; p_member: string }; Returns: boolean }
-      badge_mark_seen: { Args: { p_badge: string }; Returns: Json }
-      badge_rank: { Args: { p_badge: string }; Returns: number }
-      badge_target: { Args: { p_badge: string }; Returns: number }
-      badges_refresh_member: { Args: { p_member: string }; Returns: number }
       claim_member_number: {
         Args: { p_member_id: string; p_number: string; p_token: string }
         Returns: Json
