@@ -167,3 +167,18 @@ describe("the Coach label in Community", () => {
     expect(mine.replies.map((r) => [r.body, r.coach]).sort()).toEqual([["Nice work", true], ["Thanks!", false]]);
   });
 });
+
+// Jimmy's check (8 Dec): leaving the standings must not empty a coach's own numbers. Their Survivor card reads
+// own_season_sessions and my_season_points (-> own_season_points), which read their own days and ledger, never the standings.
+describe("a coach's own progress", () => {
+  it("still shows their own sessions and points, while the standings leave them out", async () => {
+    const coach = await member("staff");
+    await join(coach);
+    await visits(coach, ["2026-11-17", "2026-11-18", "2026-11-19"], 25);
+    const own = await one<{ sessions: number; points: number }>(
+      "select public.own_season_sessions(x, $2) as sessions, public.own_season_points(x, $2) as points from public.seasons x where x.id = $1", [season, coach.id]);
+    expect(own).toEqual({ sessions: 3, points: 75 });
+    const standing = await rows("select 1 from public.seasons x, public.season_standings(x) s where x.id = $1 and s.member_id = $2", [season, coach.id]);
+    expect(standing).toHaveLength(0);
+  });
+});
