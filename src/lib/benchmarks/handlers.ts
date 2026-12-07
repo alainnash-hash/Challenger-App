@@ -3,7 +3,7 @@ import "server-only";
 import type { z } from "zod";
 import { getAuthEnv } from "@/lib/auth/env";
 import { privateAuthResponse, readAuthJson } from "@/lib/auth/http";
-import { addBenchmarkExerciseSchema, benchmarkListSchema, recordBenchmarkSchema, shareBenchmarkSchema } from "@/lib/domain/benchmarks";
+import { addBenchmarkExerciseSchema, benchmarkListSchema, benchmarkSideQuestSchema, recordBenchmarkSchema, shareBenchmarkSchema } from "@/lib/domain/benchmarks";
 import { isSameOriginPost } from "@/lib/domain/auth";
 import { takeRateLimit } from "@/lib/security/rate-limit";
 import { createClient } from "@/lib/supabase/server";
@@ -68,7 +68,7 @@ export async function getBenchmarks(request: Request): Promise<Response> {
     const answer = answerOf(data);
     if (error || !answer) return unavailable();
     if (answer.result !== "ok") return commonFailure(answer.result) ?? unavailable();
-    const parsed = benchmarkListSchema.safeParse({ exercises: answer.exercises });
+    const parsed = benchmarkListSchema.safeParse({ exercises: answer.exercises, retest: answer.retest });
     return parsed.success ? json(parsed.data, 200) : unavailable();
   } catch {
     return unavailable();
@@ -76,7 +76,8 @@ export async function getBenchmarks(request: Request): Promise<Response> {
 }
 
 // POST /api/benchmarks/record {exerciseId, value, reps?, note?}
-//   200 {result: "recorded", entry: {id, value, reps, recordedOn, note}, pb, challenge: "done"|"already"|null, sideQuest: "done"|null}
+//   200 {result: "recorded", entry: {id, value, reps, recordedOn, note}, pb, challenge: "done"|"already"|null,
+//        sideQuest: {result: "done", points} | null}   (points come from the server)
 export async function recordBenchmark(request: Request): Promise<Response> {
   try {
     const context = await signedIn(request, true);
@@ -89,12 +90,14 @@ export async function recordBenchmark(request: Request): Promise<Response> {
     const answer = answerOf(data);
     if (error || !answer) return unavailable();
     switch (answer.result) {
-      case "recorded":
+      case "recorded": {
+        const sideQuest = benchmarkSideQuestSchema.safeParse(answer.sideQuest);
         return json({
           result: "recorded", entry: answer.entry, pb: answer.pb === true,
           challenge: answer.challenge === "done" || answer.challenge === "already" ? answer.challenge : null,
-          sideQuest: answer.sideQuest === "done" ? "done" : null,
+          sideQuest: sideQuest.success ? sideQuest.data : null,
         }, 200);
+      }
       case "invalid": return json({ error: "invalid", field: typeof answer.field === "string" ? answer.field : "value" }, 400);
       case "not_found": return json({ error: "not_found" }, 404);
       default: return commonFailure(answer.result) ?? unavailable();

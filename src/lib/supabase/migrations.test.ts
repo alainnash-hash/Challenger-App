@@ -338,11 +338,31 @@ describe("benchmarks migration", () => {
     expect(text).not.toMatch(/function public\.benchmark_record\([^)]*(date|recorded_on)/);
   });
   it("pays the side quest through the ledger once, as a public source, and completes the challenge only through survivor_complete_challenge", () => {
-    expect(text).toContain("values (v_member, 50, 'beat your benchmark', 'benchmark_beat', v_member::text || ':' || v_season.id::text)");
+    expect(text).toContain("values (v_member, public.benchmark_beat_points(), 'beat your benchmark', 'benchmark_beat', v_member::text || ':' || v_season.id::text)");
     expect(text).toContain("on conflict (source_type, source_id) do nothing");
     expect(text).toContain("public.survivor_complete_challenge(v_w1.id, p_value::int)");
     expect(text).not.toContain("bonus_mission");
     expect(text).not.toMatch(/insert into public\.(season_missions|mission_completions)/);
+  });
+  it("takes the side quest's points and the member's week-1 time from one place each, and tells the app both", () => {
+    expect(text).toContain("create or replace function public.benchmark_beat_points()");
+    expect(text).toContain("as $$ select 50 $$;");
+    expect(text).toContain("revoke all on function public.benchmark_beat_points() from public, anon, authenticated, service_role;");
+    expect(text).toContain("revoke all on function public.benchmark_week1_baseline(uuid, uuid, uuid, date) from public, anon, authenticated, service_role;");
+    // Both the payment and the list use the one baseline helper and the one points helper (no second copy of the rule).
+    expect(text.match(/public\.benchmark_week1_baseline\(v_member, v_w1\.id, /g)?.length).toBe(2);
+    expect(text.match(/public\.benchmark_beat_points\(\)/g)?.length).toBeGreaterThanOrEqual(5);
+    expect(text).not.toMatch(/values \(v_member, \d+,/);
+    expect(text).toContain("v_side := jsonb_build_object('result', 'done', 'points', public.benchmark_beat_points())");
+    // The helper's tie goes to the benchmark entry; the challenge time only wins when it is strictly faster.
+    expect(text).toContain("if v_challenge is null or (v_entry is not null and v_entry <= v_challenge) then");
+    expect(text).toContain("'benchmark')");
+    expect(text).toContain("'challenge')");
+    // The list's retest block: week-6 window, joined, not on holiday, already paid, from the ledger key the payment uses.
+    expect(text).toContain("'baselineseconds', v_base -> 'seconds', 'baselinesource', v_base -> 'source'".toLowerCase());
+    expect(text).toContain("v_today between v_w1.unlocks_on + 35 and v_w1.unlocks_on + 41\n          and exists (select 1 from public.season_members where season_id = v_season.id and member_id = v_member)\n          and not public.holiday_on(v_member, v_season, v_today)");
+    expect(text).toContain("'done', exists (select 1 from public.points_ledger where source_type = 'benchmark_beat' and source_id = v_member::text || ':' || v_season.id::text)");
+    expect(text).toContain("'exercises', v_out, 'retest', v_retest");
   });
   it("shares only through community_post, built in the database, and only for an improvement", () => {
     expect(text).toContain("public.community_post(");

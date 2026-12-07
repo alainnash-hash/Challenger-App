@@ -16,10 +16,10 @@ export async function loadBenchmarks(): Promise<BenchmarksLoad> {
     if (authError || !auth?.claims?.sub) return { kind: "signed_out" };
     const { data, error } = await client.rpc("benchmark_list");
     if (error || !data || typeof data !== "object" || Array.isArray(data)) return { kind: "unavailable" };
-    const answer = data as { result?: unknown; exercises?: unknown };
+    const answer = data as { result?: unknown; exercises?: unknown; retest?: unknown };
     if (answer.result === "not_linked") return { kind: "unlinked" };
     if (answer.result !== "ok") return { kind: "unavailable" };
-    const parsed = benchmarkListSchema.safeParse({ exercises: answer.exercises });
+    const parsed = benchmarkListSchema.safeParse({ exercises: answer.exercises, retest: answer.retest });
     return parsed.success ? { kind: "linked", data: parsed.data } : { kind: "unavailable" };
   } catch {
     return { kind: "unavailable" };

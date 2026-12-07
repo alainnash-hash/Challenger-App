@@ -39,7 +39,21 @@ export const benchmarkExerciseSchema = z.object({
     canShare: z.boolean(),
   }).strict()).max(50),
 }).strict();
-export const benchmarkListSchema = z.object({ exercises: z.array(benchmarkExerciseSchema) }).strict();
+// The running season's Beat Your Benchmark (the 1,000 m row): the member's week-1 time (from a benchmark entry
+// or the week-1 challenge form: the faster of the two, and which one it was), whether beating it would pay right
+// now (week 6, joined, not on holiday), whether it already paid, and what it pays (from the server, never a
+// constant in the app). No season running: nulls, false, and the points.
+export const benchmarkRetestSchema = z.object({
+  baselineSeconds: z.number().nullable(),
+  baselineSource: z.enum(["benchmark", "challenge"]).nullable(),
+  week6Open: z.boolean(),
+  done: z.boolean(),
+  points: z.number().int(),
+}).strict();
+export const benchmarkListSchema = z.object({ exercises: z.array(benchmarkExerciseSchema), retest: benchmarkRetestSchema }).strict();
+export type BenchmarkRetest = z.infer<typeof benchmarkRetestSchema>;
+// What POST /api/benchmarks/record says about the side quest when this entry paid it.
+export const benchmarkSideQuestSchema = z.object({ result: z.literal("done"), points: z.number().int() }).strict();
 export type BenchmarkExercise = z.infer<typeof benchmarkExerciseSchema>;
 export type BenchmarkList = z.infer<typeof benchmarkListSchema>;
 

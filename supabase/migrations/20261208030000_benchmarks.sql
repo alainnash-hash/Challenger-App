@@ -104,6 +104,34 @@ begin
   return jsonb_build_object('result', 'added', 'exercise', jsonb_build_object('id', v_row.id, 'name', v_row.name, 'unit', v_row.unit, 'better', v_row.better));
 end $$;
 
+-- 4b. Two helpers for the Beat Your Benchmark side quest, so the payment and the list can never disagree.
+-- benchmark_beat_points(): what the side quest pays (the app shows this number, it never hard-codes it).
+-- benchmark_week1_baseline(): the member's week-1 time for the 1,000 m row, the faster of their fastest week-1
+-- row entry and their week-1 challenge time, with where it came from ('benchmark' on a tie, else 'challenge').
+-- null when they have neither. Neither can be called by anyone; the member functions below use them.
+create or replace function public.benchmark_beat_points()
+returns int language sql immutable set search_path = ''
+as $$ select 50 $$;
+revoke all on function public.benchmark_beat_points() from public, anon, authenticated, service_role;
+
+create or replace function public.benchmark_week1_baseline(p_member uuid, p_mission uuid, p_exercise uuid, p_from date)
+returns jsonb language plpgsql stable set search_path = ''
+as $$
+declare
+  v_entry numeric;
+  v_challenge numeric;
+begin
+  select min(value) into v_entry from public.benchmark_entries
+    where member_id = p_member and exercise_id = p_exercise and recorded_on between p_from and p_from + 6;
+  select result_seconds into v_challenge from public.mission_completions where member_id = p_member and mission_id = p_mission;
+  if v_entry is null and v_challenge is null then return null; end if;
+  if v_challenge is null or (v_entry is not null and v_entry <= v_challenge) then
+    return jsonb_build_object('seconds', v_entry, 'source', 'benchmark');
+  end if;
+  return jsonb_build_object('seconds', v_challenge, 'source', 'challenge');
+end $$;
+revoke all on function public.benchmark_week1_baseline(uuid, uuid, uuid, date) from public, anon, authenticated, service_role;
+
 -- 5. The member records a number (today, gym time). Rules by unit: kg 1 to 500 in steps of 0.5 with reps 1 to 20;
 -- reps 1 to 500, whole; seconds 30 to 36000, whole; the reps field only for kg. At most 30 a day.
 -- pb: strictly better than every earlier entry of that exercise (the first entry has nothing to beat).
@@ -111,7 +139,7 @@ end $$;
 -- through survivor_complete_challenge (its own rules: joined, current, not on holiday, 30 to 7200 s, once);
 -- challenge says done | already | null. A week-6 row time that beats the member's week-1 time (their fastest
 -- week-1 row entry or their challenge time, whichever is faster) pays the +50 Beat Your Benchmark once, for a
--- joined, current member not on holiday; sideQuest says done | null.
+-- joined, current member not on holiday; sideQuest says {result: 'done', points} | null.
 -- Answers: recorded | invalid (with the field) | not_found | limited | not_linked | not_current.
 create or replace function public.benchmark_record(p_exercise uuid, p_value numeric, p_reps int, p_note text)
 returns jsonb language plpgsql security definer set search_path = ''
@@ -128,7 +156,7 @@ declare
   v_w1 public.season_missions;
   v_baseline numeric;
   v_challenge text;
-  v_side text;
+  v_side jsonb;
   v_res text;
   v_rows int;
 begin
@@ -171,16 +199,13 @@ begin
         if v_today between v_w1.unlocks_on + 35 and v_w1.unlocks_on + 41
            and exists (select 1 from public.season_members where season_id = v_season.id and member_id = v_member)
            and not public.holiday_on(v_member, v_season, v_today) then
-          select least(
-            (select min(value) from public.benchmark_entries where member_id = v_member and exercise_id = v_ex.id
-               and recorded_on between v_w1.unlocks_on and v_w1.unlocks_on + 6),
-            (select result_seconds from public.mission_completions where member_id = v_member and mission_id = v_w1.id)) into v_baseline;
+          v_baseline := (public.benchmark_week1_baseline(v_member, v_w1.id, v_ex.id, v_w1.unlocks_on) ->> 'seconds')::numeric;
           if v_baseline is not null and p_value < v_baseline then
             insert into public.points_ledger (member_id, amount, reason, source_type, source_id)
-              values (v_member, 50, 'Beat Your Benchmark', 'benchmark_beat', v_member::text || ':' || v_season.id::text)
+              values (v_member, public.benchmark_beat_points(), 'Beat Your Benchmark', 'benchmark_beat', v_member::text || ':' || v_season.id::text)
               on conflict (source_type, source_id) do nothing;
             get diagnostics v_rows = row_count;
-            if v_rows = 1 then v_side := 'done'; end if;
+            if v_rows = 1 then v_side := jsonb_build_object('result', 'done', 'points', public.benchmark_beat_points()); end if;
           end if;
         end if;
       end if;
@@ -245,7 +270,9 @@ end $$;
 -- 8. The member's own benchmarks: every exercise they can use (the seven defaults even when empty, then their
 -- own), each with its first, latest and best entry and their dates, and the history (newest first, up to 50
 -- entries) with a pb flag, whether it was shared, and canShare. "Best" is the heaviest (or highest, or fastest)
--- value, ties broken by more reps. Answers the member's own data only; not_linked otherwise.
+-- value, ties broken by more reps. Also 'retest': {baselineSeconds, baselineSource ('benchmark' | 'challenge'),
+-- week6Open, done, points} for the running season's Beat Your Benchmark (nulls and false when no season runs).
+-- Answers the member's own data only; not_linked otherwise.
 create or replace function public.benchmark_list()
 returns jsonb language plpgsql stable security definer set search_path = ''
 as $$
@@ -257,8 +284,32 @@ declare
   v_first jsonb;
   v_latest jsonb;
   v_best jsonb;
+  v_today date := public.gym_today();
+  v_season public.seasons;
+  v_w1 public.season_missions;
+  v_row uuid;
+  v_base jsonb;
+  v_retest jsonb := jsonb_build_object('baselineSeconds', null, 'baselineSource', null, 'week6Open', false, 'done', false, 'points', public.benchmark_beat_points());
 begin
   if v_member is null then return jsonb_build_object('result', 'not_linked'); end if;
+  -- The retest block, for the running season: the member's week-1 row time (from a benchmark entry or the week-1
+  -- challenge form), whether beating it would pay right now, and whether it has already paid.
+  v_season := public.running_season(v_today);
+  if v_season.id is not null then
+    select * into v_w1 from public.season_missions
+      where season_id = v_season.id and week = 1 and place = 'challenge' and proof = 'time' and archived_at is null;
+    select id into v_row from public.benchmark_exercises where slug = 'row-1000m';
+    if v_w1.id is not null then
+      v_base := public.benchmark_week1_baseline(v_member, v_w1.id, v_row, v_w1.unlocks_on);
+      v_retest := jsonb_build_object(
+        'baselineSeconds', v_base -> 'seconds', 'baselineSource', v_base -> 'source',
+        'week6Open', (v_today between v_w1.unlocks_on + 35 and v_w1.unlocks_on + 41
+          and exists (select 1 from public.season_members where season_id = v_season.id and member_id = v_member)
+          and not public.holiday_on(v_member, v_season, v_today)),
+        'done', exists (select 1 from public.points_ledger where source_type = 'benchmark_beat' and source_id = v_member::text || ':' || v_season.id::text),
+        'points', public.benchmark_beat_points());
+    end if;
+  end if;
   for r in select * from public.benchmark_exercises e where e.archived_at is null and (e.member_id is null or e.member_id = v_member)
            order by (e.member_id is not null), e.sort, lower(e.name) loop
     with ent as (
@@ -282,7 +333,7 @@ begin
       'id', r.id, 'slug', r.slug, 'name', r.name, 'unit', r.unit, 'better', r.better, 'custom', r.member_id is not null, 'takesReps', r.unit = 'kg',
       'first', v_first, 'latest', v_latest, 'best', v_best, 'entries', v_entries));
   end loop;
-  return jsonb_build_object('result', 'ok', 'exercises', v_out);
+  return jsonb_build_object('result', 'ok', 'exercises', v_out, 'retest', v_retest);
 end $$;
 
 -- Members only: the five functions the app calls (never visitors; the server role can call them too but has no

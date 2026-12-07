@@ -29,6 +29,7 @@ beforeEach(() => {
   mocks.env.mockReturnValue({ siteUrl: "https://rewards.example.test", emailEnabled: true });
 });
 
+const retest = { baselineSeconds: 252, baselineSource: "challenge", week6Open: true, done: false, points: 50 };
 const exercise = {
   id: exerciseId, slug: "back-squat", name: "Back squat", unit: "kg", better: "higher", custom: false, takesReps: true,
   first: { id: entryId, value: 100, reps: 5, recordedOn: "2026-12-07" }, latest: { id: entryId, value: 100, reps: 5, recordedOn: "2026-12-07" }, best: { id: entryId, value: 100, reps: 5, recordedOn: "2026-12-07" },
@@ -37,11 +38,11 @@ const exercise = {
 
 describe("GET /api/benchmarks", () => {
   it("returns the member's exercises, never cached, from their own session", async () => {
-    answer({ result: "ok", exercises: [exercise] });
+    answer({ result: "ok", exercises: [exercise], retest });
     const response = await listRoute(get());
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("private, no-store");
-    expect(await response.json()).toEqual({ exercises: [exercise] });
+    expect(await response.json()).toEqual({ exercises: [exercise], retest });
     expect(mocks.rpc).toHaveBeenCalledWith("benchmark_list");
     expect(mocks.limit).toHaveBeenCalledWith("member-benchmarks", "user-1", 120, 60);
   });
@@ -61,10 +62,27 @@ describe("GET /api/benchmarks", () => {
     expect(JSON.stringify(await failed.json())).toBe('{"error":"unavailable"}');
   });
   it("503 when the database answers something that is not the agreed shape (it is never passed on)", async () => {
-    answer({ result: "ok", exercises: [{ ...exercise, extra: "x" }] });
+    answer({ result: "ok", exercises: [{ ...exercise, extra: "x" }], retest });
     expect((await listRoute(get())).status).toBe(503);
-    answer({ result: "ok", exercises: [{ ...exercise, unit: "miles" }] });
+    answer({ result: "ok", exercises: [{ ...exercise, unit: "miles" }], retest });
     expect((await listRoute(get())).status).toBe(503);
+  });
+  it("503 when the retest block is missing or is not the agreed shape (the app is never told a guess)", async () => {
+    answer({ result: "ok", exercises: [exercise] });
+    expect((await listRoute(get())).status).toBe(503);
+    answer({ result: "ok", exercises: [exercise], retest: { ...retest, baselineSource: "guess" } });
+    expect((await listRoute(get())).status).toBe(503);
+    answer({ result: "ok", exercises: [exercise], retest: { ...retest, extra: 1 } });
+    expect((await listRoute(get())).status).toBe(503);
+    answer({ result: "ok", exercises: [exercise], retest: { ...retest, points: "50" } });
+    expect((await listRoute(get())).status).toBe(503);
+  });
+  it("passes the no-season retest through: nulls, closed, and the points from the server", async () => {
+    const quiet = { baselineSeconds: null, baselineSource: null, week6Open: false, done: false, points: 50 };
+    answer({ result: "ok", exercises: [], retest: quiet });
+    expect((await (await listRoute(get())).json()).retest).toEqual(quiet);
+    answer({ result: "ok", exercises: [], retest: { ...quiet, points: 75 } });
+    expect((await (await listRoute(get())).json()).retest.points).toBe(75);
   });
   it("503 without detail when the database call throws (the error text never reaches the member)", async () => {
     mocks.rpc.mockRejectedValue(new Error("connection string secret"));
@@ -72,7 +90,7 @@ describe("GET /api/benchmarks", () => {
     expect([response.status, JSON.stringify(await response.json())]).toEqual([503, '{"error":"unavailable"}']);
   });
   it("needs no Origin (a page load), but still no other site's cookie tricks: it is the member's own session", async () => {
-    answer({ result: "ok", exercises: [] });
+    answer({ result: "ok", exercises: [], retest });
     expect((await listRoute(get())).status).toBe(200);
   });
 });
@@ -94,12 +112,20 @@ describe("POST /api/benchmarks/record", () => {
     expect(mocks.rpc).toHaveBeenLastCalledWith("benchmark_record", { p_exercise: exerciseId, p_value: 25, p_reps: null, p_note: null });
   });
   it("passes the challenge and side quest outcomes through, and nothing else", async () => {
-    answer({ ...recorded, challenge: "done", sideQuest: "done", secret: "x" });
+    answer({ ...recorded, challenge: "done", sideQuest: { result: "done", points: 50 }, secret: "x" });
     const done = await (await recordRoute(post("record", body))).json();
-    expect([done.challenge, done.sideQuest, "secret" in done]).toEqual(["done", "done", false]);
+    expect([done.challenge, done.sideQuest, "secret" in done]).toEqual(["done", { result: "done", points: 50 }, false]);
     answer({ ...recorded, challenge: "already", sideQuest: "garbage" });
     const odd = await (await recordRoute(post("record", body))).json();
     expect([odd.challenge, odd.sideQuest]).toEqual(["already", null]);
+    // The old string, a missing points, a wrong result, extra keys and text points are all dropped to null.
+    for (const sideQuest of ["done", { result: "done" }, { result: "other", points: 50 }, { result: "done", points: 50, extra: 1 }, { result: "done", points: "50" }]) {
+      answer({ ...recorded, sideQuest });
+      expect((await (await recordRoute(post("record", body))).json()).sideQuest).toBeNull();
+    }
+    // The points are the server's number, not a constant here.
+    answer({ ...recorded, sideQuest: { result: "done", points: 75 } });
+    expect((await (await recordRoute(post("record", body))).json()).sideQuest).toEqual({ result: "done", points: 75 });
     answer({ ...recorded, challenge: "on_holiday" });
     expect((await (await recordRoute(post("record", body))).json()).challenge).toBeNull();
   });

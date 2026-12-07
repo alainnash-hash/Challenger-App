@@ -1681,6 +1681,7 @@ export type Database = {
         Args: { p_better: string; p_name: string; p_unit: string }
         Returns: Json
       }
+      benchmark_beat_points: { Args: Record<PropertyKey, never>; Returns: number }
       benchmark_delete_entry: { Args: { p_id: string }; Returns: Json }
       benchmark_format: {
         Args: { p_reps: number; p_unit: string; p_value: number }
@@ -1692,6 +1693,10 @@ export type Database = {
         Returns: Json
       }
       benchmark_share: { Args: { p_entry: string }; Returns: Json }
+      benchmark_week1_baseline: {
+        Args: { p_exercise: string; p_from: string; p_member: string; p_mission: string }
+        Returns: Json
+      }
       claim_member_number: {
         Args: { p_member_id: string; p_number: string; p_token: string }
         Returns: Json

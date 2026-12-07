@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  addBenchmarkExerciseSchema, benchmarkListSchema, formatBenchmark, recordBenchmarkSchema, shareBenchmarkSchema,
+  addBenchmarkExerciseSchema, benchmarkListSchema, benchmarkSideQuestSchema, formatBenchmark, recordBenchmarkSchema, shareBenchmarkSchema,
 } from "./benchmarks";
 
 const id = "5c1e7a42-8b3d-4f60-9a21-3d4e5f6a7b8c";
+const retest = { baselineSeconds: 252, baselineSource: "benchmark", week6Open: true, done: false, points: 50 };
 const point = { id, value: 100, reps: 5, recordedOn: "2026-12-07" };
 const exercise = {
   id, slug: "back-squat", name: "Back squat", unit: "kg", better: "higher", custom: false, takesReps: true,
@@ -13,18 +14,43 @@ const exercise = {
 
 describe("benchmark list schema", () => {
   it("accepts the agreed shape, including a default with no entries yet", () => {
-    expect(benchmarkListSchema.safeParse({ exercises: [exercise] }).success).toBe(true);
-    expect(benchmarkListSchema.safeParse({ exercises: [{ ...exercise, first: null, latest: null, best: null, entries: [] }] }).success).toBe(true);
-    expect(benchmarkListSchema.safeParse({ exercises: [{ ...exercise, slug: null, custom: true }] }).success).toBe(true);
+    expect(benchmarkListSchema.safeParse({ retest, exercises: [exercise] }).success).toBe(true);
+    expect(benchmarkListSchema.safeParse({ retest, exercises: [{ ...exercise, first: null, latest: null, best: null, entries: [] }] }).success).toBe(true);
+    expect(benchmarkListSchema.safeParse({ retest, exercises: [{ ...exercise, slug: null, custom: true }] }).success).toBe(true);
   });
   it("rejects a shape it was not told about: an extra key, a bad unit, a bad date, over 50 entries", () => {
-    expect(benchmarkListSchema.safeParse({ exercises: [], memberId: id }).success).toBe(false);
-    expect(benchmarkListSchema.safeParse({ exercises: [{ ...exercise, memberId: id }] }).success).toBe(false);
-    expect(benchmarkListSchema.safeParse({ exercises: [{ ...exercise, unit: "miles" }] }).success).toBe(false);
-    expect(benchmarkListSchema.safeParse({ exercises: [{ ...exercise, first: { ...point, recordedOn: "7 Dec" } }] }).success).toBe(false);
+    expect(benchmarkListSchema.safeParse({ retest, exercises: [], memberId: id }).success).toBe(false);
+    expect(benchmarkListSchema.safeParse({ retest, exercises: [{ ...exercise, memberId: id }] }).success).toBe(false);
+    expect(benchmarkListSchema.safeParse({ retest, exercises: [{ ...exercise, unit: "miles" }] }).success).toBe(false);
+    expect(benchmarkListSchema.safeParse({ retest, exercises: [{ ...exercise, first: { ...point, recordedOn: "7 Dec" } }] }).success).toBe(false);
     const entry = exercise.entries[0]!;
-    expect(benchmarkListSchema.safeParse({ exercises: [{ ...exercise, entries: Array.from({ length: 51 }, () => entry) }] }).success).toBe(false);
-    expect(benchmarkListSchema.safeParse({ exercises: [{ ...exercise, entries: [{ ...entry, memberId: id }] }] }).success).toBe(false);
+    expect(benchmarkListSchema.safeParse({ retest, exercises: [{ ...exercise, entries: Array.from({ length: 51 }, () => entry) }] }).success).toBe(false);
+    expect(benchmarkListSchema.safeParse({ retest, exercises: [{ ...exercise, entries: [{ ...entry, memberId: id }] }] }).success).toBe(false);
+  });
+});
+
+describe("retest block and side quest answer", () => {
+  const list = (value: unknown) => benchmarkListSchema.safeParse({ exercises: [], retest: value }).success;
+  it("accepts a baseline from either source, and the quiet no-season block", () => {
+    expect(list(retest)).toBe(true);
+    expect(list({ ...retest, baselineSource: "challenge" })).toBe(true);
+    expect(list({ baselineSeconds: null, baselineSource: null, week6Open: false, done: false, points: 50 })).toBe(true);
+  });
+  it("is required, strict, and takes no guessed source or text points", () => {
+    expect(benchmarkListSchema.safeParse({ exercises: [] }).success).toBe(false);
+    expect(list(null)).toBe(false);
+    expect(list({ ...retest, extra: 1 })).toBe(false);
+    expect(list({ ...retest, baselineSource: "guess" })).toBe(false);
+    expect(list({ ...retest, points: "50" })).toBe(false);
+    expect(list({ ...retest, points: 12.5 })).toBe(false);
+    expect(list({ ...retest, week6Open: "yes" })).toBe(false);
+    expect(list({ baselineSeconds: 252, baselineSource: "benchmark", week6Open: true, done: false })).toBe(false);
+  });
+  it("the side quest answer is exactly {result: 'done', points}", () => {
+    expect(benchmarkSideQuestSchema.safeParse({ result: "done", points: 50 }).success).toBe(true);
+    for (const bad of ["done", null, { result: "done" }, { result: "no", points: 50 }, { result: "done", points: "50" }, { result: "done", points: 50, extra: 1 }]) {
+      expect(benchmarkSideQuestSchema.safeParse(bad).success).toBe(false);
+    }
   });
 });
 
