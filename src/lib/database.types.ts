@@ -1014,6 +1014,7 @@ export type Database = {
           prize_text: string | null
           reward_text: string | null
           share_points: number
+          singlet_order_cutoff: string | null
           slug: string
           starts_on: string
           target_points: number
@@ -1042,6 +1043,7 @@ export type Database = {
           prize_text?: string | null
           reward_text?: string | null
           share_points: number
+          singlet_order_cutoff?: string | null
           slug: string
           starts_on: string
           target_points?: number
@@ -1060,6 +1062,7 @@ export type Database = {
           prize_text?: string | null
           reward_text?: string | null
           share_points?: number
+          singlet_order_cutoff?: string | null
           slug?: string
           starts_on?: string
           target_points?: number
@@ -1941,6 +1944,7 @@ export type Database = {
           prize_text: string | null
           reward_text: string | null
           share_points: number
+          singlet_order_cutoff: string | null
           slug: string
           starts_on: string
           target_points: number

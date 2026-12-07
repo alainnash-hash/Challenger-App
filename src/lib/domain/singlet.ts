@@ -24,12 +24,14 @@ export const singletSizeLabel = (value: string) => {
 export const singletReached = (season: { joined: boolean; week: number; sessions: number; target: number; points?: number | null; targetPoints?: number }) =>
   season.joined && season.week >= 1 && season.sessions >= season.target && pointsReached(season);
 
-// What set_singlet_size answered, as the route passes it on (see
-// src/lib/survivor/singlet-action.ts), in plain words for the member. The two
-// "existing copy" lines are the ones the rest of Survivor already uses.
+// What set_singlet_size answered (migration 20261208040000: the pre-order), as the route passes
+// it on (see src/lib/survivor/singlet-action.ts), in plain words for the member. The
+// "existing copy" lines are the ones the rest of Survivor already uses. 'saved' replaces the old
+// 'size_saved', and there is no 'not_reached' any more: anyone joined can ask for a size, and
+// they can change it until the season's order cut-off, after which 'locked' (a first pick still goes through).
 export const singletMessages: Record<string, { text: string; tone: "good" | "info" }> = {
-  size_saved: { text: "Size saved.", tone: "good" },
-  not_reached: { text: "Keep going, you’re not at 21 yet.", tone: "info" },
+  saved: { text: "Size saved.", tone: "good" },
+  locked: { text: "Sizes are locked now, the order has gone in. Please ask reception if yours needs changing.", tone: "info" },
   not_current: { text: "Your membership isn’t current, so Survivor is paused. Please see reception.", tone: "info" },
   not_linked: { text: "Link your membership first", tone: "info" },
   not_joined: { text: "Join Survivor first", tone: "info" },

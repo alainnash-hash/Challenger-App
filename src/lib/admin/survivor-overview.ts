@@ -12,7 +12,7 @@ import { addDays, countsPublicly, type AttendanceKind } from "@/lib/domain/atten
 //     days). reached also needs the points target, checked on the member's own total,
 //     which is never sent: it would show private points (migration 20261206020000).
 
-export type OverviewSeason = { id: string; name: string; opens_on: string | null; starts_on: string; ends_on: string; target_sessions: number; target_points?: number | null };
+export type OverviewSeason = { id: string; name: string; opens_on: string | null; starts_on: string; ends_on: string; target_sessions: number; target_points?: number | null; singlet_order_cutoff?: string | null };
 export type OverviewMember = { id: string; memberNumber: string; joinedAt: string; singletSize?: string | null };
 export type OverviewRows = {
   season: OverviewSeason | null;
@@ -36,7 +36,9 @@ export function seasonSummary(season: OverviewSeason, today: string) {
   const running = today >= opens && today <= season.ends_on;
   // 0 during the pre-season, 1-7 in season, null before it opens and after it ends (Jimmy, 4 Dec).
   const week = !running ? null : today < season.starts_on ? 0 : Math.min(Math.floor(daysBetween(season.starts_on, today) / 7) + 1, weeks);
-  return { id: season.id, name: season.name, startsOn: season.starts_on, ...(season.opens_on ? { opensOn: season.opens_on } : {}), endsOn: season.ends_on, target: season.target_sessions, targetPoints: season.target_points ?? 0, week };
+  return { id: season.id, name: season.name, startsOn: season.starts_on, ...(season.opens_on ? { opensOn: season.opens_on } : {}), endsOn: season.ends_on, target: season.target_sessions, targetPoints: season.target_points ?? 0,
+    // The last day (Melbourne) members can set or change their singlet size; absent when the season has none.
+    ...(season.singlet_order_cutoff ? { singletOrderCutoff: season.singlet_order_cutoff } : {}), week };
 }
 
 export function survivorOverview(rows: OverviewRows, today: string) {

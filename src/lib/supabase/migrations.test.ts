@@ -377,3 +377,42 @@ describe("benchmarks migration", () => {
     expect(handlers).not.toMatch(/recordSecurityEvent|security\/events|createAdminClient|supabase\/admin/);
   });
 });
+
+// Singlet size pre-order (Nash, 8 Dec). The real behaviour is proved in PGlite outside the repo; these catch a
+// text-level slip at review time.
+describe("singlet pre-order migration", () => {
+  const file = "20261208040000_singlet_preorder.sql";
+  const text = readFileSync(path.join(dir, file), "utf8").replace(/\r\n/g, "\n").replace(/--.*$/gm, "").toLowerCase();
+  it("adds one nullable date column to seasons and sets 10 Jan 2027 on Summer Survivor 2026 only", () => {
+    expect(text).toContain("alter table public.seasons add column singlet_order_cutoff date;");
+    expect(text).toContain("update public.seasons set singlet_order_cutoff = date '2027-01-10' where slug = 'summer-survivor-2026';");
+    expect([...text.matchAll(/alter table/g)]).toHaveLength(1);
+    expect(text).not.toMatch(/\bdrop\b|\bdelete\b/);
+  });
+  it("is the only change: one function recreated, restated for signed-in members only", () => {
+    expect([...text.matchAll(/create or replace function public\.(\w+)/g)].map((match) => match[1])).toEqual(["set_singlet_size"]);
+    expect(text).toContain("revoke all on function public.set_singlet_size(text) from public, anon;");
+    expect(text).toContain("grant execute on function public.set_singlet_size(text) to authenticated;");
+    expect(text).not.toMatch(/grant [^;]* to [^;]*(anon|public|service_role)/);
+    expect(text).not.toMatch(/create table|create policy/);
+  });
+  it("answers exactly saved | locked | invalid | not_joined | not_current | not_running | not_linked, and no longer asks for a target", () => {
+    const given = new Set([...text.matchAll(/'result', '(\w+)'/g)].map((match) => match[1]));
+    expect(given).toEqual(new Set(["not_linked", "not_running", "invalid", "not_joined", "not_current", "locked"]));
+    expect(text).toContain("'saved' else 'not_joined'");
+    expect(text).not.toContain("size_saved");
+    expect(text).not.toContain("not_reached");
+    // The targets are only used to tell a finisher from a lapsed non-finisher, never to refuse a pre-order.
+    expect(text.match(/target_sessions/g)).toHaveLength(1);
+  });
+  it("locks only after the last day, and only a member who already has a size; a first pick still goes through", () => {
+    expect(text).toContain("if v_season.singlet_order_cutoff is not null and v_today > v_season.singlet_order_cutoff and v_has is not null then");
+    expect(text).toContain("return jsonb_build_object('result', 'locked')");
+  });
+  it("keeps the 14-day window after the season, the joined check on this season's own row, and the earned-it exception for a lapsed member (L7)", () => {
+    expect(text).toContain("x.ends_on < v_today and x.ends_on >= v_today - 14");
+    expect(text).toContain("where sm.season_id = v_season.id and sm.member_id = v_member;");
+    expect(text).toContain("if not public.member_current(v_member)\n     and (public.own_season_sessions(v_season, v_member) < v_season.target_sessions\n          or public.own_season_points(v_season, v_member) < coalesce(v_season.target_points, 0)) then");
+    expect(text).toContain("update public.season_members set singlet_size = p_size where season_id = v_season.id and member_id = v_member;");
+  });
+});

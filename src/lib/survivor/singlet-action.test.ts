@@ -17,21 +17,27 @@ beforeEach(() => {
   vi.resetAllMocks();
   mocks.getUser.mockResolvedValue({ data: { user: { id: "user-1" } }, error: null });
   mocks.limit.mockResolvedValue("ok");
-  mocks.rpc.mockResolvedValue({ data: { result: "size_saved" }, error: null });
+  mocks.rpc.mockResolvedValue({ data: { result: "saved" }, error: null });
 });
 
 describe("singlet size route", () => {
   it("saves a size through set_singlet_size and says so", async () => {
     const response = await setSingletSize(post({ size: "womens-m" }, { json: true }));
     expect(mocks.rpc).toHaveBeenCalledWith("set_singlet_size", { p_size: "womens-m" });
-    expect(await answer(response)).toEqual({ outcome: "size_saved" });
+    expect(await answer(response)).toEqual({ outcome: "saved" });
   });
   it("hands a plain form back to Home with the outcome", async () => {
     const response = await setSingletSize(post({ size: "mens-xl" }));
     expect(response.status).toBe(303);
-    expect(response.headers.get("location")).toBe("/?survivor=size_saved");
+    expect(response.headers.get("location")).toBe("/?survivor=saved");
   });
-  it.each(["not_reached", "not_joined", "not_running", "not_linked", "not_current", "invalid"])("passes %s on as the member's outcome", async (result) => {
+  it("no longer passes the retired answers on: size_saved and not_reached read as 'unavailable'", async () => {
+    for (const result of ["size_saved", "not_reached"]) {
+      mocks.rpc.mockResolvedValue({ data: { result }, error: null });
+      expect(await answer(await setSingletSize(post({ size: "mens-m" }, { json: true })))).toEqual({ outcome: "unavailable" });
+    }
+  });
+  it.each(["locked", "not_joined", "not_running", "not_linked", "not_current", "invalid"])("passes %s on as the member's outcome", async (result) => {
     mocks.rpc.mockResolvedValue({ data: { result }, error: null });
     expect(await answer(await setSingletSize(post({ size: "mens-m" }, { json: true })))).toEqual({ outcome: result });
   });

@@ -53,7 +53,7 @@ export function adminStore(admin = createAdminClient()) {
     // Everything the Survivor overview needs, for linked and joined members of
     // the running (or next) season. Reads only; the server key bypasses RLS.
     async survivorOverviewRows(today: string): Promise<OverviewRows> {
-      const season = check(await admin.from("seasons").select("id, name, opens_on, starts_on, ends_on, target_sessions, target_points")
+      const season = check(await admin.from("seasons").select("id, name, opens_on, starts_on, ends_on, target_sessions, target_points, singlet_order_cutoff")
         .gte("ends_on", today).order("starts_on").limit(1).maybeSingle());
       const empty: OverviewRows = { season: null, members: [], days: [], away: [], completions: [], gymMissionIds: [], holidayWeeks: [] };
       if (!season) return empty;
