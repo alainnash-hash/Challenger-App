@@ -36,3 +36,15 @@ export function streakRows(input: StreakInput, today: string, target: number, fi
 export function streakRewardsOn(env: Record<string, string | undefined> = process.env): boolean {
   return env.STREAK_REWARDS === "on";
 }
+
+// The gym goal's reward is paused too (Nash, 7 Dec: "dont remove the gym goal. just the free
+// recovery session ... just pause the staff"): the goal and its progress stay, but no reward is
+// awarded or handed out. Off unless GOAL_REWARDS is "on".
+export function goalRewardsOn(env: Record<string, string | undefined> = process.env): boolean {
+  return env.GOAL_REWARDS === "on";
+}
+
+// Which reward kinds reception may see and hand out right now.
+export function rewardKindOn(kind: string, env: Record<string, string | undefined> = process.env): boolean {
+  return kind === "streak" ? streakRewardsOn(env) : kind === "goal" ? goalRewardsOn(env) : false;
+}

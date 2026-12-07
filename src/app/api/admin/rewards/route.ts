@@ -1,6 +1,6 @@
 import { adminRewardListSchema, guardAdmin, invalidField, reply } from "@/lib/admin/http";
 import { adminStore } from "@/lib/admin/store";
-import { streakRewardsOn } from "@/lib/admin/streaks";
+import { rewardKindOn } from "@/lib/admin/streaks";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -10,8 +10,9 @@ export const runtime = "nodejs";
 //   ?state=waiting|all&limit=  ->  { rows: [{ id, memberNumber, kind: "streak"|"goal", ref, reward, earnedAt, givenAt, givenBy }] }
 //   newest first, waiting (not yet handed over) by default, at most 200.
 // Rows carry the gym member number, never an email or a name, and only these two reward kinds.
-// While streak rewards are paused (STREAK_REWARDS not "on"; Nash, 7 Dec: "thats hold off for now"), only goal rows
-// are listed, so reception isn't asked to hand out held ones. The rows stay as they are and come back when it's on.
+// Hand-outs are paused per kind (STREAK_REWARDS / GOAL_REWARDS, each off unless "on"; Nash, 7 Dec: "thats hold off
+// for now", "just pause the staff"): a paused kind isn't listed, so reception isn't asked to hand it out. The rows
+// stay as they are and come back when the flag is on.
 export async function GET(request: Request) {
   const refused = await guardAdmin(request);
   if (refused) return refused;
@@ -20,7 +21,7 @@ export async function GET(request: Request) {
   if (!query.success) return invalidField(query.error);
   try {
     const rows = await adminStore().memberRewards(query.data.state, query.data.limit);
-    return reply({ rows: streakRewardsOn() ? rows : rows.filter((row) => row.kind === "goal") }, 200);
+    return reply({ rows: rows.filter((row) => rewardKindOn(row.kind)) }, 200);
   } catch {
     return reply({ error: "unavailable" }, 503);
   }

@@ -12,6 +12,11 @@ const nextConfig: NextConfig = {
   experimental: { staleTimes: { dynamic: 30 } },
   // Fixed headers for every response. Pages also get a per-request policy with a
   // script nonce from src/proxy.ts, which replaces the Content-Security-Policy here.
+  // The singlet and the goodies moved to the Rewards tab (Nash, 7 Dec): old /prizes links go there
+  // straight from the edge, before any page renders.
+  async redirects() {
+    return [{ source: "/prizes", destination: "/rewards", permanent: false }];
+  },
   async headers() {
     return [{
       // Pictures that change only when we ship a new file: the phone keeps them for a day instead of asking again on every page.

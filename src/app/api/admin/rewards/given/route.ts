@@ -1,6 +1,6 @@
 import { adminRewardGivenSchema } from "@/lib/admin/http";
 import { adminStore } from "@/lib/admin/store";
-import { streakRewardsOn } from "@/lib/admin/streaks";
+import { rewardKindOn } from "@/lib/admin/streaks";
 import { adminWrite } from "@/lib/admin/write";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +10,7 @@ export const runtime = "nodejs";
 // 200 {ok:true, state:"already"} when it was handed over before (nothing changes, the first staff name stays),
 // 404 not_found, 400 invalid. A repeated requestId gets the first answer; the same id with a different reward is
 // refused. Audited as rewards.given, with the reward's id and no member data.
-// While streak rewards are paused (STREAK_REWARDS not "on"), a streak reward is refused: 409 held, nothing changes.
+// A reward of a paused kind (STREAK_REWARDS / GOAL_REWARDS not "on") is refused: 409 held, nothing changes.
 export async function POST(request: Request) {
   return adminWrite(request, {
     schema: adminRewardGivenSchema,
@@ -18,7 +18,8 @@ export async function POST(request: Request) {
     hashOf: ({ id }) => ({ id }),
     run: async ({ id, actor }) => {
       const store = adminStore();
-      if (!streakRewardsOn() && (await store.rewardKind(id)) === "streak") return { status: 409, body: { error: "held" } };
+      const kind = await store.rewardKind(id);
+      if (kind !== null && !rewardKindOn(kind)) return { status: 409, body: { error: "held" } };
       const result = await store.rewardGiven(id, actor.name);
       if (result === "given") return { status: 200, body: { ok: true, state: "given" }, audit: { action: "rewards.given", targetId: null, details: { rewardId: id } } };
       if (result === "already") return { status: 200, body: { ok: true, state: "already" } };

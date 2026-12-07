@@ -1,6 +1,6 @@
 import { reply } from "@/lib/admin/http";
 import { weeksToAward } from "@/lib/admin/leaderboard";
-import { streakRewardsOn, streakRows } from "@/lib/admin/streaks";
+import { goalRewardsOn, streakRewardsOn, streakRows } from "@/lib/admin/streaks";
 import { adminStore } from "@/lib/admin/store";
 import { addDays, localDate } from "@/lib/domain/attendance";
 import { getServerEnv } from "@/lib/env.server";
@@ -55,7 +55,8 @@ export async function GET(request: Request) {
       streaks = rows.length === 0 ? { result: "none", members: 0 } : { members: rows.length, ...(await store.recordStreaks(rows)) };
     } catch { streaks = { result: "unavailable" }; }
     let goal: { result: string; months?: number; winners?: number };
-    try { goal = await store.awardGoal(); } catch { goal = { result: "unavailable" }; }
+    if (!goalRewardsOn()) goal = { result: "paused" };
+    else try { goal = await store.awardGoal(); } catch { goal = { result: "unavailable" }; }
     const failed = weeks.some((week) => week.result === "unavailable") || [seasonPrizes, streaks, goal].some((step) => step.result === "unavailable");
     const awarded = weeks.filter((week) => week.result === "awarded");
     counts = [awarded.length, awarded.reduce((sum, week) => sum + (week.winners ?? 0), 0),

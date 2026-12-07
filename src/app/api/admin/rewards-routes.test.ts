@@ -37,6 +37,8 @@ beforeEach(() => {
   mocks.limit.mockResolvedValue("ok");
   mocks.claim.mockResolvedValue(null);
   mocks.rewardKind.mockResolvedValue("goal");
+  // Most tests hand out goal rewards; the paused defaults have their own tests below.
+  vi.stubEnv("GOAL_REWARDS", "on");
 });
 
 describe("GET /api/admin/rewards", () => {
@@ -56,6 +58,11 @@ describe("GET /api/admin/rewards", () => {
     vi.stubEnv("STREAK_REWARDS", "on");
     expect((await (await listRewards(call("/api/admin/rewards"))).json()).rows.map((r: { kind: string }) => r.kind)).toEqual(["streak", "goal"]);
     vi.unstubAllEnvs();
+  });
+  it("with both kinds paused (the default; Nash, 7 Dec: \"just pause the staff\"), the list is empty", async () => {
+    vi.unstubAllEnvs();
+    mocks.memberRewards.mockResolvedValue([row, { ...row, id: "x", kind: "goal", ref: "2026-12", reward: "a free recovery session" }]);
+    expect((await (await listRewards(call("/api/admin/rewards"))).json()).rows).toEqual([]);
   });
   it("passes state=all and a limit through, and caps the limit at 200", async () => {
     mocks.memberRewards.mockResolvedValue([]);
@@ -105,6 +112,13 @@ describe("POST /api/admin/rewards/given", () => {
     vi.stubEnv("STREAK_REWARDS", "on");
     expect((await rewardGiven(call(url, { ...body, requestId: "1e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b" }))).status).toBe(200);
     vi.unstubAllEnvs();
+  });
+  it("a goal reward is held too while GOAL_REWARDS is off", async () => {
+    vi.unstubAllEnvs();
+    mocks.rewardKind.mockResolvedValue("goal");
+    const held = await rewardGiven(call(url, body));
+    expect([held.status, await held.json()]).toEqual([409, { error: "held" }]);
+    expect(mocks.rewardGiven).not.toHaveBeenCalled();
   });
   it("already handed over: 200 already, and nothing is audited a second time", async () => {
     mocks.rewardGiven.mockResolvedValue("already");

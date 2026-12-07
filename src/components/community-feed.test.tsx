@@ -36,7 +36,9 @@ describe("Community presentation", () => {
     const bar = screen.getByRole("progressbar", { name: "Gym goal" });
     expect(bar.getAttribute("aria-valuenow")).toBe("812");
     expect(screen.getByText("812 / 1,000")).toBeTruthy();
-    expect(screen.getByText(/you added 9 · everyone wins a free recovery session/)).toBeTruthy();
+    expect(screen.getByText("Check-ins together · you added 9.")).toBeTruthy();
+    // The goal stays; its reward isn't promised for now (Nash, 7 Dec).
+    expect(screen.queryByText(/free recovery session|wins/)).toBeNull();
     expect(screen.getByText("hit an 8-week streak")).toBeTruthy();
     expect(screen.getByText("2h ago")).toBeTruthy();
     expect(screen.getByRole("img", { name: "Jess on the leg press" })).toBeTruthy();

@@ -48,6 +48,8 @@ beforeEach(() => {
   mocks.seasonWinners.mockResolvedValue([]);
   mocks.streakInputs.mockResolvedValue({ members: [], days: [], holidayWeeks: [], target: 3, firstMilestone: 4 });
   mocks.awardGoal.mockResolvedValue({ result: "settled", months: 0, winners: 0 });
+  // Most cron tests settle the gym goal; the paused default has its own test.
+  vi.stubEnv("GOAL_REWARDS", "on");
 });
 
 describe("GET /api/admin/survivor/leaderboard", () => {
@@ -123,6 +125,17 @@ describe("GET /api/cron/week-bonus", () => {
     // Paused by default (Nash, 7 Dec: off the Rewards tab for now): the streaks aren't even read.
     expect(mocks.streakInputs).not.toHaveBeenCalled();
     expect(mocks.recordStreaks).not.toHaveBeenCalled();
+  });
+  it("with goal rewards paused (the default), the gym goal isn't settled", async () => {
+    vi.unstubAllEnvs();
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-21T00:00:30Z"));
+    mocks.awardWeek.mockResolvedValue({ result: "already" });
+    mocks.awardSeason.mockResolvedValue({ result: "not_finished" });
+    const response = await cron(call("/api/cron/week-bonus", undefined, `Bearer ${cronSecret}`));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ streaks: { result: "paused" }, goal: { result: "paused" } });
+    expect(mocks.awardGoal).not.toHaveBeenCalled();
   });
   it("keeps going when one week fails, and says so", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
