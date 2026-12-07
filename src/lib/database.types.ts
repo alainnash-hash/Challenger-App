@@ -161,6 +161,113 @@ export type Database = {
         }
         Relationships: []
       }
+      benchmark_entries: {
+        Row: {
+          created_at: string
+          exercise_id: string
+          id: string
+          member_id: string
+          note: string | null
+          recorded_on: string
+          reps: number | null
+          shared_at: string | null
+          shared_post_id: string | null
+          value: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          exercise_id: string
+          id?: string
+          member_id: string
+          note?: string | null
+          recorded_on: string
+          reps?: number | null
+          shared_at?: string | null
+          shared_post_id?: string | null
+          value: number
+        }
+        Update: {
+          created_at?: string
+          exercise_id?: string
+          id?: string
+          member_id?: string
+          note?: string | null
+          recorded_on?: string
+          reps?: number | null
+          shared_at?: string | null
+          shared_post_id?: string | null
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "benchmark_entries_exercise_id_fkey"
+            columns: ["exercise_id"]
+            isOneToOne: false
+            referencedRelation: "benchmark_exercises"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "benchmark_entries_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "benchmark_entries_shared_post_id_fkey"
+            columns: ["shared_post_id"]
+            isOneToOne: false
+            referencedRelation: "community_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      benchmark_exercises: {
+        Row: {
+          archived_at: string | null
+          better: string
+          created_at: string
+          id: string
+          member_id: string | null
+          name: string
+          slug: string | null
+          sort: number
+          unit: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          better: string
+          created_at?: string
+          id?: string
+          member_id?: string | null
+          name: string
+          slug?: string | null
+          sort?: number
+          unit: string
+        }
+        Update: {
+          archived_at?: string | null
+          better?: string
+          created_at?: string
+          id?: string
+          member_id?: string | null
+          name?: string
+          slug?: string | null
+          sort?: number
+          unit?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "benchmark_exercises_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       community_photos: {
         Row: {
           alt: string
@@ -1570,6 +1677,21 @@ export type Database = {
         }
         Returns: string
       }
+      benchmark_add_exercise: {
+        Args: { p_better: string; p_name: string; p_unit: string }
+        Returns: Json
+      }
+      benchmark_delete_entry: { Args: { p_id: string }; Returns: Json }
+      benchmark_format: {
+        Args: { p_reps: number; p_unit: string; p_value: number }
+        Returns: string
+      }
+      benchmark_list: { Args: Record<PropertyKey, never>; Returns: Json }
+      benchmark_record: {
+        Args: { p_exercise: string; p_note: string; p_reps: number; p_value: number }
+        Returns: Json
+      }
+      benchmark_share: { Args: { p_entry: string }; Returns: Json }
       claim_member_number: {
         Args: { p_member_id: string; p_number: string; p_token: string }
         Returns: Json

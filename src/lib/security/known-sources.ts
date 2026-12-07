@@ -18,4 +18,7 @@ export const KNOWN_LEDGER_SOURCES = [
   "week_bonus",
   "bonus_mission",
   "fam_signup",
+  // +50 once for beating the week-1 1,000 m row time in week 6 (Benchmarks, 20261208030000); public points. The
+  // benchmark numbers themselves are never a signal: nothing else about benchmarks is reported anywhere.
+  "benchmark_beat",
 ] as const;

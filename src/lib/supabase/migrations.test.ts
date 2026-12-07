@@ -261,7 +261,6 @@ describe("staff challenges migration", () => {
   });
 });
 
-
 // The one-off pre-season cleanup (Nash, 4 Dec). The real behaviour is proved against the
 // migrations in PGlite outside the repo; these catch a text-level slip at review time.
 describe("pre-season cleanup migration", () => {
@@ -294,5 +293,67 @@ describe("pre-season cleanup migration", () => {
     expect(count).not.toMatch(/\b(insert|update|delete|drop|alter|truncate|grant|create)\b/);
     expect(count.trim().match(/;/g)?.length).toBe(1);
     expect(count).not.toMatch(/clubfit_member_id|first_name|email|nickname/);
+  });
+});
+
+// Member Benchmarks (the real behaviour is proved in PGlite outside the repo; these catch a text-level slip at review time).
+describe("benchmarks migration", () => {
+  const file = "20261208030000_benchmarks.sql";
+  const text = readFileSync(path.join(dir, file), "utf8").replace(/\r\n/g, "\n").replace(/--.*$/gm, "").toLowerCase();
+  const handlers = ["handlers.ts", "list.server.ts"].map((name) => readFileSync(path.resolve(process.cwd(), "src/lib/benchmarks", name), "utf8")).join("\n");
+  const memberFunctions = ["benchmark_add_exercise(text, text, text)", "benchmark_record(uuid, numeric, int, text)", "benchmark_delete_entry(uuid)", "benchmark_share(uuid)", "benchmark_list()"];
+  it("gives nobody a grant or policy on either table, the server role included (member-only, never read by a dashboard)", () => {
+    expect(text).toContain("alter table public.benchmark_exercises enable row level security;");
+    expect(text).toContain("alter table public.benchmark_entries enable row level security;");
+    expect(text).toContain("revoke all on public.benchmark_exercises, public.benchmark_entries from public, anon, authenticated, service_role;");
+    expect(text).not.toMatch(/grant[^;]* on public\.benchmark_(exercises|entries)/);
+    expect(text).not.toMatch(/create policy[^;]*benchmark_/);
+  });
+  it("opens exactly five functions to signed-in members, and the formatter to nobody", () => {
+    for (const signature of memberFunctions) {
+      expect(text, signature).toContain(`revoke all on function public.${signature} from public, anon;`);
+      expect(text, signature).toContain(`grant execute on function public.${signature} to authenticated;`);
+    }
+    expect(text).toContain("revoke all on function public.benchmark_format(text, numeric, int) from public, anon, authenticated, service_role;");
+    expect([...text.matchAll(/grant execute on function public\.(\w+)/g)].map((match) => match[1]).sort()).toEqual(
+      ["benchmark_add_exercise", "benchmark_delete_entry", "benchmark_list", "benchmark_record", "benchmark_share"]);
+    expect(text).not.toMatch(/grant execute[^;]* to [^;]*(anon|public|service_role)/);
+  });
+  it("seeds the seven defaults with the right unit and direction", () => {
+    for (const row of ["'back-squat', 'back squat', 'kg', 'higher'", "'bench-press', 'bench press', 'kg', 'higher'", "'deadlift', 'deadlift', 'kg', 'higher'",
+      "'max-pull-ups', 'max pull-ups', 'reps', 'higher'", "'max-push-ups', 'max push-ups', 'reps', 'higher'", "'run-5km', '5 km run', 'seconds', 'lower'", "'row-1000m', '1,000 m row', 'seconds', 'lower'"]) {
+      expect(text, row).toContain(row);
+    }
+  });
+  it("limits what can be saved: value by unit, reps for kg only, a note of 140, 20 custom exercises, 30 records a day, no date from the caller", () => {
+    expect(text).toContain("check (value >= 1 and value <= 36000)");
+    expect(text).toContain("check (reps is null or reps between 1 and 20)");
+    expect(text).toContain("check (note is null or char_length(note) <= 140)");
+    expect(text).toContain("p_value < 1 or p_value > 500 or p_value * 2 <> trunc(p_value * 2)");
+    expect(text).toContain("p_value < 30 or p_value > 36000 or p_value <> trunc(p_value)");
+    expect(text).toContain("if p_reps is not null then return jsonb_build_object('result', 'invalid', 'field', 'reps')");
+    expect(text).toContain("'benchmark-record:' || v_member::text, 30, 86400");
+    expect(text).toContain("'benchmark-exercise:' || v_member::text, 30, 86400");
+    expect(text).toContain("archived_at is null) >= 20 then");
+    expect(text).not.toMatch(/function public\.benchmark_record\([^)]*(date|recorded_on)/);
+  });
+  it("pays the side quest through the ledger once, as a public source, and completes the challenge only through survivor_complete_challenge", () => {
+    expect(text).toContain("values (v_member, 50, 'beat your benchmark', 'benchmark_beat', v_member::text || ':' || v_season.id::text)");
+    expect(text).toContain("on conflict (source_type, source_id) do nothing");
+    expect(text).toContain("public.survivor_complete_challenge(v_w1.id, p_value::int)");
+    expect(text).not.toContain("bonus_mission");
+    expect(text).not.toMatch(/insert into public\.(season_missions|mission_completions)/);
+  });
+  it("shares only through community_post, built in the database, and only for an improvement", () => {
+    expect(text).toContain("public.community_post(");
+    expect(text).toContain("'new pb: '");
+    expect(text).toContain("if v_prior_value is null or not (case when v_ex.better = 'higher'");
+    expect(text).not.toMatch(/insert into public\.community_posts/);
+  });
+  it("is the only place benchmark numbers go: no security event, no admin action, no dashboard function", () => {
+    expect(text).not.toContain("security_events");
+    expect(text).not.toContain("admin_requests");
+    expect(text).not.toMatch(/function public\.admin_/);
+    expect(handlers).not.toMatch(/recordSecurityEvent|security\/events|createAdminClient|supabase\/admin/);
   });
 });

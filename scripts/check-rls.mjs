@@ -23,6 +23,8 @@ export const tables = [
   "community_posts",
   "mission_completions",
   "share_claims",
+  "benchmark_exercises",
+  "benchmark_entries",
   "game_plan_goals",
   "recipes",
   "recipe_shares",

@@ -1,6 +1,6 @@
 {
   "v": 2,
-  "generatedFrom": "20261208020000_everyone_workout.sql",
+  "generatedFrom": "20261208030000_benchmarks.sql",
   "report": {
     "grants": [
       "attendance_days|authenticated|select",
@@ -15,6 +15,11 @@
       "members|authenticated|select",
       "mission_completions|authenticated|select",
       "points_ledger|authenticated|select",
+      "public.benchmark_add_exercise(text,text,text)|authenticated|execute",
+      "public.benchmark_delete_entry(uuid)|authenticated|execute",
+      "public.benchmark_list()|authenticated|execute",
+      "public.benchmark_record(uuid,numeric,integer,text)|authenticated|execute",
+      "public.benchmark_share(uuid)|authenticated|execute",
       "public.claim_recipe_share(text)|authenticated|execute",
       "public.community_delete_post(uuid)|authenticated|execute",
       "public.community_delete_reply(uuid)|authenticated|execute",
@@ -95,6 +100,18 @@
         "rls": true,
         "kind": "table",
         "name": "away_workouts",
+        "securityInvoker": null
+      },
+      {
+        "rls": true,
+        "kind": "table",
+        "name": "benchmark_entries",
+        "securityInvoker": null
+      },
+      {
+        "rls": true,
+        "kind": "table",
+        "name": "benchmark_exercises",
         "securityInvoker": null
       },
       {
@@ -350,6 +367,12 @@
       "public.award_season_prizes()|definer|search_path=\"\"",
       "public.award_week_bonus(date)|definer|search_path=\"\"",
       "public.away_refusal(uuid,public.seasons,date)|definer|search_path=\"\"",
+      "public.benchmark_add_exercise(text,text,text)|definer|search_path=\"\"",
+      "public.benchmark_delete_entry(uuid)|definer|search_path=\"\"",
+      "public.benchmark_format(text,numeric,integer)|invoker|search_path=\"\"",
+      "public.benchmark_list()|definer|search_path=\"\"",
+      "public.benchmark_record(uuid,numeric,integer,text)|definer|search_path=\"\"",
+      "public.benchmark_share(uuid)|definer|search_path=\"\"",
       "public.claim_member_number(uuid,text,uuid)|definer|search_path=\"\"",
       "public.claim_recipe_share(text)|definer|search_path=\"\"",
       "public.community_delete_post(uuid)|definer|search_path=\"\"",
