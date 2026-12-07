@@ -260,3 +260,39 @@ describe("staff challenges migration", () => {
     expect(staffChallenges).toContain("v_today < v_opens or v_today > v_season.ends_on");
   });
 });
+
+
+// The one-off pre-season cleanup (Nash, 4 Dec). The real behaviour is proved against the
+// migrations in PGlite outside the repo; these catch a text-level slip at review time.
+describe("pre-season cleanup migration", () => {
+  const read = (file: string) => readFileSync(path.resolve(process.cwd(), file), "utf8").replace(/--.*$/gm, "").toLowerCase();
+  const cleanup = read("supabase/migrations/20261208010000_preseason_cleanup.sql");
+  const count = read("scripts/preseason-cleanup-count.sql");
+  it("reaches its rows through the seasons row: one season by slug, no ids, member numbers or emails written in", () => {
+    expect(cleanup).toContain("from public.seasons where slug = 'summer-survivor-2026'");
+    expect(cleanup).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}/);
+    expect(cleanup).not.toMatch(/\bt-\d{4}|@[a-z]/);
+  });
+  it("deletes only from the seven tables it names, each bounded to dates before starts_on", () => {
+    const deletes = [...cleanup.matchAll(/delete from public\.(\w+)/g)].map((match) => match[1]).sort();
+    expect(deletes).toEqual(["away_workouts", "holiday_weeks", "mission_completions", "points_ledger", "points_ledger", "points_ledger", "share_claims"]);
+    expect(cleanup.match(/< s\.starts_on/g)?.length).toBeGreaterThanOrEqual(deletes.length);
+  });
+  it("never touches visit points or attendance days, and changes no grants or structure", () => {
+    expect(cleanup).not.toContain("attendance");
+    expect(cleanup).not.toMatch(/\b(grant|revoke|alter|drop|truncate|create)\b/);
+  });
+  it("writes one audit row as 'system: pre-season cleanup'", () => {
+    expect(cleanup).toContain("'system: pre-season cleanup', 'preseason.cleanup'");
+  });
+  it("only deletes: it never updates a row, so it can never overwrite a mission's words (the season migration sets all mission content)", () => {
+    expect(cleanup).not.toMatch(/\bupdate\b/);
+    expect(cleanup).not.toContain("season_missions set");
+    expect([...cleanup.matchAll(/insert into public\.(\w+)/g)].map((match) => match[1])).toEqual(["admin_audit"]);
+  });
+  it("has a read-only count query: one statement, no writes, no ids or names in its columns", () => {
+    expect(count).not.toMatch(/\b(insert|update|delete|drop|alter|truncate|grant|create)\b/);
+    expect(count.trim().match(/;/g)?.length).toBe(1);
+    expect(count).not.toMatch(/clubfit_member_id|first_name|email|nickname/);
+  });
+});
