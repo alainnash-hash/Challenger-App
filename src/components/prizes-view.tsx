@@ -33,7 +33,7 @@ export function PrizesView({ season, facts }: { season: Season; facts: PrizeFact
 
       <section className="prizes-card" aria-labelledby="prizes-singlet">
         {/* Nash's photo replaces public/prizes/singlet.webp (a stand-in until it arrives); the 4:5 frame crops any photo to fit. */}
-        <Image className="prizes-singlet-photo" src="/prizes/singlet.webp" alt="AHP Survivor singlet" width={800} height={1000} sizes="(max-width: 520px) 60vw, 280px" priority />
+        <Image className="prizes-singlet-photo" src="/prizes/singlet.webp" alt="AHP Survivor singlet" width={752} height={940} sizes="(max-width: 520px) 60vw, 280px" priority />
         <h2 id="prizes-singlet">{season.reward ? `The ${season.reward}` : "The Survivor reward"}</h2>
         <p className="prizes-muted">Hit {goalText(season)}{ends ? ` by ${ends}` : " by the end of the season"}. Everyone who makes it gets one.</p>
         {season.joined && <div className="prizes-bars">
