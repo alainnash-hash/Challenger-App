@@ -493,8 +493,8 @@ a:focus-visible {
   --glass-bottom: rgb(2 34 17 / 0.30);
 }
 
-/* Logo under dark moving water (Paper's Water shader). Used by the intro and
-   the sign-in page; without WebGL 2 the logo shows still in the same place.
+/* Moving water (Paper's Water shader), behind the Summer Survivor cards and in the
+   walkthrough; without WebGL 2 the logo shows still in the same place.
    A soft glow behind the logo and darker edges give the pool some depth. */
 @keyframes ripple-out { from { opacity: 0.95; scale: 0.1; } 60% { opacity: 0.5; } to { opacity: 0; scale: 1; } }
 .underwater { overflow: hidden; background: var(--pool-base); transform: perspective(1400px) rotateX(var(--lean-x, 0deg)) rotateY(var(--lean-y, 0deg)) scale(1.06); transition: transform 900ms var(--ease-spring); }
@@ -506,14 +506,6 @@ a:focus-visible {
 .underwater-ripple { position: absolute; width: 240px; height: 240px; margin: -120px 0 0 -120px; border-radius: 50%; border: 2px solid rgb(230 255 224 / 0.8); box-shadow: 0 0 30px rgb(230 255 224 / 0.35), inset 0 0 22px rgb(230 255 224 / 0.25); pointer-events: none; animation: ripple-out 1400ms var(--ease-out) forwards; }
 .underwater-ripple::after { content: ""; position: absolute; inset: 22%; border-radius: 50%; border: 1.5px solid rgb(230 255 224 / 0.55); }
 
-/* Intro: at most once a day; hidden outright on visits that already saw it. */
-@keyframes intro-arrive { from { opacity: 0; scale: 1.06; } }
-.intro { position: fixed; inset: 0; z-index: 50; overflow: hidden; background: #000F03; transition: opacity 650ms var(--ease-out), scale 650ms var(--ease-out); }
-html[data-intro="seen"] .intro { display: none; }
-.intro[data-phase="leaving"] { opacity: 0; scale: 1.04; pointer-events: none; }
-.intro-water { position: absolute; inset: 0; animation: intro-arrive 1200ms var(--ease-out) backwards; }
-.intro-skip { position: absolute; bottom: calc(22px + env(safe-area-inset-bottom)); left: 50%; translate: -50% 0; min-width: 88px; min-height: 44px; padding: 0 18px; border: 1px solid rgb(255 255 255 / 0.28); border-radius: 22px; background: rgb(255 255 255 / 0.06); color: rgb(255 255 255 / 0.86); font-size: 0.875rem; font-weight: 600; animation: rise-in 520ms var(--ease-out) 1200ms backwards; }
-.intro-skip:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 3px; }
 
 /* Sign-in: the logo shows through the water above the form; the form sits on
    frosted glass over the same water. One clear heading, then the field, then
@@ -733,7 +725,7 @@ html[data-intro="seen"] .intro { display: none; }
 .app-bar-logo { display: flex; align-items: center; min-height: 44px; }
 .app-bar-logo img { display: block; width: auto; height: 38px; }
 .app-bar-logo:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; border-radius: 6px; }
-.app-bar + .app-content, .app-bar + .intro + .app-content { padding-top: 22px; }
+.app-bar + .app-content { padding-top: 22px; }
 .account-content { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
 
 .home-points-note { margin-top: 2px; font-size: 0.75rem; }

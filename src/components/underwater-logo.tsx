@@ -22,10 +22,6 @@ const LEAN = 3;
 // The logo fills this much of its slot, so the water shows around it.
 const FILL = 0.72;
 
-export function loadWaterShader() {
-  return import("@paper-design/shaders-react");
-}
-
 function supportsWebGl2() {
   try { return Boolean(document.createElement("canvas").getContext("webgl2")); } catch { return false; }
 }
@@ -59,7 +55,7 @@ export function UnderwaterLogo({ className, anchorId, interactive = false, logo 
       setWater(getComputedStyle(document.documentElement).getPropertyValue("--pool-base").trim() || WATER_COLOUR);
       setMode(supportsWebGl2() ? "water" : "still");
     };
-    // The logo versions (intro, sign-in) are the page, so they start at once. Water behind a card waits until the
+    // The logo versions are the page, so they start at once. Water behind a card waits until the
     // page has drawn and settled (the card is already pool-coloured), so the shader's download and first frames
     // don't compete with hydration and the first taps.
     if (logo || typeof window.requestIdleCallback !== "function") {

@@ -19,7 +19,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   window.matchMedia = vi.fn((query: string) => ({ matches: reduced && query.includes("reduce"), media: query, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
 });
-afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); document.documentElement.style.overflow = ""; delete document.documentElement.dataset.intro; });
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); document.documentElement.style.overflow = ""; });
 
 // The card keeps what it was told in memory too, so each test starts from a fresh copy of the module.
 async function load() {
@@ -232,6 +232,8 @@ describe("the player", () => {
   });
 
   it("keeps keyboard focus inside, and gives it back to the opener on close", async () => {
+    // A phone where it has already opened by itself once, so this opening is the member's own tap.
+    localStorage.setItem(AUTO_KEY, "1");
     const { StartHereCard } = await load();
     render(<StartHereCard />);
     const opener = screen.getByRole("button", { name: /^Start here/ });
@@ -308,31 +310,15 @@ describe("on You", () => {
 describe("the first Home after joining", () => {
   const dialog = () => screen.queryByRole("dialog", { name: "How Summer Survivor works" });
 
-  it("opens the walkthrough by itself once the opening water has gone", async () => {
+  // The water intro is gone (Nash, 7 Dec), so nothing is waited for.
+  it("opens the walkthrough by itself straight away", async () => {
     const { StartHereCard } = await load();
     render(<StartHereCard />);
-    expect(dialog()).toBeNull();
-    await act(async () => { document.documentElement.dataset.intro = "seen"; await Promise.resolve(); });
     expect(dialog()).toBeTruthy();
     expect(localStorage.getItem(AUTO_KEY)).toBe("1");
   });
 
-  it("opens straight away when there is no opening water this visit", async () => {
-    document.documentElement.dataset.intro = "seen";
-    const { StartHereCard } = await load();
-    render(<StartHereCard />);
-    expect(dialog()).toBeTruthy();
-  });
-
-  it("never waits on the water for ever", async () => {
-    const { StartHereCard } = await load();
-    render(<StartHereCard />);
-    play(8000);
-    expect(dialog()).toBeTruthy();
-  });
-
   it("opens by itself only once: closed early, the Start here card stays, but it doesn't pop up again", async () => {
-    document.documentElement.dataset.intro = "seen";
     let { StartHereCard } = await load();
     const first = render(<StartHereCard />);
     click("Close");
@@ -346,7 +332,6 @@ describe("the first Home after joining", () => {
   });
 
   it("doesn't open by itself for someone who has already watched it or put it away", async () => {
-    document.documentElement.dataset.intro = "seen";
     localStorage.setItem(SEEN_KEY, "dismissed");
     const { StartHereCard } = await load();
     render(<StartHereCard />);

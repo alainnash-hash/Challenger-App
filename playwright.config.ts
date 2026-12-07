@@ -5,7 +5,7 @@ export default defineConfig({
   workers: 1,
   use: {
     baseURL: "http://127.0.0.1:3100",
-    storageState: { cookies: [], origins: [{ origin: "http://127.0.0.1:3100", localStorage: [{ name: "ahp-intro", value: new Date().toDateString() }, { name: "ahp-how-to-start-auto", value: "1" }] }] },
+    storageState: { cookies: [], origins: [{ origin: "http://127.0.0.1:3100", localStorage: [{ name: "ahp-how-to-start-auto", value: "1" }] }] },
   },
   projects: [{
     name: "chromium",

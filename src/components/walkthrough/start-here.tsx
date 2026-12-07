@@ -21,22 +21,12 @@ const subscribe = (notify: () => void) => {
 const shown = () => (readSeen() ?? remembered) === null;
 // The server and the first paint show nothing; the card appears once the phone has been asked.
 const serverShown = () => false;
-// The longest the opening water can stay on screen (intro.tsx: 7 s cap plus the fade), so the walkthrough never waits forever.
-const INTRO_WAIT_MS = 8000;
-
-// The first Home after joining opens the walkthrough by itself (see shouldAutoOpen), once the opening water has
-// gone (intro.tsx marks <html data-intro="seen">), so the two never sit on top of each other.
+// The first Home after joining opens the walkthrough by itself, straight away (see shouldAutoOpen).
 function useAutoOpen(open: () => void) {
   useEffect(() => {
     if (!shouldAutoOpen()) return;
-    const root = document.documentElement;
-    let done = false;
-    const go = () => { if (done) return; done = true; observer.disconnect(); window.clearTimeout(cap); markAutoOpened(); open(); };
-    const observer = new MutationObserver(() => { if (root.dataset.intro === "seen") go(); });
-    const cap = window.setTimeout(go, INTRO_WAIT_MS);
-    if (root.dataset.intro === "seen") go();
-    else observer.observe(root, { attributes: true, attributeFilter: ["data-intro"] });
-    return () => { done = true; observer.disconnect(); window.clearTimeout(cap); };
+    markAutoOpened();
+    open();
   }, [open]);
 }
 
