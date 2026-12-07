@@ -132,3 +132,21 @@ describe("Summer Survivor progress", () => {
     });
   });
 });
+
+describe("the singlet order cut-off", () => {
+  const withCutoff = { ...base, season: { ...base.season, singlet_order_cutoff: "2027-01-10" } };
+  it("is open up to and including the cut-off day, then locked", () => {
+    expect(survivorProgress(withCutoff, "2026-12-10")).toMatchObject({ singletOrderBy: "2027-01-10", singletLocked: false });
+    expect(survivorProgress(withCutoff, "2027-01-10")).toMatchObject({ singletOrderBy: "2027-01-10", singletLocked: false });
+    expect(survivorProgress(withCutoff, "2027-01-11")).toMatchObject({ singletOrderBy: "2027-01-10", singletLocked: true });
+  });
+  it("is open in the pre-season too", () => {
+    expect(survivorProgress({ ...withCutoff, season: { ...withCutoff.season, opens_on: "2026-12-01" } }, "2026-12-03")).toMatchObject({ singletLocked: false });
+  });
+  it("says nothing when the season has no cut-off (or the column does not exist yet)", () => {
+    const progress = survivorProgress(base, "2027-01-20");
+    expect(progress.singletOrderBy).toBeUndefined();
+    expect(progress.singletLocked).toBeUndefined();
+    expect(survivorProgress({ ...base, season: { ...base.season, singlet_order_cutoff: null } }, "2027-01-20").singletLocked).toBeUndefined();
+  });
+});

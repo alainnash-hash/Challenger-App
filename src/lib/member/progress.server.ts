@@ -38,7 +38,8 @@ export async function getMemberProgress(now: number): Promise<MemberProgress> {
       // The season still running or coming up (a day of slack for time zones;
       // survivorProgress works out whether it is running today), with its live
       // missions (members can't read archived ones).
-      client.from("seasons").select("id, name, label, opens_on, starts_on, ends_on, target_sessions, target_points, reward_text, away_per_week, holiday_weeks_max, mission_points, share_points, season_missions(id, week, title, body, place, alt_title, alt_body, unlocks_on, points, proof)")
+      // "*": singlet_order_cutoff (the singlet pre-order cut-off) arrives with its migration; this read works before and after it.
+      client.from("seasons").select("*, season_missions(id, week, title, body, place, alt_title, alt_body, unlocks_on, points, proof)")
         .gte("ends_on", new Date(now - 86_400_000).toISOString().slice(0, 10)).order("starts_on").limit(1).maybeSingle(),
       // The member's own Survivor rows, for every season; matched to the season below.
       client.from("season_members").select("season_id, singlet_size"),

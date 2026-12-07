@@ -1,5 +1,7 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
+// The singlet size form posts in the background and refreshes the page.
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 import { homeDashboardSchema } from "@/lib/domain/home";
 import { PrizesView } from "./prizes-view";
 import { RewardsDashboard } from "./rewards-dashboard";
@@ -68,5 +70,32 @@ describe("Rewards tab: the singlet and the goodies", () => {
     rerender(<RewardsDashboard state="loading" data={fixture} />);
     expect(screen.getByRole("status").textContent).toBe("Loading your rewards…");
     expect(screen.queryByText("1,240 pts")).toBeNull();
+  });
+});
+
+describe("Rewards tab: the singlet size pre-order", () => {
+  it("asks anyone in Survivor for a size, well before the target (9 of 20 sessions)", () => {
+    rewardsTab(null);
+    expect(screen.getByText("Lock in your singlet size")).toBeTruthy();
+    expect(screen.getAllByRole("radio")).toHaveLength(13);
+    expect(screen.getByRole("button", { name: "Lock in my size" })).toBeTruthy();
+    expect(screen.queryByText(/You made it/)).toBeNull();
+  });
+
+  it("shows the saved size with the cut-off date, or locked after it", () => {
+    const withSize = (extra: object) => render(<RewardsDashboard data={fixture}><PrizesView season={{ ...season, singletSize: "womens-m", ...extra }} facts={facts} place={null} /></RewardsDashboard>);
+    withSize({ singletOrderBy: "2027-01-10", singletLocked: false });
+    expect(screen.getByText("Women’s M").closest("p")?.textContent).toContain("Your size: Women’s M");
+    expect(screen.getByText("(until Sun 10 Jan)")).toBeTruthy();
+    cleanup();
+    withSize({ singletOrderBy: "2027-01-10", singletLocked: true });
+    expect(screen.getByText("locked for ordering")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Change" })).toBeNull();
+  });
+
+  it("tells a member who hasn't joined to join, instead of showing sizes", () => {
+    render(<RewardsDashboard data={fixture}><PrizesView season={{ ...season, joined: false }} facts={facts} place={null} /></RewardsDashboard>);
+    expect(screen.getByText("Join Summer Survivor to lock in a size.")).toBeTruthy();
+    expect(screen.queryByRole("radio")).toBeNull();
   });
 });

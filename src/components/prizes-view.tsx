@@ -4,6 +4,7 @@ import { missionProgressRatio, type HomeDashboardData } from "@/lib/domain/home"
 import { goalText } from "@/lib/domain/season-goal";
 import { singletReached } from "@/lib/domain/singlet";
 import type { PrizeFacts } from "@/lib/member/prizes.server";
+import { SingletLock } from "./singlet-lock";
 import { SingletPanel } from "./singlet-panel";
 import { HowItWorksButton } from "./walkthrough/start-here";
 
@@ -50,8 +51,9 @@ export function PrizesView({ season, facts, place = null }: { season: Season; fa
             </div>
           </>}
         </div>}
-        {!season.joined && <p className="prizes-muted"><Link href="/">Join Summer Survivor on Home</Link> to start counting.</p>}
-        {reached && <SingletPanel season={season.name} target={season.target} endsOn={season.endsOn} running={season.running} singletSize={season.singletSize ?? null} />}
+        {/* The reveal at the target; the size itself is the pre-order below, open to anyone who has joined. */}
+        {reached && <SingletPanel season={season.name} target={season.target} endsOn={season.endsOn} running={season.running} singletSize={season.singletSize ?? null} pick={false} />}
+        <SingletLock season={season} />
 
         <h3 className="prizes-subheading">How to earn it</h3>
         <ul className="prizes-earn">

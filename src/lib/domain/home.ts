@@ -57,6 +57,9 @@ export const homeDashboardSchema = z.object({
     endsOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     // Any value the database holds (a new size added there must not break Home); shown as words by singletSizeLabel.
     singletSize: z.string().min(1).max(20).nullable().optional(),
+    // Singlet pre-order: the last day a size can be changed (the order cut-off), and whether it has passed.
+    singletOrderBy: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    singletLocked: z.boolean().optional(),
     lapsed: z.boolean().default(false),
     mission: z.object({
       id: z.string().min(1).max(64),

@@ -30,8 +30,10 @@ function markSeen(season: string) {
 // here at all). The reveal, then the singlet size: chips and Save, and once
 // saved the size with "Change" until the season ends. Styles: the singlet block
 // at the end of globals.css.
-export function SingletPanel({ season, target, endsOn, running, singletSize }: {
+export function SingletPanel({ season, target, endsOn, running, singletSize, pick = true }: {
   season: string; target: number; endsOn?: string; running: boolean; singletSize: string | null;
+  // false: only the "you made it" reveal; the size is asked for elsewhere (SingletLock on the Rewards tab).
+  pick?: boolean;
 }) {
   const groupId = useId();
   // The server render (and the first paint) leave the reveal out; it comes in once the browser says it hasn't been seen.
@@ -42,7 +44,7 @@ export function SingletPanel({ season, target, endsOn, running, singletSize }: {
   const [choice, setChoice] = useState<string | null>(null);
   const [message, setMessage] = useState<ReturnType<typeof singletMessage> | null>(null);
 
-  const picking = running && (size === null || editing);
+  const picking = pick && running && (size === null || editing);
   const picked = choice ?? size;
   const until = endsOn ? endDate.format(new Date(`${endsOn}T00:00:00Z`)) : "the season ends";
 
@@ -96,7 +98,7 @@ export function SingletPanel({ season, target, endsOn, running, singletSize }: {
           </div>
           <p className="singlet-message" role="status" data-tone={message?.tone}>{message?.text}</p>
         </ActionForm>
-      ) : size ? (
+      ) : pick && size ? (
         <div className="singlet-saved">
           <p className="singlet-saved-size"><span>Singlet size</span><strong>{singletSizeLabel(size)}</strong>
             {running && <button type="button" className="singlet-link" onClick={() => { setEditing(true); setChoice(size); setMessage(null); }}>Change</button>}</p>

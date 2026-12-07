@@ -13,6 +13,8 @@ export type SurvivorRows = {
     reward_text: string | null; away_per_week: number; holiday_weeks_max: number; mission_points: number; share_points: number;
     // Evan's season (migration 20261206020000): the points a finisher needs too. 0 or absent: sessions only.
     target_points?: number | null;
+    // Singlet pre-order: the last day a size can be changed (the order cut-off). Absent: no cut-off set.
+    singlet_order_cutoff?: string | null;
   };
   // Live missions only (archived ones are left out when read). points: the mission's own, else the season's.
   // place "challenge": Evan's weekly challenges; proof says how one is done.
@@ -47,6 +49,8 @@ export type Survivor = {
   reward: string | null; joined: boolean; running: boolean; startsOn: string; weekOneOn: string; lapsed: boolean;
   // The season's last day: the singlet size can be changed until then.
   endsOn: string; singletSize: string | null;
+  // The singlet order cut-off (the last day a size can be changed) and whether it has passed, in the gym's time.
+  singletOrderBy?: string; singletLocked?: boolean;
   mission: { id: string; title: string; body: string; place: MissionPlace; points: number; done: boolean; proof?: ChallengeProof; resultSeconds?: number } | null;
   // Every week's challenge, in order (Nash, 7 Dec: "list them down there maybe? likc
   // clickable"). from/to: the week's days; to is its deadline.
@@ -136,6 +140,7 @@ export function survivorProgress(rows: SurvivorRows, today: string): Survivor {
     points: typeof rows.points === "number" ? rows.points : null, targetPoints: season.target_points ?? 0,
     reward: season.reward_text, joined: rows.joined, running, startsOn: opens, weekOneOn: season.starts_on, lapsed, mission,
     endsOn: season.ends_on, singletSize: rows.singletSize ?? null,
+    ...(season.singlet_order_cutoff ? { singletOrderBy: season.singlet_order_cutoff, singletLocked: today > season.singlet_order_cutoff } : {}),
     share: { points: season.share_points, claimed: rows.shareWeeks.includes(thisWeek) },
     holiday: {
       on: running && rows.holidayWeeks.includes(thisWeek) && !(rows.endedHolidayWeeks ?? []).includes(thisWeek), weeksUsed: rows.holidayWeeks.length, weeksMax: season.holiday_weeks_max,
