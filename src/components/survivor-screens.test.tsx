@@ -207,14 +207,35 @@ describe("Summer Survivor on Missions", () => {
         expect((within(sheet).getByRole("button", { name: /^Opens Monday 28 December$/ }) as HTMLButtonElement).disabled).toBe(true);
         expect(within(sheet).queryByRole("button", { name: "Mark as done" })).toBeNull();
       });
-      it("the side quest shows its rules, marked Coming with Benchmarks, with nothing to press", () => {
-        render(<SurvivorMissions season={withList()} />);
-        fireEvent.click(screen.getByRole("button", { name: /Side quest: Beat Your Benchmark/ }));
-        const sheet = screen.getByRole("dialog", { name: "Beat Your Benchmark" });
-        expect(sheet.textContent).toContain("retest the 1,000 m row in week 6");
-        expect(sheet.textContent).toContain("Sunday 17 January, 11:59pm");
-        expect(sheet.textContent).toContain("Coming with Benchmarks");
-        expect(within(sheet).getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual(["Close"]);
+      // Benchmarks are live, so the side quest shows its real state (Jimmy, 7 Dec): opens in week 6 with its date,
+      // then the retest in Benchmarks on the profile.
+      const sideQuest = () => screen.getByRole("dialog", { name: "Beat Your Benchmark" });
+      it("before week 6, the side quest says when it opens, with its rules and nothing to press yet", () => {
+        render(<SurvivorMissions season={withList()} retest />);
+        const row = screen.getByRole("button", { name: /^Side quest: Beat Your Benchmark, 50 points, Opens Mon 11 Jan. Open the rules$/ });
+        expect(row.textContent).toContain("Opens Mon 11 Jan");
+        fireEvent.click(row);
+        expect(sideQuest().textContent).toContain("retest the 1,000 m row in week 6");
+        expect(sideQuest().textContent).toContain("Sunday 17 January, 11:59pm");
+        expect((within(sideQuest()).getByRole("button", { name: "Opens Monday 11 January" }) as HTMLButtonElement).disabled).toBe(true);
+        expect(within(sideQuest()).queryAllByRole("link")).toHaveLength(0);
+        expect(document.body.textContent).not.toContain("Coming with Benchmarks");
+      });
+      it("in week 6, the side quest is open and goes to the retest in Benchmarks on the profile", () => {
+        render(<SurvivorMissions season={{ ...withList(), week: 6 }} retest />);
+        fireEvent.click(screen.getByRole("button", { name: /^Side quest: Beat Your Benchmark, 50 points, This week. Open the rules$/ }));
+        expect(within(sideQuest()).getByRole("link", { name: "Enter your retest time" }).getAttribute("href")).toBe("/account#bm-heading");
+      });
+      it("with Benchmarks off, week 6 links nowhere that isn't there", () => {
+        render(<SurvivorMissions season={{ ...withList(), week: 6 }} />);
+        fireEvent.click(screen.getByRole("button", { name: /^Side quest: Beat Your Benchmark, 50 points, This week/ }));
+        expect(within(sideQuest()).queryAllByRole("link")).toHaveLength(0);
+      });
+      it("after week 6, the side quest has closed", () => {
+        render(<SurvivorMissions season={{ ...withList(), week: 7 }} retest />);
+        fireEvent.click(screen.getByRole("button", { name: /^Side quest: Beat Your Benchmark, 50 points, Closed. Open the rules$/ }));
+        expect(sideQuest().textContent).toContain("This side quest has closed.");
+        expect(within(sideQuest()).queryAllByRole("link")).toHaveLength(0);
       });
       it("this week's big card opens the same rules from Full rules", () => {
         render(<SurvivorMissions season={withList()} />);

@@ -55,7 +55,7 @@ export function MissionsDashboard({ data, state = "empty", benchmarks = false }:
           : <p>Your missions and progress will appear once your gym membership is linked.</p>}
         <Link href="/account" prefetch={false}>Open your account</Link>
       </div>}
-      {season && (survivor ? <SurvivorMissions season={season} afterChallenge={underCard ? benchLink : null} /> : <SeasonStrip season={season} />)}
+      {season && (survivor ? <SurvivorMissions season={season} afterChallenge={underCard ? benchLink : null} retest={benchmarks} /> : <SeasonStrip season={season} />)}
       {!underCard && benchLink}
       <MissionsTabs weekly={<>
         <CoachWorkouts workouts={progress?.workouts ?? []} paused={progress?.season?.holiday?.on ?? false} />

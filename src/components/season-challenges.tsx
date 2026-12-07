@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Check, Lock } from "lucide-react";
 import type { HomeDashboardData } from "@/lib/domain/home";
@@ -58,11 +59,15 @@ const statusText = (challenge: Challenge) => challenge.status === "this_week" ? 
 // Every week's challenge and the side quest (Nash, 7 Dec: "list them down there
 // maybe? likc clickable"). Each row opens its rules; only this week's can be done,
 // with the same action as the card above (passed in as `action`).
-export function SeasonChallenges({ challenges, action, sideQuestFrom, sideQuestTo }: {
-  challenges: Challenge[]; action: ReactNode; sideQuestFrom: string | null; sideQuestTo: string | null;
+// The side quest runs in week 6 (`week` is the season's current week): before then it says when it opens, in week 6
+// it goes to the retest in Benchmarks on the profile (only when Benchmarks is on: `retest`), then it has closed.
+export function SeasonChallenges({ challenges, action, sideQuestFrom, sideQuestTo, week, retest = false }: {
+  challenges: Challenge[]; action: ReactNode; sideQuestFrom: string | null; sideQuestTo: string | null; week: number; retest?: boolean;
 }) {
   const [open, setOpen] = useState<string | null>(null);
   const shown = challenges.find((challenge) => challenge.id === open);
+  const quest = week < 6 ? "upcoming" : week === 6 ? "this_week" : "missed";
+  const questText = quest === "this_week" ? "This week" : quest === "missed" ? "Closed" : sideQuestFrom ? `Opens ${opensOn(sideQuestFrom)}` : "Opens in week 6";
   return (
     <section className="challenge-list-wrap" aria-labelledby="season-challenges-heading">
       <h3 id="season-challenges-heading" className="challenge-list-heading">Season challenges</h3>
@@ -85,12 +90,15 @@ export function SeasonChallenges({ challenges, action, sideQuestFrom, sideQuestT
           </li>
         ))}
         <li>
-          <button type="button" className="challenge-row" data-status="soon" aria-haspopup="dialog" onClick={() => setOpen("side-quest")}
-            aria-label={`Side quest: ${benchmarkSideQuest.title}, ${benchmarkSideQuest.points} points, coming with Benchmarks. Open the rules`}>
+          <button type="button" className="challenge-row" data-status={quest} aria-haspopup="dialog" onClick={() => setOpen("side-quest")}
+            aria-label={`Side quest: ${benchmarkSideQuest.title}, ${benchmarkSideQuest.points} points, ${questText}. Open the rules`}>
             <span className="challenge-row-copy">
               <span className="challenge-row-meta">Side quest{sideQuestFrom && sideQuestTo ? ` · Wk 6 · ${weekDates(sideQuestFrom, sideQuestTo)}` : ""}</span>
               <span className="challenge-row-title">{benchmarkSideQuest.title}</span>
-              <span className="challenge-row-status">Coming with Benchmarks</span>
+              <span className="challenge-row-status">
+                {quest === "upcoming" && <Lock size={13} aria-hidden="true" />}
+                {questText}
+              </span>
             </span>
             <span className="challenge-row-points">+{benchmarkSideQuest.points}</span>
           </button>
@@ -109,7 +117,9 @@ export function SeasonChallenges({ challenges, action, sideQuestFrom, sideQuestT
         <p className="challenge-sheet-week">Side quest · week 6</p>
         {sideQuestTo ? <ChallengeRulesBody title={benchmarkSideQuest.title} body="" points={benchmarkSideQuest.points} to={sideQuestTo} rules={benchmarkSideQuest} />
           : <p className="missions-muted">{benchmarkSideQuest.todo.join(" ")}</p>}
-        <p className="missions-muted">Coming with Benchmarks. There’s nothing to do here yet.</p>
+        {quest === "upcoming" ? <button type="button" className="survivor-button" disabled>{sideQuestFrom ? `Opens ${opensOnLong(sideQuestFrom)}` : "Opens in week 6"}</button>
+          : quest === "missed" ? <p className="missions-muted">This side quest has closed.</p>
+          : retest && <Link className="survivor-button" href="/account#bm-heading" prefetch={false}>Enter your retest time</Link>}
       </Sheet>}
     </section>
   );
