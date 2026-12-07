@@ -75,6 +75,7 @@ export type Database = {
       }
       attendance_days: {
         Row: {
+          early_bird: boolean
           kinds: string[]
           local_date: string
           member_id: string
@@ -83,6 +84,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          early_bird?: boolean
           kinds: string[]
           local_date: string
           member_id: string
@@ -90,6 +92,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          early_bird?: boolean
           kinds?: string[]
           local_date?: string
           member_id?: string
@@ -559,6 +562,36 @@ export type Database = {
             columns: ["season_id"]
             isOneToOne: false
             referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      member_badges: {
+        Row: {
+          badge: string
+          earned_at: string
+          member_id: string
+          seen_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          badge: string
+          earned_at?: string
+          member_id: string
+          seen_at?: string | null
+        }
+        Update: {
+          badge?: string
+          earned_at?: string
+          member_id?: string
+          seen_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_badges_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
             referencedColumns: ["id"]
           },
         ]
@@ -1694,6 +1727,7 @@ export type Database = {
       apply_membership_changes: { Args: { p_events: Json }; Returns: Json }
       award_community_goal: { Args: Record<PropertyKey, never>; Returns: Json }
       award_season_prizes: { Args: Record<PropertyKey, never>; Returns: Json }
+      award_badges_daily: { Args: Record<PropertyKey, never>; Returns: Json }
       award_week_bonus: { Args: { p_week_start: string }; Returns: Json }
       away_refusal: {
         Args: {
@@ -1739,6 +1773,12 @@ export type Database = {
         }
         Returns: Json
       }
+      badge_counts: { Args: { p_member: string }; Returns: Json }
+      badge_grant: { Args: { p_badge: string; p_member: string }; Returns: boolean }
+      badge_mark_seen: { Args: { p_badge: string }; Returns: Json }
+      badge_rank: { Args: { p_badge: string }; Returns: number }
+      badge_target: { Args: { p_badge: string }; Returns: number }
+      badges_refresh_member: { Args: { p_member: string }; Returns: number }
       claim_member_number: {
         Args: { p_member_id: string; p_number: string; p_token: string }
         Returns: Json
@@ -1749,6 +1789,7 @@ export type Database = {
       community_feed: {
         Args: { p_limit?: number }
         Returns: {
+          badge: string
           body: string
           high_fived: boolean
           high_fives: number
@@ -1864,6 +1905,7 @@ export type Database = {
           points: number
         }[]
       }
+      member_best_badge: { Args: { p_member: string }; Returns: string }
       member_current: { Args: { p_member: string }; Returns: boolean }
       mission_points: {
         Args: {
@@ -1883,6 +1925,7 @@ export type Database = {
         Returns: number
       }
       month_gym_total: { Args: { p_month: string }; Returns: number }
+      my_badges: { Args: Record<PropertyKey, never>; Returns: Json }
       my_points_balance: { Args: Record<PropertyKey, never>; Returns: number }
       my_season_points: { Args: Record<PropertyKey, never>; Returns: number }
       own_season_points: {
@@ -1968,6 +2011,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      record_streak_badges: { Args: { p_rows: Json }; Returns: Json }
       record_streak_rewards: { Args: { p_rows: Json }; Returns: Json }
       running_season: {
         Args: { p_today: string }

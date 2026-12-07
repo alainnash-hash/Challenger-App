@@ -364,6 +364,20 @@ export function adminStore(admin = createAdminClient()) {
       const data = check(await rpc("record_streak_rewards", { p_rows: rows })) as { result?: string; added?: number } | null;
       return { result: data?.result ?? "unavailable", ...(typeof data?.added === "number" ? { added: data.added } : {}) };
     },
+    // Badges (migration 20261208060000): the streak badges from the streak worked out as Home does, then every
+    // badge the database can tell by itself (first post, contributor, core mission, early bird, Summer Survivor,
+    // the monthly challenge). Earned once and kept; no points.
+    async recordStreakBadges(rows: { member: string; streak: number }[]): Promise<{ result: string; added?: number }> {
+      const rpc = admin.rpc.bind(admin) as unknown as (fn: string, args?: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
+      const data = check(await rpc("record_streak_badges", { p_rows: rows })) as { result?: string; added?: number } | null;
+      return { result: data?.result ?? "unavailable", ...(typeof data?.added === "number" ? { added: data.added } : {}) };
+    },
+    async awardBadges(): Promise<{ result: string; members?: number; added?: number }> {
+      const rpc = admin.rpc.bind(admin) as unknown as (fn: string, args?: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
+      const data = check(await rpc("award_badges_daily")) as { result?: string; members?: number; added?: number } | null;
+      return { result: data?.result ?? "unavailable",
+        ...(typeof data?.members === "number" ? { members: data.members } : {}), ...(typeof data?.added === "number" ? { added: data.added } : {}) };
+    },
     async awardGoal(): Promise<{ result: string; months?: number; winners?: number }> {
       const rpc = admin.rpc.bind(admin) as unknown as (fn: string, args?: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
       const data = check(await rpc("award_community_goal")) as { result?: string; months?: number; winners?: number } | null;

@@ -20,6 +20,9 @@ export const attendanceEventSchema = z.object({
   member: memberNumberSchema,
   date: isoDate,
   kinds: kindsSchema,
+  // True only when the day's first gym or recovery scan was before 07:00 Melbourne (the Early bird badge). Optional:
+  // older senders omit it. A time is never sent, for privacy. Stored only on days with a gym or recovery visit.
+  earlyBird: z.boolean().optional(),
 }).strict();
 
 export const attendanceWebhookSchema = z.object({
@@ -29,5 +32,5 @@ export const attendanceWebhookSchema = z.object({
 export type AttendanceEvent = z.infer<typeof attendanceEventSchema>;
 
 // Backfill rows from GET /api/rewards/attendance.
-export const attendanceDaySchema = z.object({ date: isoDate, kinds: kindsSchema }).strict();
+export const attendanceDaySchema = z.object({ date: isoDate, kinds: kindsSchema, earlyBird: z.boolean().optional() }).strict();
 export type AttendanceDay = z.infer<typeof attendanceDaySchema>;

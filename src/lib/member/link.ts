@@ -38,7 +38,7 @@ export type LinkStore = {
   // Throws ClaimLost if this attempt no longer holds the claim.
   completeLink(memberId: string, token: string, link: { memberNumber: string; firstName: string | null; membership: Membership }): Promise<void>;
   pointRules(): Promise<PointRules>;
-  applyDays(events: { member: string; date: string; kinds: string[]; seq: 0; points: number }[]): Promise<void>;
+  applyDays(events: { member: string; date: string; kinds: string[]; seq: 0; points: number; early_bird?: boolean }[]): Promise<void>;
   markBackfilled(memberId: string): Promise<void>;
   // Claims the number for one attempt (token) before the gym is told.
   claimNumber(memberId: string, memberNumber: string, token: string): Promise<ClaimResult>;
@@ -55,7 +55,9 @@ export const BACKFILL_FROM = "2024-05-01";
 export { entitlementsFrom } from "@/lib/domain/membership";
 
 export function backfillEvents(memberNumber: string, days: AttendanceDay[], rules: PointRules) {
-  return days.map((day) => ({ member: memberNumber, date: day.date, kinds: [...day.kinds], seq: 0 as const, points: pointsForDay(day.date, day.kinds, rules) }));
+  // early_bird only when the gym said so (the Early bird badge); absent otherwise, as before.
+  return days.map((day) => ({ member: memberNumber, date: day.date, kinds: [...day.kinds], seq: 0 as const, points: pointsForDay(day.date, day.kinds, rules),
+    ...(day.earlyBird === undefined ? {} : { early_bird: day.earlyBird }) }));
 }
 
 // Member numbers compare trimmed and case-insensitively (L5).

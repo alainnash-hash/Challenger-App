@@ -96,6 +96,8 @@ export async function POST(request: Request) {
       const { data, error } = await admin.rpc("apply_attendance_days", { p_events: days.map((event) => ({
         event_id: event.event_id, member: event.member, date: event.date, kinds: event.kinds, seq: event.seq,
         points: pointsForDay(event.date, event.kinds, rules),
+        // The Early bird flag, only when the gym sent it (the database keeps it only on gym or recovery days).
+        ...(event.earlyBird === undefined ? {} : { early_bird: event.earlyBird }),
       })) });
       if (error) return reply({ error: "unavailable" }, 503);
       settle(data);

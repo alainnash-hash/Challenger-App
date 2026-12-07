@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   env: vi.fn(), limit: vi.fn(), claim: vi.fn(), finish: vi.fn(), audit: vi.fn(),
   season: vi.fn(), week: vi.fn(), seasonRows: vi.fn(), weekWinners: vi.fn(), seasonWinners: vi.fn(), bonus: vi.fn(), awardWeek: vi.fn(), awardSeason: vi.fn(),
-  streakInputs: vi.fn(), recordStreaks: vi.fn(), awardGoal: vi.fn(),
+  streakInputs: vi.fn(), recordStreaks: vi.fn(), awardGoal: vi.fn(), recordStreakBadges: vi.fn(), awardBadges: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/env.server", () => ({ getServerEnv: mocks.env }));
@@ -14,6 +14,7 @@ vi.mock("@/lib/admin/store", () => ({
     leaderboardSeason: mocks.season, weekStandings: mocks.week, seasonStandings: mocks.seasonRows, weekWinners: mocks.weekWinners,
     seasonWinners: mocks.seasonWinners, setBonusPoints: mocks.bonus, awardWeek: mocks.awardWeek, awardSeason: mocks.awardSeason,
     streakInputs: mocks.streakInputs, recordStreaks: mocks.recordStreaks, awardGoal: mocks.awardGoal,
+    recordStreakBadges: mocks.recordStreakBadges, awardBadges: mocks.awardBadges,
   }),
 }));
 import { GET as leaderboard } from "./survivor/leaderboard/route";
@@ -48,6 +49,8 @@ beforeEach(() => {
   mocks.seasonWinners.mockResolvedValue([]);
   mocks.streakInputs.mockResolvedValue({ members: [], days: [], holidayWeeks: [], target: 3, firstMilestone: 4 });
   mocks.awardGoal.mockResolvedValue({ result: "settled", months: 0, winners: 0 });
+  mocks.recordStreakBadges.mockResolvedValue({ result: "recorded", added: 0 });
+  mocks.awardBadges.mockResolvedValue({ result: "ok", members: 0, added: 0 });
   // Most cron tests settle the gym goal; the paused default has its own test.
   vi.stubEnv("GOAL_REWARDS", "on");
 });
@@ -121,9 +124,10 @@ describe("GET /api/cron/week-bonus", () => {
     expect(response.status).toBe(200);
     expect(mocks.awardWeek.mock.calls.map(([week]) => week)).toEqual(["2026-12-07", "2026-12-14"]);
     expect(await response.json()).toEqual({ today: "2026-12-21", weeks: [{ weekStart: "2026-12-07", result: "already" }, { weekStart: "2026-12-14", result: "awarded", winners: 3 }], seasonPrizes: { result: "not_finished" },
-      streaks: { result: "paused" }, goal: { result: "settled", months: 0, winners: 0 } });
-    // Paused by default (Nash, 7 Dec: off the Rewards tab for now): the streaks aren't even read.
-    expect(mocks.streakInputs).not.toHaveBeenCalled();
+      streaks: { result: "paused" }, goal: { result: "settled", months: 0, winners: 0 }, badges: { result: "ok", streakBadges: 0, members: 0, added: 0 } });
+    // Paused by default (Nash, 7 Dec: off the Rewards tab for now): the streak REWARDS aren't recorded, and the
+    // rewards' 364-day look back isn't used. (The badges read their own, longer one: see the badges tests below.)
+    expect(mocks.streakInputs).not.toHaveBeenCalledWith("2025-12-22");
     expect(mocks.recordStreaks).not.toHaveBeenCalled();
   });
   it("with goal rewards paused (the default), the gym goal isn't settled", async () => {
@@ -180,5 +184,53 @@ describe("GET /api/cron/week-bonus", () => {
     expect(mocks.awardGoal).toHaveBeenCalled();
     expect(await response.json()).toMatchObject({ streaks: { result: "unavailable" }, goal: { result: "settled" } });
     vi.unstubAllEnvs();
+  });
+
+  // Badges (migration 20261208060000): a badge is not a reward, so neither pause switch stops them.
+  describe("badges", () => {
+    const weekOf = (monday: string) => [0, 2, 4].map((offset) => new Date(Date.parse(monday + "T00:00:00Z") + offset * 86_400_000).toISOString().slice(0, 10));
+    const days = [
+      ...["2026-11-16", "2026-11-23", "2026-11-30", "2026-12-07", "2026-12-14"].flatMap(weekOf).map((local_date) => ({ member_id: "a", local_date, kinds: ["gym"] })),
+      ...["2026-12-07", "2026-12-14"].flatMap(weekOf).map((local_date) => ({ member_id: "b", local_date, kinds: ["gym"] })),
+    ];
+    beforeEach(() => {
+      vi.unstubAllEnvs(); // both reward switches off, the default
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-12-21T00:00:30Z")); // Mon 21 Dec
+      mocks.awardWeek.mockResolvedValue({ result: "already" });
+      mocks.awardSeason.mockResolvedValue({ result: "not_finished" });
+    });
+    it("records streak badges from the same streak as Home (4 weeks or more, two years back) and awards the rest, even with rewards paused", async () => {
+      mocks.streakInputs.mockResolvedValue({ members: ["a", "b"], days, holidayWeeks: [], target: 3, firstMilestone: 4 });
+      mocks.recordStreakBadges.mockResolvedValue({ result: "recorded", added: 1 });
+      mocks.awardBadges.mockResolvedValue({ result: "ok", members: 40, added: 3 });
+      const response = await cron(call("/api/cron/week-bonus", undefined, "Bearer " + cronSecret));
+      expect(response.status).toBe(200);
+      expect(mocks.streakInputs).toHaveBeenCalledWith("2024-12-21");
+      expect(mocks.recordStreakBadges).toHaveBeenCalledWith([{ member: "a", streak: 5 }]);
+      expect(mocks.recordStreaks).not.toHaveBeenCalled(); // the rewards stay paused
+      expect(await response.json()).toMatchObject({ streaks: { result: "paused" }, badges: { result: "ok", streakBadges: 1, members: 40, added: 3 } });
+    });
+    it("with nobody at 4 weeks it records no streak badges but still awards the others", async () => {
+      const response = await cron(call("/api/cron/week-bonus", undefined, "Bearer " + cronSecret));
+      expect(response.status).toBe(200);
+      expect(mocks.recordStreakBadges).not.toHaveBeenCalled();
+      expect(mocks.awardBadges).toHaveBeenCalledTimes(1);
+    });
+    it("a failed badges step doesn't stop the awards, but the run says it failed", async () => {
+      mocks.awardBadges.mockRejectedValue(new Error("down"));
+      const response = await cron(call("/api/cron/week-bonus", undefined, "Bearer " + cronSecret));
+      expect(response.status).toBe(503);
+      expect(mocks.awardWeek).toHaveBeenCalled();
+      expect(await response.json()).toMatchObject({ badges: { result: "unavailable" }, goal: { result: "paused" } });
+    });
+    it("an unexpected answer from the database counts as unavailable, never as ok", async () => {
+      mocks.awardBadges.mockResolvedValue({ result: "unavailable" });
+      expect((await (await cron(call("/api/cron/week-bonus", undefined, "Bearer " + cronSecret))).json()).badges).toEqual({ result: "unavailable" });
+      mocks.awardBadges.mockResolvedValue({ result: "ok", members: 1, added: 0 });
+      mocks.streakInputs.mockResolvedValue({ members: ["a"], days, holidayWeeks: [], target: 3, firstMilestone: 4 });
+      mocks.recordStreakBadges.mockResolvedValue({ result: "unavailable" });
+      expect((await (await cron(call("/api/cron/week-bonus", undefined, "Bearer " + cronSecret))).json()).badges).toEqual({ result: "unavailable" });
+    });
   });
 });

@@ -465,3 +465,77 @@ describe("gym month total migration", () => {
     expect(text).toContain("grant execute on function public.award_community_goal() to service_role;");
   });
 });
+
+// Badges (Nash, 7 Dec). The real behaviour is proved in PGlite outside the repo; these catch a text-level slip at review time.
+describe("badges migration", () => {
+  const file = "20261208060000_badges.sql";
+  const text = readFileSync(path.join(dir, file), "utf8").replace(/\r\n/g, "\n").replace(/--.*$/gm, "").toLowerCase();
+  const helpers = ["badge_target(text)", "badge_rank(text)", "badge_grant(uuid, text)", "member_best_badge(uuid)", "badge_counts(uuid)", "badges_refresh_member(uuid)"];
+  it("keeps the badge table to the member's own reading: no direct write for anyone, the server role included", () => {
+    expect(text).toContain("alter table public.member_badges enable row level security;");
+    expect(text).toContain("revoke all on public.member_badges from public, anon, authenticated, service_role;");
+    expect(text).toContain("for select to authenticated using (member_id = (select public.current_member_id()));");
+    expect(text).toContain("grant select on public.member_badges to authenticated;");
+    expect(text).not.toMatch(/grant[^;]*(insert|update|delete)[^;]* on public\.member_badges/);
+    expect(text).not.toMatch(/grant[^;]* on public\.member_badges to [^;]*(anon|service_role|public)/);
+    expect(text.match(/create policy [^;]* on public\.member_badges/g)).toHaveLength(1);
+    expect(text).toContain("primary key (member_id, badge)");
+  });
+  it("allows exactly the eleven badges the app has art for", () => {
+    const check = text.match(/check \(badge in \(([^)]*)\)\)/)![1]!;
+    expect([...check.matchAll(/'([a-z0-9-]+)'/g)].map((match) => match[1]).sort()).toEqual(
+      ["contributor", "core-mission", "early-bird", "first-post", "monthly-challenge", "streak-12", "streak-26", "streak-4", "streak-52", "streak-8", "summer-survivor"]);
+  });
+  it("closes every internal helper to everyone, the server role included; opens only the five public functions", () => {
+    for (const signature of helpers) expect(text, signature).toContain(`revoke all on function public.${signature} from public, anon, authenticated, service_role;`);
+    expect(text).toContain("revoke all on function public.my_badges() from public, anon;");
+    expect(text).toContain("grant execute on function public.my_badges() to authenticated;");
+    expect(text).toContain("revoke all on function public.badge_mark_seen(text) from public, anon;");
+    expect(text).toContain("grant execute on function public.badge_mark_seen(text) to authenticated;");
+    expect(text).toContain("grant execute on function public.award_badges_daily() to service_role;");
+    expect(text).toContain("grant execute on function public.record_streak_badges(jsonb) to service_role;");
+    expect([...text.matchAll(/grant execute on function public\.(\w+)/g)].map((match) => match[1]).sort()).toEqual(
+      ["apply_attendance_days", "award_badges_daily", "badge_mark_seen", "community_feed", "my_badges", "record_streak_badges", "unlink_member"]);
+  });
+  it("never reads physio, coaching or clinic data: the only days read are gym or recovery days (early bird) and all counted days (core mission), and no clinic function appears", () => {
+    expect(text).toContain("v_kinds && array['gym', 'recovery']::text[]");
+    expect(text).toContain("d.early_bird and d.kinds && array['gym', 'recovery']::text[]");
+    expect(text).not.toMatch(/physio|coaching|clinic|bonus_mission|admin_/);
+  });
+  it("stores the early-bird flag on a day only when the day has a gym or recovery visit, and a re-send replaces it", () => {
+    expect(text).toContain("alter table public.attendance_days add column early_bird boolean not null default false;");
+    expect(text).toContain("v_early := coalesce((e->>'early_bird')::boolean, false) and v_kinds && array['gym', 'recovery']::text[];");
+    expect(text).toContain("early_bird = excluded.early_bird");
+    expect(text).toContain("where d.seq < excluded.seq");
+    // The rest of the day function is as it was: the same points rule, the same de-duplication and the same limits.
+    expect(text).toContain("insert into public.sync_events (event_id) values (e->>'event_id') on conflict do nothing;");
+    expect(text).toContain("jsonb_array_length(p_events) > 1000");
+  });
+  it("sets the thresholds and the order in one place each", () => {
+    expect(text).toContain("when 'early-bird' then 5 when 'core-mission' then 8 when 'contributor' then 10 when 'first-post' then 1");
+    expect(text).toContain("when 'streak-4' then 4 when 'streak-8' then 8 when 'streak-12' then 12 when 'streak-26' then 26 when 'streak-52' then 52");
+    expect(text).toContain("when 'streak-52' then 1 when 'streak-26' then 2 when 'summer-survivor' then 3 when 'streak-12' then 4");
+    expect(text).toContain("foreach n in array array[4, 8, 12, 26, 52] loop");
+  });
+  it("settles the monthly challenge only for a finished month, once its final count is in or on day 8; the goal's own target and minimum decide", () => {
+    expect(text).toContain("x.month < date_trunc('month', v_today)::date");
+    expect(text).toContain("p.as_of = (g.month + interval '1 month')::date - 1");
+    expect(text).toContain("or v_today >= (g.month + interval '1 month')::date + 7");
+    expect(text).toContain("and public.month_gym_total(g.month) >= g.target");
+    expect(text).toContain("and public.month_checkins(g.month, p_member) >= g.min_visits");
+  });
+  it("never removes a badge: the only delete is the unlink's, scoped to the one member", () => {
+    expect([...text.matchAll(/delete from public\.member_badges[^;]*;/g)].map((match) => match[0])).toEqual(["delete from public.member_badges where member_id = p_member_id;"]);
+    expect(text).not.toMatch(/update public\.member_badges set (badge|earned_at|member_id)/);
+    expect(text).toContain("update public.member_badges set seen_at = coalesce(seen_at, now()) where member_id = v_member and badge = p_badge;");
+  });
+  it("carries the author's and replier's one best badge in the feed, and recreates only the functions it must", () => {
+    expect(text).toContain("photo_id uuid, photo_alt text, photo_state text, badge text)");
+    expect(text).toContain("'badge', public.member_best_badge(rm.id)) order by r.created_at)");
+    expect(text).toContain("public.member_best_badge(p.member_id)");
+    expect(text).toContain("order by public.badge_rank(b.badge) limit 1");
+    expect([...text.matchAll(/create (?:or replace )?function public\.(\w+)/g)].map((match) => match[1])).toEqual([
+      "apply_attendance_days", "badge_target", "badge_rank", "badge_grant", "member_best_badge", "badge_counts", "badges_refresh_member", "award_badges_daily",
+      "record_streak_badges", "my_badges", "badge_mark_seen", "community_feed", "unlink_member"]);
+  });
+});

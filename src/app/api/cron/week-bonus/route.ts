@@ -10,6 +10,9 @@ import { recordSecurityEvent } from "@/lib/security/events";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
+// The first weekly-streak badge is 4 weeks; only members at or past it are sent for streak badges.
+const BADGE_FIRST_STREAK = 4;
+
 // The daily award run (vercel.json: 00:00 UTC, 11:00 Melbourne in summer,
 // after ahp-sync's nightly run has sent Sunday's visits). Vercel sends
 // "Authorization: Bearer <CRON_SECRET>"; nothing runs without it, and nothing
@@ -57,12 +60,24 @@ export async function GET(request: Request) {
     let goal: { result: string; months?: number; winners?: number };
     if (!goalRewardsOn()) goal = { result: "paused" };
     else try { goal = await store.awardGoal(); } catch { goal = { result: "unavailable" }; }
-    const failed = weeks.some((week) => week.result === "unavailable") || [seasonPrizes, streaks, goal].some((step) => step.result === "unavailable");
+    // Badges (migration 20261208060000): not paused by the streak or goal reward switches, because a badge is not a
+    // reward. The streak badges use a longer look back than the rewards (a 52-week badge needs the history), then the
+    // database awards every other badge it can tell by itself. Earned once and kept; no points.
+    let badges: { result: string; streakBadges?: number; members?: number; added?: number };
+    try {
+      const input = await store.streakInputs(addDays(today, -730));
+      const rows = streakRows(input, today, input.target, BADGE_FIRST_STREAK);
+      const streakStep = rows.length === 0 ? { result: "none" } : await store.recordStreakBadges(rows);
+      const rest = await store.awardBadges();
+      badges = streakStep.result === "unavailable" || rest.result !== "ok" ? { result: "unavailable" }
+        : { result: "ok", streakBadges: ("added" in streakStep ? streakStep.added : 0) ?? 0, members: rest.members ?? 0, added: rest.added ?? 0 };
+    } catch { badges = { result: "unavailable" }; }
+    const failed = weeks.some((week) => week.result === "unavailable") || [seasonPrizes, streaks, goal, badges].some((step) => step.result === "unavailable");
     const awarded = weeks.filter((week) => week.result === "awarded");
     counts = [awarded.length, awarded.reduce((sum, week) => sum + (week.winners ?? 0), 0),
       seasonPrizes.result === "awarded" ? seasonPrizes.winners ?? 0 : 0];
     ok = !failed;
-    return reply({ today, weeks, seasonPrizes, streaks, goal }, failed ? 503 : 200);
+    return reply({ today, weeks, seasonPrizes, streaks, goal, badges }, failed ? 503 : 200);
   } catch {
     return reply({ error: "unavailable" }, 503);
   } finally {
