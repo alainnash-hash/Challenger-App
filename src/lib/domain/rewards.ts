@@ -36,6 +36,8 @@ export const rewardsDashboardSchema = z.object({
 }).strict();
 
 export type RewardsDashboardData = z.infer<typeof rewardsDashboardSchema>;
+// What members see for a streak reward until Nash names them (7 Dec).
+export const STREAK_REWARD = "Reward";
 export type MilestoneState = "claimed" | "ready" | "next" | "locked";
 
 // Claimed rewards stay claimed; one earned but not yet collected is "ready";
@@ -59,11 +61,11 @@ export function streakTrackRatio(weeklyStreak: number, milestones: RewardsDashbo
 }
 
 // Weeks still to go before the next unclaimed reward; zero once it is reachable.
-export function weeksToNext(weeklyStreak: number, milestones: RewardsDashboardData["milestones"]): { reward: string; weeks: number } | null {
+export function weeksToNext(weeklyStreak: number, milestones: RewardsDashboardData["milestones"]): { reward: string; at: number; weeks: number } | null {
   const index = milestoneStates(milestones).indexOf("next");
   if (index < 0) return null;
   const next = milestones[index]!;
-  return { reward: next.reward, weeks: Math.max(next.weeks - weeklyStreak, 0) };
+  return { reward: next.reward, at: next.weeks, weeks: Math.max(next.weeks - weeklyStreak, 0) };
 }
 
 // Whether the member's balance covers an item, and how many points are missing.

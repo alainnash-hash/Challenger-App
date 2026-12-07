@@ -48,13 +48,20 @@ export type Survivor = {
   // The season's last day: the singlet size can be changed until then.
   endsOn: string; singletSize: string | null;
   mission: { id: string; title: string; body: string; place: MissionPlace; points: number; done: boolean; proof?: ChallengeProof; resultSeconds?: number } | null;
+  // Every week's challenge, in order (Nash, 7 Dec: "list them down there maybe? likc
+  // clickable"). from/to: the week's days; to is its deadline.
+  challenges: SeasonChallenge[];
   share: { points: number; claimed: boolean };
   // from/to: the days of this season week (the holiday pass shows them).
   holiday: { on: boolean; weeksUsed: number; weeksMax: number; awayThisWeek: number; awayMax: number; loggedToday: boolean; from: string; to: string;
     running?: { workout: AwayWorkout; startedAt: string } };
 };
 
-export type AwayWorkout = "run" | "walk" | "swim" | "ride" | "home" | "other";
+export type ChallengeStatus = "this_week" | "done" | "upcoming" | "missed";
+export type SeasonChallenge = { id: string; week: number; title: string; body: string; points: number; proof?: ChallengeProof;
+  from: string; to: string; status: ChallengeStatus; resultSeconds?: number };
+
+export type AwayWorkout ="run" | "walk" | "swim" | "ride" | "home" | "other";
 export type MissionPlace = "app" | "gym" | "challenge";
 // time: the member enters a time; scan: needs a gym visit that day; honour: a
 // tick; staff / goals: staff tick it in the dashboard.
@@ -110,7 +117,21 @@ export function survivorProgress(rows: SurvivorRows, today: string): Survivor {
   const endOfWeek = week === 0 ? addDays(season.starts_on, -1) : week === weeks ? season.ends_on : addDays(thisWeek, 6);
   const awayThisWeek = rows.away.filter((away) => away.local_date >= thisWeek && away.local_date <= endOfWeek).length;
 
+  // Evan's challenges, every week, read-only except this week's (the card above them).
+  const challenges: SeasonChallenge[] = rows.missions.filter((item) => item.place === "challenge" && item.week >= 1 && item.week <= weeks)
+    .sort((a, b) => a.week - b.week).map((item) => {
+      const from = addDays(season.starts_on, 7 * (item.week - 1));
+      const to = item.week === weeks ? season.ends_on : addDays(from, 6);
+      const done = rows.completions.find((entry) => entry.mission_id === item.id);
+      const status: ChallengeStatus = done ? "done" : running && week === item.week ? "this_week" : today < from ? "upcoming" : "missed";
+      const itemProof = isProof(item.proof) ? item.proof : undefined;
+      return { id: item.id, week: item.week, title: item.title, body: item.body, points: item.points ?? season.mission_points, from, to, status,
+        ...(itemProof ? { proof: itemProof } : {}),
+        ...(itemProof === "time" && typeof done?.result_seconds === "number" ? { resultSeconds: done.result_seconds } : {}) };
+    });
+
   return {
+    challenges,
     name: season.name, label: season.label, week, weeks, sessions: sessionDays.size, target: season.target_sessions,
     points: typeof rows.points === "number" ? rows.points : null, targetPoints: season.target_points ?? 0,
     reward: season.reward_text, joined: rows.joined, running, startsOn: opens, weekOneOn: season.starts_on, lapsed, mission,

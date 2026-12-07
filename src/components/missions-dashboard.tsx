@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BonusMissionPoints, bonusMissionView } from "./bonus-mission";
+import { BonusMissionCard } from "./bonus-mission-card";
 import { eligibleHomeMissions, missionProgressRatio } from "@/lib/domain/home";
 import { progressText } from "@/lib/domain/season-goal";
 import { missionsDashboardSchema, type MissionsDashboardData } from "@/lib/domain/missions";
@@ -48,7 +48,9 @@ export function MissionsDashboard({ data, state = "empty" }: {
         ? <SurvivorMissions season={progress.season} /> : <SeasonStrip season={progress.season} />)}
       <MissionsTabs weekly={<>
         <CoachWorkouts workouts={progress?.workouts ?? []} paused={progress?.season?.holiday?.on ?? false} />
-        <TiltCard max={4} className="missions-core" aria-labelledby="missions-core-heading">
+        <TiltCard max={4} still={!core} className="missions-core" aria-labelledby="missions-core-heading">
+          {/* Your training week by week lives on You. */}
+          {core && <Link className="card-hit" href="/you" aria-label="Open You: your weeks and training log" />}
           <div className="missions-core-top"><p>CORE · KEEPS YOUR STREAK</p>
             <span role={core ? undefined : "img"} aria-label={core ? undefined : "Weekly check-in count unavailable"}>{core ? `${numbers.format(core.completed)} / ${numbers.format(core.target)}` : "—"}</span>
           </div>
@@ -62,23 +64,14 @@ export function MissionsDashboard({ data, state = "empty" }: {
         <section className="missions-bonus" aria-labelledby="missions-bonus-heading">
           <h2 id="missions-bonus-heading">Bonus · picked for you this week</h2>
           {missions.length === 0 ? <div className="missions-card"><p className="missions-muted">{progress ? "New missions are on the way." : "Missions included in your membership will appear here."}</p></div> :
-            <ul className="missions-list">{missions.map((mission) => {
-              const view = bonusMissionView(mission);
-              return <li className="missions-bonus-row" key={mission.kind} data-done={view.done || undefined}>
-                <span className="missions-bonus-icon" data-kind={mission.kind}>{view.icon}</span>
-                <div className="missions-bonus-copy"><h3>{view.title}</h3>
-                  <p className="missions-muted">{view.note}</p>
-                </div>
-                <BonusMissionPoints mission={mission} className="missions-points" />
-              </li>;
-            })}</ul>}
+            <ul className="missions-list">{missions.map((mission) => <li key={mission.kind}><BonusMissionCard mission={mission} look="missions" /></li>)}</ul>}
         </section>
       </>} challenges={<>
-        <TiltCard max={4} className="missions-card" aria-labelledby="missions-monthly-heading">
+        <TiltCard still className="missions-card" aria-labelledby="missions-monthly-heading">
           <h2 id="missions-monthly-heading">Monthly challenge</h2>
           <p className="missions-muted">Your monthly challenge and progress will appear here.</p>
         </TiltCard>
-        <TiltCard max={4} className="missions-card" aria-labelledby="missions-explorer-heading">
+        <TiltCard still className="missions-card" aria-labelledby="missions-explorer-heading">
           <p className="missions-eyebrow">EXPLORER PATH</p>
           <h2 id="missions-explorer-heading">Explore what’s included</h2>
           <p className="missions-muted">{progress ? "Your explorer path is on the way." : "Your explorer path will appear once your membership is linked."}</p>

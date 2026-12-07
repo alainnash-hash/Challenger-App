@@ -17,7 +17,9 @@ const motionApi = () => (typeof window !== "undefined" && "DeviceOrientationEven
 const mustAsk = () => typeof motionApi()?.requestPermission === "function" && !reducedMotion();
 const noSubscription = () => () => {};
 
-export function TiltCard({ max = 7, device = false, className, children, ...props }: ComponentPropsWithoutRef<"section"> & { max?: number; device?: boolean }) {
+// still: a card with nothing to tap stays put, so it never looks like a button
+// (Nash, 7 Dec: "always check for dead clicks").
+export function TiltCard({ max = 7, device = false, still = false, className, children, ...props }: ComponentPropsWithoutRef<"section"> & { max?: number; device?: boolean; still?: boolean }) {
   const ref = useRef<HTMLElement>(null);
   const frame = useRef(0);
   const askable = useSyncExternalStore(noSubscription, () => device && mustAsk(), () => false);
@@ -85,6 +87,7 @@ export function TiltCard({ max = 7, device = false, className, children, ...prop
     setAnswered(true);
   }
 
+  if (still) return <section className={className} {...props}>{children}</section>;
   return (
     <section ref={ref} className={className ? `tilt-card ${className}` : "tilt-card"}
       onPointerDown={track} onPointerMove={track} onPointerLeave={release} onPointerCancel={release}

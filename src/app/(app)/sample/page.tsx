@@ -9,6 +9,8 @@ import type { Board } from "@/lib/member/leaderboard.server";
 import { HomeDashboard } from "@/components/home-dashboard";
 import { MissionsDashboard } from "@/components/missions-dashboard";
 import { RewardsDashboard } from "@/components/rewards-dashboard";
+import { PrizesView } from "@/components/prizes-view";
+import { homeDashboardSchema } from "@/lib/domain/home";
 
 // Design review only: the approved mockups' sample numbers, so the filled
 // states and their motion can be seen before real member data exists.
@@ -34,11 +36,11 @@ const sampleRewards = {
   weeklyStreak: 6,
   milestones: [
     // Earned, waiting at reception.
-    { weeks: 4, reward: "Smoothie", claimed: false, earned: true },
-    { weeks: 8, reward: "Free PT session", claimed: false },
-    { weeks: 12, reward: "Gym hoodie", claimed: false },
+    { weeks: 4, reward: "Reward", claimed: false, earned: true },
+    { weeks: 8, reward: "Reward", claimed: false },
+    { weeks: 12, reward: "Reward", claimed: false },
   ],
-  ready: [{ reward: "Smoothie", why: "4-week streak" }, { reward: "a free recovery session", why: "November gym goal" }],
+  ready: [{ reward: "Reward", why: "4-week streak" }, { reward: "a free recovery session", why: "November gym goal" }],
   shop: [
     { id: "shake", name: "Protein shake", cost: 150, look: "photo", image: "/sample/shake.jpg", alt: "Iced protein shake in a glass" },
     { id: "pass", name: "Guest pass", cost: 300, look: "pass" },
@@ -100,6 +102,15 @@ function sampleEvan(week: number, done: boolean) {
       ...(done && challenge.proof === "time" ? { resultSeconds: 245 } : {}) },
     share: { points: 10, claimed: false },
     holiday: { on: false, weeksUsed: 0, weeksMax: 2, awayThisWeek: 0, awayMax: 3, loggedToday: false, from: "2026-12-07", to: "2026-12-13" },
+    // Every week: earlier ones done (week 2 missed, to show it), this one open, later ones locked.
+    challenges: evanChallenges.map((item, index) => {
+      const n = index + 1;
+      const from = new Date(Date.UTC(2026, 11, 7 + 7 * index)).toISOString().slice(0, 10);
+      const to = new Date(Date.UTC(2026, 11, 13 + 7 * index)).toISOString().slice(0, 10);
+      const status = n === week ? (done ? "done" as const : "this_week" as const) : n > week ? "upcoming" as const : n === 2 ? "missed" as const : "done" as const;
+      return { id: n === week ? "0b7a6c1e-3f2d-4e5a-9c8b-7d6e5f4a3b21" : `sample-challenge-${n}`, week: n, title: item.title, body: item.body, points: 50, proof: item.proof,
+        from, to, status, ...(n === 1 && status === "done" ? { resultSeconds: 245 } : {}) };
+    }),
   };
 }
 
@@ -122,6 +133,13 @@ function sampleBoard(shown: boolean): Board {
   };
 }
 
+// The default workout for everyone (migration 20261208020000), as seeded.
+const sampleWorkouts = [{ id: "sample-default-workout", title: "Full-body conditioning", coach: "AHP coaches", note: null, dueOn: "2027-01-17", points: 50, done: false,
+  exercises: [{ name: "Row", detail: "500 m" }, { name: "Kettlebell swings", detail: "20" }, { name: "Push-ups", detail: "15" }, { name: "Goblet squats", detail: "10" },
+    { name: "Run", detail: "200 m" }, { name: "Repeat", detail: "3 rounds, rest 90 s between" }] }];
+// What the Prizes page reads from the season and settings (live values on 7 Dec).
+const sampleFacts = { prizeText: "Top 5 at the end win an AHP duffle bag with goodies. An extra prize for the highest total will be announced.", weeklyBonus: [100, 60, 30], visitPoints: 10, recoveryPoints: 15 };
+
 export default async function SamplePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   if (process.env.VERCEL_ENV === "production") notFound();
   // Rendered per request, so "now" is the time of this visit.
@@ -130,6 +148,8 @@ export default async function SamplePage({ searchParams }: { searchParams: Promi
   const params = await searchParams;
   const evan = Number(params.evan);
   const season = Number.isInteger(evan) && evan >= 1 && evan <= 6 ? sampleEvan(evan, params.done === "1") : sampleSeason(params.holiday, now);
+  // ?prizes=1: the page the Summer Survivor card opens (use with ?evan= for Evan's season).
+  if (params.prizes === "1") return <><p className="sample-banner" role="note">Sample data for design review. Not real member data.</p><PrizesView season={homeDashboardSchema.parse({ ...sample, season }).season!} facts={sampleFacts} /></>;
 
   return (
     <>
@@ -137,7 +157,7 @@ export default async function SamplePage({ searchParams }: { searchParams: Promi
       <ActionNotice />
       <HomeDashboard data={{ ...sample, season }} />
       <hr className="sample-divider" />
-      <MissionsDashboard data={{ core: sample.core, entitlements: sample.entitlements, bonusMissions: sample.bonusMissions, season }} />
+      <MissionsDashboard data={{ core: sample.core, entitlements: sample.entitlements, bonusMissions: sample.bonusMissions, workouts: sampleWorkouts, season }} />
       <hr className="sample-divider" />
       <RewardsDashboard data={sampleRewards} />
       <hr className="sample-divider" />

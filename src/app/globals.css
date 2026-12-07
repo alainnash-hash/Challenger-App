@@ -500,7 +500,8 @@ a:focus-visible {
 .underwater { overflow: hidden; background: var(--pool-base); transform: perspective(1400px) rotateX(var(--lean-x, 0deg)) rotateY(var(--lean-y, 0deg)) scale(1.06); transition: transform 900ms var(--ease-spring); }
 .underwater[data-leaning] { transition: transform 160ms linear; }
 .underwater::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 70% 45% at 50% 22%, var(--pool-glow), transparent 70%), radial-gradient(ellipse 90% 80% at 50% 45%, transparent 55%, var(--pool-edge)); }
-.underwater-water { position: absolute; inset: 0; }
+@keyframes water-in { from { opacity: 0; } }
+.underwater-water { position: absolute; inset: 0; animation: water-in 700ms var(--ease-out) backwards; }
 .underwater-still { position: absolute; height: auto; }
 .underwater-ripple { position: absolute; width: 240px; height: 240px; margin: -120px 0 0 -120px; border-radius: 50%; border: 2px solid rgb(230 255 224 / 0.8); box-shadow: 0 0 30px rgb(230 255 224 / 0.35), inset 0 0 22px rgb(230 255 224 / 0.25); pointer-events: none; animation: ripple-out 1400ms var(--ease-out) forwards; }
 .underwater-ripple::after { content: ""; position: absolute; inset: 22%; border-radius: 50%; border: 1.5px solid rgb(230 255 224 / 0.55); }
@@ -590,8 +591,8 @@ html[data-intro="seen"] .intro { display: none; }
 .rewards-balance-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--primary); }
 .rewards-muted { color: var(--muted-foreground); font-size: 0.75rem; line-height: 1.4; }
 .rewards-streak { display: grid; gap: 14px; padding: 16px 18px 18px; border-radius: 22px; background: var(--card); border: 1px solid var(--border); }
-.rewards-streak-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.rewards-streak-top h2 { display: flex; align-items: baseline; gap: 8px; font: 600 1.0625rem/1.2 var(--font-space-grotesk), sans-serif; }
+.rewards-streak-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 10px; }
+.rewards-streak-top h2 { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; font: 600 1.0625rem/1.2 var(--font-space-grotesk), sans-serif; }
 .rewards-streak-number { font-size: 2.125rem; font-weight: 700; line-height: 1; color: var(--primary); }
 .rewards-badge { flex-shrink: 0; padding: 5px 10px; border-radius: 10px; background: var(--primary-soft); color: var(--primary); font-size: 0.75rem; font-weight: 600; }
 .rewards-track { position: relative; height: 32px; margin: 0 15px; }
@@ -600,11 +601,15 @@ html[data-intro="seen"] .intro { display: none; }
 .rewards-stop { position: absolute; top: 1px; width: 30px; height: 30px; margin-left: -15px; display: grid; place-items: center; border-radius: 50%; background: var(--card); border: 2px solid var(--primary); color: var(--primary); }
 .rewards-stop[data-state="claimed"] { background: var(--primary); color: var(--background); box-shadow: 0 0 0 4px var(--primary-soft), 0 0 14px rgb(var(--primary-rgb) / 0.5); }
 .rewards-stop[data-state="locked"] { border-style: dashed; border-color: #4A505C; color: var(--muted-foreground); }
-.rewards-labels { position: relative; height: 34px; margin: -6px 15px 0; padding: 0; list-style: none; }
-.rewards-labels li { position: absolute; width: 90px; margin-left: -45px; display: grid; justify-items: center; gap: 1px; text-align: center; }
-.rewards-labels li:last-child { margin-left: -75px; justify-items: end; text-align: right; }
-.rewards-labels strong { font-size: 0.75rem; }
-.rewards-labels span { color: var(--muted-foreground); font-size: 0.6875rem; line-height: 1.3; }
+/* Two short lines under each milestone (Nash, 7 Dec: "the words in the week streak gets too
+   crowded"): centred under its node, never wider than a third of the track, sized in em so
+   larger text grows the row instead of running into the next label. The last one lines up
+   with the end of the track. */
+.rewards-labels { position: relative; height: calc(2.7em + 4px); margin: -6px 15px 0; padding: 0; list-style: none; font-size: 0.75rem; }
+.rewards-labels li { position: absolute; top: 0; width: max-content; max-width: 33%; translate: -50% 0; display: grid; justify-items: center; gap: 1px; text-align: center; line-height: 1.3; }
+.rewards-labels li:last-child { translate: calc(-100% + 15px) 0; justify-items: end; text-align: right; }
+.rewards-labels strong { font-size: 1em; white-space: nowrap; }
+.rewards-labels span { color: var(--muted-foreground); font-size: 0.92em; overflow-wrap: anywhere; }
 .rewards-labels li[data-state="claimed"] strong { color: var(--primary); }
 .rewards-labels li[data-state="locked"] strong { color: var(--muted-foreground); }
 .rewards-next { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: var(--raised); border: 1px solid var(--primary); }
@@ -1309,7 +1314,7 @@ html[data-holiday] .home-mission-icon[data-kind="checkup"], html[data-holiday] .
 .wt-start-main:focus-visible, .wt-start-dismiss:focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; }
 button.you-account { width: 100%; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
 
-.wt { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; gap: 12px; padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); background: var(--background); color: var(--foreground); outline: none; animation: wt-open 320ms var(--ease-out) backwards; }
+.wt { --wt-slow: 1.5; position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; gap: 12px; padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); background: var(--background); color: var(--foreground); outline: none; animation: wt-open 320ms var(--ease-out) backwards; }
 .wt-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
 .wt-top h2 { color: var(--muted-foreground); font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.04em; }
 .wt-icon { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 48px; min-height: 48px; padding: 0 12px; border: 1px solid var(--border); border-radius: 24px; background: var(--card); color: var(--foreground); font: inherit; font-weight: 600; cursor: pointer; }
@@ -1327,7 +1332,7 @@ button.you-account { width: 100%; color: inherit; font: inherit; font-weight: 60
 .wt-stage { position: relative; display: grid; flex: 1; align-items: center; min-height: 0; overflow: hidden; cursor: pointer; }
 .wt[data-static] .wt-stage, .wt[data-last] .wt-stage { cursor: default; }
 .wt-scene { display: grid; gap: 14px; align-content: center; width: 100%; padding: 4px 0; }
-.wt-scene > * { animation: wt-rise 650ms var(--ease-out) var(--d, 0ms) backwards; }
+.wt-scene > * { animation: wt-rise calc(650ms * var(--wt-slow)) var(--ease-out) var(--d, 0ms) backwards; }
 .wt .season-card h2 { max-width: 260px; font: var(--type-hero); letter-spacing: -0.02em; text-wrap: balance; }
 
 .wt-caption { display: grid; gap: 8px; align-content: start; min-height: 150px; padding: 4px 4px 0; }
@@ -1339,16 +1344,16 @@ button.you-account { width: 100%; color: inherit; font: inherit; font-weight: 60
 
 /* Scene 1: the season card, and its six weeks */
 .wt-weeks { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
-.wt-weeks li { display: grid; justify-items: center; gap: 2px; padding: 8px 2px; border-radius: 12px; background: color-mix(in srgb, var(--primary) 16%, var(--card)); font-size: 0.6875rem; animation: wt-pill 500ms var(--ease-spring) var(--d, 0ms) backwards; }
+.wt-weeks li { display: grid; justify-items: center; gap: 2px; padding: 8px 2px; border-radius: 12px; background: color-mix(in srgb, var(--primary) 16%, var(--card)); font-size: 0.6875rem; animation: wt-pill calc(500ms * var(--wt-slow)) var(--ease-spring) var(--d, 0ms) backwards; }
 .wt-weeks li b { font: 700 0.9375rem var(--font-space-grotesk), sans-serif; }
 .wt-weeks li span { color: var(--muted-foreground); }
 .wt-weeks-end { color: var(--muted-foreground); font-size: 0.8125rem; text-align: center; }
 
 /* Scene 2: a check-in ticks a day */
-.wt-checkin .home-core-ring circle + circle { animation: ring-draw 2400ms var(--ease-out) 700ms backwards; }
-.wt-checkin .home-days li[data-attended="true"] { animation: pop-in 420ms var(--ease-spring) var(--d, 0ms) backwards; }
+.wt-checkin .home-core-ring circle + circle { animation: ring-draw calc(2400ms * var(--wt-slow)) var(--ease-out) calc(700ms * var(--wt-slow)) backwards; }
+.wt-checkin .home-days li[data-attended="true"] { animation: pop-in calc(420ms * var(--wt-slow)) var(--ease-spring) var(--d, 0ms) backwards; }
 .wt-visits { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.wt-visits li { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--border); font-weight: 600; animation: wt-slide 500ms var(--ease-out) var(--d, 0ms) backwards; }
+.wt-visits li { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--border); font-weight: 600; animation: wt-slide calc(500ms * var(--wt-slow)) var(--ease-out) var(--d, 0ms) backwards; }
 .wt-visits small { display: block; color: var(--muted-foreground); font-size: 0.75rem; font-weight: 400; }
 .wt-visit-icon { display: grid; place-items: center; flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--primary); color: var(--primary-foreground); }
 
@@ -1357,9 +1362,9 @@ button.you-account { width: 100%; color: inherit; font: inherit; font-weight: 60
 .wt-goal p { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; color: var(--muted-foreground); font-size: 0.9375rem; }
 .wt-goal strong { color: var(--foreground); font: var(--type-card); font-variant-numeric: tabular-nums; }
 .wt-bar { height: 14px; border-radius: 7px; background: var(--raised); overflow: hidden; }
-.wt-bar > div { width: 100%; height: 100%; border-radius: inherit; background: var(--primary); transform-origin: left; animation: wt-fill 1200ms var(--ease-out) var(--d, 0ms) backwards; }
-.wt-and { justify-self: center; padding: 3px 12px; border-radius: 999px; background: var(--raised); color: var(--muted-foreground); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; animation: wt-pop 400ms var(--ease-spring) var(--d, 0ms) backwards; }
-.wt-earned { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 22px; background: color-mix(in srgb, var(--primary) 16%, var(--card)); animation: wt-pop 600ms var(--ease-spring) var(--d, 0ms) backwards; }
+.wt-bar > div { width: 100%; height: 100%; border-radius: inherit; background: var(--primary); transform-origin: left; animation: wt-fill calc(1200ms * var(--wt-slow)) var(--ease-out) var(--d, 0ms) backwards; }
+.wt-and { justify-self: center; padding: 3px 12px; border-radius: 999px; background: var(--raised); color: var(--muted-foreground); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; animation: wt-pop calc(400ms * var(--wt-slow)) var(--ease-spring) var(--d, 0ms) backwards; }
+.wt-earned { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 22px; background: color-mix(in srgb, var(--primary) 16%, var(--card)); animation: wt-pop calc(600ms * var(--wt-slow)) var(--ease-spring) var(--d, 0ms) backwards; }
 .wt-earned-icon, .wt-prize-icon { display: grid; place-items: center; flex-shrink: 0; width: 56px; height: 56px; border-radius: 50%; background: var(--primary); color: var(--primary-foreground); }
 .wt-earned strong, .wt-prize strong { display: block; font: var(--type-card); }
 .wt-earned small, .wt-prize small { display: flex; align-items: center; gap: 4px; color: var(--muted-foreground); font-size: 0.8125rem; }
@@ -1373,29 +1378,29 @@ button.you-account { width: 100%; color: inherit; font: inherit; font-weight: 60
 .wt-eyebrow { color: var(--primary); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
 .wt-eyebrow-row { display: flex; justify-content: space-between; gap: 12px; }
 .wt-time-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.wt-time-done { margin: 0; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; animation: wt-pop 500ms var(--ease-spring) var(--d, 0ms) backwards; }
+.wt-time-done { margin: 0; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; animation: wt-pop calc(500ms * var(--wt-slow)) var(--ease-spring) var(--d, 0ms) backwards; }
 .wt-time-field { display: grid; gap: 6px; padding: 12px 14px; border-radius: 14px; background: var(--raised); border: 1px solid var(--border); }
 .wt-time-label { color: var(--muted-foreground); font-size: 0.75rem; }
-.wt-time-value { justify-self: start; width: calc(var(--n) * 1ch); overflow: hidden; white-space: nowrap; font: 700 1.75rem/1.15 var(--font-space-grotesk), sans-serif; font-variant-numeric: tabular-nums; animation: wt-type 1500ms steps(var(--n)) var(--d, 0ms) backwards; }
-.wt-save { display: grid; place-items: center; min-height: 48px; border-radius: 14px; background: var(--primary); color: var(--primary-foreground); font-weight: 700; animation: wt-press 600ms var(--ease-out) var(--d, 0ms) backwards; }
-.wt-points-chip { justify-self: center; display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 999px; background: color-mix(in srgb, var(--primary) 18%, var(--card)); color: var(--primary); font-weight: 700; animation: wt-pop 600ms var(--ease-spring) var(--d, 0ms) backwards; }
+.wt-time-value { justify-self: start; width: calc(var(--n) * 1ch); overflow: hidden; white-space: nowrap; font: 700 1.75rem/1.15 var(--font-space-grotesk), sans-serif; font-variant-numeric: tabular-nums; animation: wt-type calc(1500ms * var(--wt-slow)) steps(var(--n)) var(--d, 0ms) backwards; }
+.wt-save { display: grid; place-items: center; min-height: 48px; border-radius: 14px; background: var(--primary); color: var(--primary-foreground); font-weight: 700; animation: wt-press calc(600ms * var(--wt-slow)) var(--ease-out) var(--d, 0ms) backwards; }
+.wt-points-chip { justify-self: center; display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 999px; background: color-mix(in srgb, var(--primary) 18%, var(--card)); color: var(--primary); font-weight: 700; animation: wt-pop calc(600ms * var(--wt-slow)) var(--ease-spring) var(--d, 0ms) backwards; }
 
 /* Scene 5: holiday mode, the pass and the timer */
 .wt-holiday-switch { cursor: default; }
-.wt-thumb { left: calc(100% - 52px); animation: wt-thumb 900ms var(--ease-spring) var(--d, 0ms) backwards; }
-.wt-pass { animation: wt-rise 700ms var(--ease-out) var(--d, 0ms) backwards; }
-.wt-timer-fill { width: 100%; transform-origin: left; animation: wt-fill 2600ms linear var(--d, 0ms) backwards; }
+.wt-thumb { left: calc(100% - 52px); animation: wt-thumb calc(900ms * var(--wt-slow)) var(--ease-spring) var(--d, 0ms) backwards; }
+.wt-pass { animation: wt-rise calc(700ms * var(--wt-slow)) var(--ease-out) var(--d, 0ms) backwards; }
+.wt-timer-fill { width: 100%; transform-origin: left; animation: wt-fill calc(2600ms * var(--wt-slow)) linear var(--d, 0ms) backwards; }
 
 /* Scene 6: the board */
-.wt-board .board-podium li > :not(.board-podium-step) { animation: wt-rise 600ms var(--ease-out) calc(var(--d, 0ms) + 450ms) backwards; }
-.wt-board .board-podium-step { transform-origin: bottom; animation: wt-step 700ms var(--ease-out) var(--d, 0ms) backwards; }
+.wt-board .board-podium li > :not(.board-podium-step) { animation: wt-rise calc(600ms * var(--wt-slow)) var(--ease-out) calc(var(--d, 0ms) + calc(450ms * var(--wt-slow)) * var(--wt-slow)) backwards; }
+.wt-board .board-podium-step { transform-origin: bottom; animation: wt-step calc(700ms * var(--wt-slow)) var(--ease-out) var(--d, 0ms) backwards; }
 .wt-board { gap: 8px; }
 .wt-board .board-podium li[data-step="1"] .board-podium-step { height: 100px; }
 .wt-board .board-podium li[data-step="2"] .board-podium-step { height: 72px; }
 .wt-board .board-podium li[data-step="3"] .board-podium-step { height: 56px; }
 .wt-board-list li { min-height: 44px; }
-.wt-board-list li { animation: wt-slide 500ms var(--ease-out) var(--d, 0ms) backwards; }
-.wt-prize { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 20px; background: color-mix(in srgb, var(--primary) 16%, var(--card)); animation: wt-pop 600ms var(--ease-spring) var(--d, 0ms) backwards; }
+.wt-board-list li { animation: wt-slide calc(500ms * var(--wt-slow)) var(--ease-out) var(--d, 0ms) backwards; }
+.wt-prize { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 20px; background: color-mix(in srgb, var(--primary) 16%, var(--card)); animation: wt-pop calc(600ms * var(--wt-slow)) var(--ease-spring) var(--d, 0ms) backwards; }
 .wt-prize-icon { width: 48px; height: 48px; }
 
 /* Scene 7: share it */
@@ -1404,6 +1409,92 @@ button.you-account { width: 100%; color: inherit; font: inherit; font-weight: 60
 .wt-story-number { font: 700 5.5rem/1 var(--font-space-grotesk), sans-serif; }
 .wt-story-label { margin-top: -8px; font-size: 0.9375rem; font-weight: 600; white-space: nowrap; }
 .wt-story-foot { font-size: 0.75rem; opacity: 0.9; }
-.wt-sticker { position: absolute; padding: 8px 14px; border-radius: 999px; background: #FFFFFF; color: #0E0F12; font-size: 0.9375rem; font-weight: 700; box-shadow: 0 8px 20px rgb(0 0 0 / 0.3); animation: wt-pop 500ms var(--ease-spring) var(--d, 0ms) backwards; }
+.wt-sticker { position: absolute; padding: 8px 14px; border-radius: 999px; background: #FFFFFF; color: #0E0F12; font-size: 0.9375rem; font-weight: 700; box-shadow: 0 8px 20px rgb(0 0 0 / 0.3); animation: wt-pop calc(500ms * var(--wt-slow)) var(--ease-spring) var(--d, 0ms) backwards; }
 .wt-sticker[data-n="1"] { left: -22%; top: 30%; rotate: -7deg; }
 .wt-sticker[data-n="2"] { right: -22%; top: 73%; rotate: 5deg; }
+
+/* ===== Tappable bonus missions and the detail sheet (Nash, 7 Dec) ===== */
+button.home-mission, button.missions-bonus-row { width: 100%; font: inherit; color: inherit; text-align: left; cursor: pointer; transition: scale 120ms ease; }
+button.home-mission:active, button.missions-bonus-row:active { scale: 0.98; }
+button.home-mission:focus-visible, button.missions-bonus-row:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.missions-bonus-copy .missions-bonus-title { font-size: 0.9375rem; font-weight: 500; color: var(--foreground); }
+.missions-bonus-copy .missions-muted { font-size: 0.75rem; }
+.sheet-backdrop { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; background: rgb(0 0 0 / 0.55); }
+.sheet { width: min(100%, 520px); max-height: 85dvh; overflow-y: auto; display: grid; gap: 16px; padding: 20px 20px calc(20px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; background: var(--card); border: 1px solid var(--border); border-bottom: 0; color: var(--foreground); animation: sheet-up 220ms ease-out; }
+.sheet:focus { outline: none; }
+@keyframes sheet-up { from { translate: 0 24px; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sheet { animation: none; } }
+.sheet-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.sheet-title { font: var(--type-card); overflow-wrap: anywhere; }
+.sheet-close { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; margin: -8px -8px 0 0; border: 0; border-radius: 50%; background: var(--raised); color: var(--foreground); cursor: pointer; }
+.sheet-close:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.sheet-facts { display: grid; gap: 14px; margin: 0; }
+.sheet-facts dt { color: var(--muted-foreground); font-size: 0.75rem; font-weight: 600; }
+.sheet-facts dd { margin: 2px 0 0; font-size: 0.9375rem; line-height: 1.5; }
+
+/* ===== Prizes and how to win (the Summer Survivor card opens it, Nash 7 Dec) ===== */
+.prizes { display: grid; gap: 16px; }
+.prizes-header { display: grid; gap: 6px; }
+.prizes-header h1 { font: var(--type-page); overflow-wrap: anywhere; text-wrap: balance; }
+.prizes-card { display: grid; gap: 10px; padding: 18px; border-radius: 22px; background: var(--card); border: 1px solid var(--border); }
+.prizes-card h2 { font: var(--type-card); overflow-wrap: anywhere; }
+.prizes-muted, .prizes-note { color: var(--muted-foreground); font-size: var(--type-body-size); line-height: 1.55; }
+.prizes-muted a { color: var(--primary); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.prizes-bars { display: grid; gap: 8px; }
+.prizes-bars p { font-size: 0.875rem; }
+.prizes-places { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; list-style: none; margin: 0; padding: 0; }
+.prizes-places li { display: grid; gap: 2px; padding: 12px 8px; border-radius: 16px; background: var(--raised); text-align: center; }
+.prizes-places span { color: var(--muted-foreground); font-size: 0.75rem; font-weight: 600; }
+.prizes-places strong { font: 600 1rem/1.2 var(--font-space-grotesk), sans-serif; overflow-wrap: anywhere; }
+.prizes-earn { display: grid; gap: 10px; list-style: none; margin: 0; padding: 0; }
+.prizes-earn li { display: grid; gap: 2px; line-height: 1.45; }
+.prizes-earn span { color: var(--muted-foreground); font-size: 0.875rem; }
+.prizes-note { font-size: 0.8125rem; }
+/* The whole season card opens the prizes; its own buttons and fields stay on top. */
+.season-card { position: relative; }
+.season-prizes-link { position: relative; z-index: 3; justify-self: start; display: inline-flex; align-items: center; gap: 2px; min-height: 44px; color: #FFFFFF; font-size: 0.875rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.season-card .season-prizes-hit { position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+.season-card form, .season-card button, .season-card input, .season-card select, .season-card label { position: relative; z-index: 3; }
+
+/* A whole card that opens somewhere (no dead clicks, Nash 7 Dec): a link laid over it. */
+.home-progress, .home-core, .missions-core { position: relative; }
+.card-hit { position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+.card-hit:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+/* The shop's "Enough points" / "Keep going" are labels, not buttons: nothing to press yet. */
+.rewards-cta { min-height: 0; margin-top: auto; display: block; border-radius: 0; background: none; padding: 0; text-align: left; font-size: 0.8125rem; }
+.rewards-cta[data-affordable="true"] { background: none; }
+html[data-holiday] .rewards-cta[data-affordable="true"] { background: none; }
+
+/* ===== Season challenges list and rules (Nash, 7 Dec: "list them down there maybe? likc clickable") ===== */
+.challenge-rules-link { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; color: var(--primary); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.challenge-rules-link:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 4px; }
+.challenge-list-wrap { display: grid; gap: 10px; }
+.challenge-list-heading { font: var(--type-card); }
+.challenge-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; background: var(--card); border: 1px solid var(--border); border-radius: 22px; overflow: hidden; }
+.challenge-list li + li { border-top: 1px solid var(--border); }
+.challenge-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px; width: 100%; min-height: 56px; padding: 10px 16px; border: 0; background: none; color: var(--foreground); font: inherit; text-align: left; cursor: pointer; }
+.challenge-row:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.challenge-row[data-status="this_week"] { background: var(--raised); }
+.challenge-row-copy { display: grid; gap: 2px; min-width: 0; }
+.challenge-row-meta { color: var(--muted-foreground); font-size: 0.75rem; }
+.challenge-row-title { font-weight: 600; overflow-wrap: break-word; }
+.challenge-row-status { display: inline-flex; align-items: center; gap: 4px; color: var(--muted-foreground); font-size: 0.75rem; }
+.challenge-row[data-status="this_week"] .challenge-row-status { color: var(--primary); font-weight: 600; }
+.challenge-row[data-status="done"] .challenge-row-status { color: var(--primary); }
+.challenge-row-points { padding-top: 1.1em; color: var(--primary); font-size: 0.875rem; font-weight: 600; white-space: nowrap; }
+.challenge-row[data-status="missed"] .challenge-row-title, .challenge-row[data-status="missed"] .challenge-row-points { color: var(--muted-foreground); }
+.challenge-hype { margin: 0; font-size: 1rem; font-style: italic; line-height: 1.45; }
+.challenge-sheet-week { margin: -8px 0 0; color: var(--muted-foreground); font-size: 0.8125rem; }
+.challenge-todo, .challenge-exercises { display: grid; gap: 4px; margin: 0; padding-left: 1.4em; }
+.challenge-todo { list-style: disc; }
+.challenge-exercises { list-style: decimal; }
+.challenge-todo li::marker, .challenge-exercises li::marker { color: var(--muted-foreground); }
+.sheet .survivor-button:disabled { background: var(--raised); color: var(--muted-foreground); border: 1px solid var(--border); cursor: not-allowed; }
+.prizes-singlet-photo { justify-self: center; width: min(60%, 280px); height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 18px; }
+/* Scene 3: the singlet leads (photo from the Prizes page), the two goals sit under it. */
+.wt-singlet { gap: 12px; }
+.wt-hero { position: relative; height: 236px; border-radius: 24px; overflow: hidden; background: color-mix(in srgb, var(--primary) 12%, var(--card)); }
+.wt-hero-photo { object-fit: contain; }
+.wt-hero-fallback { position: absolute; inset: 0; display: grid; place-items: center; color: var(--primary); }
+.wt-hero-badge { position: absolute; left: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); font-weight: 700; font-size: 0.9375rem; animation: wt-pop calc(600ms * var(--wt-slow)) var(--ease-spring) var(--d, 0ms) backwards; }
+.wt-earn { justify-self: center; display: inline-flex; align-items: center; gap: 6px; margin: 0; color: var(--primary); font-weight: 700; animation: wt-pop calc(500ms * var(--wt-slow)) var(--ease-spring) var(--d, 0ms) backwards; }

@@ -2,7 +2,8 @@
 
 import { useEffect, useState, type CSSProperties } from "react";
 import { Backpack, Check, Crown, Plane, Shirt, Trophy } from "lucide-react";
-import { SAMPLE_BOARD, type SceneId } from "@/lib/domain/walkthrough";
+import Image from "next/image";
+import { SAMPLE_BOARD, SLOW, type SceneId } from "@/lib/domain/walkthrough";
 import { UnderwaterLogo } from "../underwater-logo";
 
 // What each scene of the "How to start" walkthrough shows. Every picture is drawn with the app's own
@@ -10,7 +11,7 @@ import { UnderwaterLogo } from "../underwater-logo";
 // screens when their look changes. It is all sample data and decoration: nothing here can be tapped,
 // and the captions carry the words. Animations only ever start from a hidden state, so with motion
 // off (or the stepper) each scene simply shows how it ends.
-const delay = (ms: number): CSSProperties => ({ "--d": `${ms}ms` }) as CSSProperties;
+const delay = (ms: number): CSSProperties => ({ "--d": `${Math.round(ms * SLOW)}ms` }) as CSSProperties;
 
 // animate: false for the stepper (reduced motion): everything shows as it ends.
 export function Scene({ id, animate }: { id: SceneId; animate: boolean }) {
@@ -83,23 +84,39 @@ function CheckinScene() {
   );
 }
 
+// The singlet is the prize people are here for, so it leads this scene (Nash, 7 Dec: "emphasis on winning
+// singlet with photo of actual thing"). The photo is the one on the Prizes page; until it is there (or if it
+// can't load) the shirt icon stands in, so nothing ever shows as a broken picture.
+const SINGLET_PHOTO = "/prizes/singlet.webp";
+
+function SingletHero() {
+  const [missing, setMissing] = useState(false);
+  return (
+    <div className="wt-hero" style={delay(0)}>
+      {missing
+        ? <span className="wt-hero-fallback"><Shirt size={72} strokeWidth={1.5} /></span>
+        // Already optimised when it was added, so it is served as it is. The scene is hidden from screen readers; the caption names the prize.
+        : <Image className="wt-hero-photo" src={SINGLET_PHOTO} alt="" fill sizes="(max-width: 480px) 92vw, 440px" unoptimized priority onError={() => setMissing(true)} />}
+      <span className="wt-hero-badge" style={delay(3800)}><Shirt size={18} />AHP Survivor singlet</span>
+    </div>
+  );
+}
+
 function GoalsScene() {
   return (
-    <div className="wt-scene" aria-hidden="true">
-      <div className="home-card wt-goals" style={delay(0)}>
+    <div className="wt-scene wt-singlet" aria-hidden="true">
+      <SingletHero />
+      <div className="home-card wt-goals" style={delay(900)}>
         <div className="wt-goal">
           <p><span>Sessions</span><strong>20 / 20</strong></p>
-          <div className="wt-bar"><div style={delay(500)} /></div>
+          <div className="wt-bar"><div style={delay(1500)} /></div>
         </div>
-        <p className="wt-and" style={delay(900)}>AND</p>
+        <p className="wt-and" style={delay(1900)}>AND</p>
         <div className="wt-goal">
           <p><span>Points</span><strong>600 / 600</strong></p>
-          <div className="wt-bar"><div style={delay(1700)} /></div>
+          <div className="wt-bar"><div style={delay(2500)} /></div>
         </div>
-      </div>
-      <div className="wt-earned" style={delay(3300)}>
-        <span className="wt-earned-icon"><Shirt size={30} /></span>
-        <span><strong>AHP Survivor singlet</strong><small>Earned</small></span>
+        <p className="wt-earn" style={delay(3900)}><Check size={16} />Earned</p>
       </div>
     </div>
   );
@@ -156,7 +173,7 @@ function useCountUp(ms: number, to: number, from: number, animate: boolean) {
 }
 
 function HolidayScene({ animate }: { animate: boolean }) {
-  const seconds = useCountUp(2600, 20 * 60, 2300, animate);
+  const seconds = useCountUp(2600 * SLOW, 20 * 60, 2300 * SLOW, animate);
   const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
   return (
     <div className="wt-scene" aria-hidden="true">

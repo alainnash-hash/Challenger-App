@@ -125,21 +125,28 @@ async function openWorkout(client: Client, now: number): Promise<{ workout: Away
   }
 }
 
-// The member's own coach workouts (RLS: only theirs, archived ones hidden),
-// open ones first, soonest due first. Can't be read: shown as none.
+// The member's own coach workouts (RLS: only theirs, archived ones hidden), plus
+// the workouts for everyone (migration 20261208020000), which have no assignment
+// row until the member first completes one. Open ones first, soonest due first.
+// Can't be read: shown as none.
+type WorkoutRow = { id: string; title: string; coach_name: string; note: string | null; due_on: string; points: number;
+  workout_exercises: { position: number; name: string; detail: string | null }[] | null };
+const workoutColumns = "id, title, coach_name, note, due_on, points, workout_exercises(position, name, detail)";
 async function memberWorkouts(client: Client) {
-  const { data, error } = await client.from("workout_assignments")
-    .select("completed_at, workouts!inner(id, title, coach_name, note, due_on, points, workout_exercises(position, name, detail))").limit(50);
-  if (error || !data) return [];
-  return data.map((row) => {
-    const workout = row.workouts as unknown as { id: string; title: string; coach_name: string; note: string | null; due_on: string; points: number;
-      workout_exercises: { position: number; name: string; detail: string | null }[] | null };
-    return {
-      id: workout.id, title: workout.title, coach: workout.coach_name, note: workout.note, dueOn: workout.due_on, points: workout.points,
-      done: row.completed_at !== null,
-      exercises: [...(workout.workout_exercises ?? [])].sort((a, b) => a.position - b.position).map(({ name, detail }) => ({ name, detail })),
-    };
-  }).sort((a, b) => Number(a.done) - Number(b.done) || a.dueOn.localeCompare(b.dueOn));
+  const [assigned, everyone] = await Promise.all([
+    client.from("workout_assignments").select(`completed_at, workouts!inner(${workoutColumns})`).limit(50),
+    client.from("workouts").select(workoutColumns).eq("for_everyone", true).limit(10),
+  ]);
+  if (assigned.error || !assigned.data) return [];
+  const view = (workout: WorkoutRow, done: boolean) => ({
+    id: workout.id, title: workout.title, coach: workout.coach_name, note: workout.note, dueOn: workout.due_on, points: workout.points, done,
+    exercises: [...(workout.workout_exercises ?? [])].sort((a, b) => a.position - b.position).map(({ name, detail }) => ({ name, detail })),
+  });
+  const mine = assigned.data.map((row) => view(row.workouts as unknown as WorkoutRow, row.completed_at !== null));
+  const seen = new Set(mine.map((workout) => workout.id));
+  // A failed read of the shared ones still shows the member's own.
+  const open = everyone.error ? [] : ((everyone.data ?? []) as unknown as WorkoutRow[]).filter((workout) => !seen.has(workout.id)).map((workout) => view(workout, false));
+  return [...mine, ...open].sort((a, b) => Number(a.done) - Number(b.done) || a.dueOn.localeCompare(b.dueOn));
 }
 
 async function retryBackfill(memberId: string, memberNumber: string) {

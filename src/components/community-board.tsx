@@ -16,7 +16,9 @@ const place = (rank: number) => `${rank}${rank % 100 >= 11 && rank % 100 <= 13 ?
 // The season's running total first (Nash, 4 Dec: "the leaderboard is for
 // total running"), then this week, the race for the weekly top-3 bonus. Both
 // on one page, no switch (Nash: "just for the season and this week we should
-// see the top 3 podium and then the list"), each with its own podium.
+// see the top 3 podium and then the list"). Only the season has the podium; this
+// week is a plain ranked list (Nash, 7 Dec: "just a list ... the overall points
+// only has the podium").
 export function CommunityBoard({ board }: { board: Board }) {
   const me = board.seasonRows.find((row) => row.me) ?? board.weekRows.find((row) => row.me);
   const seasonStarted = !board.week?.preseason;
@@ -27,7 +29,7 @@ export function CommunityBoard({ board }: { board: Board }) {
       {board.winners && <Winners winners={board.winners} />}
 
       <Standings id="board-season" title="Season" when={seasonStarted ? `${fmt(board.season.startsOn)} – ${fmt(board.season.endsOn)}` : `Starts ${fmt(board.season.startsOn)}`}
-        rows={board.seasonRows} empty={seasonStarted ? "Nobody’s on the board yet." : "The season count starts Mon 7 Dec."} note={board.season.prize ?? undefined} />
+        podium rows={board.seasonRows} empty={seasonStarted ? "Nobody’s on the board yet." : "The season count starts Mon 7 Dec."} note={board.season.prize ?? undefined} />
       {board.week && (
         <Standings id="board-week" title={board.week.preseason ? "Pre-season practice" : "This week"} when={`${fmt(board.week.start)} – ${fmt(board.week.end)}`}
           rows={board.weekRows} empty="Nobody’s trained yet this week."
@@ -54,7 +56,7 @@ export function CommunityBoard({ board }: { board: Board }) {
   );
 }
 
-function Standings({ id, title, when, rows, empty, note }: { id: string; title: string; when: string; rows: BoardRow[]; empty: string; note?: string }) {
+function Standings({ id, title, when, rows, empty, note, podium = false }: { id: string; title: string; when: string; rows: BoardRow[]; empty: string; note?: string; podium?: boolean }) {
   const nobody = rows.filter((row) => row.points > 0 || !row.me).length === 0;
   return (
     <section className="board-card" aria-labelledby={id}>
@@ -62,21 +64,21 @@ function Standings({ id, title, when, rows, empty, note }: { id: string; title: 
         <h3 id={id} className="board-title">{title}</h3>
         <p className="board-when">{when}</p>
       </div>
-      <Rows rows={rows} />
+      <Rows rows={rows} podium={podium} />
       {nobody && <p className="board-empty">{empty} Your points put you on it.</p>}
       {note && <p className="board-note">{note}</p>}
     </section>
   );
 }
 
-function Rows({ rows }: { rows: BoardRow[] }) {
-  // The first three places stand on the podium; everyone else is listed below.
-  const podium = rows.filter((row) => row.rank !== null && row.rank <= 3).slice(0, 3);
+function Rows({ rows, podium: withPodium }: { rows: BoardRow[]; podium: boolean }) {
+  // With a podium, the first three places stand on it and everyone else is listed below.
+  const podium = withPodium ? rows.filter((row) => row.rank !== null && row.rank <= 3).slice(0, 3) : [];
   const rest = rows.filter((row) => !podium.includes(row));
   const top = rows.filter((row) => row.rank !== null && row.rank <= 10);
   const last = top.at(-1)?.rank ?? 0;
   return <>
-    <Podium rows={podium} />
+    {withPodium && <Podium rows={podium} />}
     {rest.length > 0 && <ol className="board-list">
       {rest.map((row, index) => {
         // A gap before your own row when you're further down.

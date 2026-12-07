@@ -1,7 +1,7 @@
 // Grey shapes in the layout of the page that's loading, so the screen settles
 // into place instead of jumping from "Loading…" to content. Screen readers hear
 // one "Loading" message; the shapes themselves are hidden from them.
-type Variant = "home" | "missions" | "list";
+type Variant = "home" | "missions" | "list" | "you";
 
 const Bar = ({ w, h = 12 }: { w: string; h?: number }) => <span className="skeleton-bar" style={{ width: w, height: h }} />;
 
@@ -40,6 +40,13 @@ export function PageSkeleton({ variant }: { variant: Variant }) {
         {variant === "missions" && <>
           <Bar w="100%" h={52} />
           <Card><Row /><Row /><Row /></Card>
+        </>}
+        {variant === "you" && <>
+          <Card height={170}>
+            <div className="skeleton-split"><span className="skeleton-ring" /><span className="skeleton-lines"><Bar w="30%" h={10} /><Bar w="60%" h={18} /><Bar w="45%" h={14} /></span></div>
+          </Card>
+          <Card height={230}><Bar w="40%" h={16} /><Bar w="100%" h={120} /></Card>
+          <Card height={300}><Bar w="50%" h={16} /><Bar w="100%" h={200} /></Card>
         </>}
         {variant === "list" && <Card><Row /><Row /><Row /><Row /><Row /></Card>}
       </div>

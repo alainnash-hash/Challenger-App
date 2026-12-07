@@ -113,6 +113,19 @@ describe("Summer Survivor progress", () => {
       const rows = { ...evan, completions: [{ mission_id: "m2", completed_on: "2026-12-15" }] };
       expect(survivorProgress(rows, "2026-12-16").sessions).toBe(0);
     });
+    it("lists every week's challenge with its dates and status (Nash, 7 Dec: list them, clickable)", () => {
+      const rows = { ...evan, completions: [{ mission_id: "m1", completed_on: "2026-12-08", result_seconds: 245 }] };
+      const list = survivorProgress(rows, "2026-12-22").challenges;
+      expect(list.map((item) => [item.week, item.status])).toEqual([[1, "done"], [2, "missed"], [3, "this_week"], [4, "upcoming"], [5, "upcoming"], [6, "upcoming"]]);
+      expect(list[0]).toMatchObject({ from: "2026-12-07", to: "2026-12-13", resultSeconds: 245, points: 50 });
+      expect(list[3]).toMatchObject({ from: "2026-12-28", to: "2027-01-03" });
+      // The last week ends with the season: Sunday 17 Jan.
+      expect(list[5]).toMatchObject({ from: "2027-01-11", to: "2027-01-17", proof: "goals" });
+      // After the season, nothing is "this week".
+      expect(survivorProgress(evan, "2027-01-18").challenges.every((item) => item.status === "missed")).toBe(true);
+      // Draft missions (app or gym) are not challenges.
+      expect(survivorProgress(base, "2026-12-10").challenges).toEqual([]);
+    });
     it("an unknown proof is left out rather than guessed", () => {
       const odd = { ...evan, missions: evan.missions.map((mission) => (mission.week === 1 ? { ...mission, proof: "photo" } : mission)) };
       expect(survivorProgress(odd, "2026-12-08").mission).not.toHaveProperty("proof");

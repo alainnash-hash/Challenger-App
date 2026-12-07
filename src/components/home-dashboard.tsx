@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ShieldCheck, Target } from "lucide-react";
-import { BonusMissionPoints, bonusMissionView } from "./bonus-mission";
+import { BonusMissionCard } from "./bonus-mission-card";
 import { RecipeHomeCard } from "./recipes/recipe-home-card";
 import { HolidayPass } from "./holiday-pass";
 import { HolidayThemeSync } from "./holiday-theme";
@@ -57,8 +57,10 @@ export function HomeDashboard({ data, state = "empty" }: {
       {holiday ? <HolidayPass holiday={holiday} /> : state !== "error" && state !== "loading" && <HolidayThemeSync until={null} />}
       {progress?.recap && <WeeklyRecap recap={progress.recap} />}
 
-      <TiltCard className="home-card home-progress" aria-labelledby="home-progress-heading">
+      <TiltCard still={!progress} className="home-card home-progress" aria-labelledby="home-progress-heading">
         <h2 id="home-progress-heading" className="sr-only">Your progress</h2>
+        {/* A tap opens where the streak rewards and points live (Nash, 7 Dec: no dead clicks). */}
+        {progress && <Link className="card-hit" href="/rewards" aria-label="Open Rewards: your streak rewards and points" />}
         <dl className="home-stats">
           <div>
             <dt>Weekly streak</dt>
@@ -85,7 +87,8 @@ export function HomeDashboard({ data, state = "empty" }: {
         <div className="home-streak-note"><Target size={20} aria-hidden="true" /><p>Keep checking in to build your weekly streak.</p></div>
       </TiltCard>
 
-      <TiltCard max={4} className="home-card home-core" aria-labelledby="home-core-heading">
+      <TiltCard max={4} still={!core} className="home-card home-core" aria-labelledby="home-core-heading">
+        {core && <Link className="card-hit" href="/missions" aria-label="Open Missions: this week’s check-ins" />}
         <svg className="home-core-ring" width="84" height="84" viewBox="0 0 84 84" role="img"
           aria-label={core ? `${core.completed} of ${core.target} check-ins this week` : "Weekly check-in progress unavailable"}>
           <circle cx="42" cy="42" r="34" fill="none" stroke="var(--border)" strokeWidth="10" />
@@ -111,19 +114,7 @@ export function HomeDashboard({ data, state = "empty" }: {
         <div className="home-section-heading"><h2 id="home-bonus-heading">Bonus missions</h2><Link href="/missions">See all</Link></div>
         {missions.length === 0 ? <div className="home-card home-empty"><p className="home-muted">{progress ? "New missions are on the way." : "Missions included in your membership will appear here."}</p></div> : (
           <ul className="home-missions">
-            {missions.map((mission) => {
-              const view = bonusMissionView(mission);
-              return <li key={mission.kind}>
-                <Link className="home-mission" href="/missions" data-done={view.done || undefined}>
-                  <span className="home-mission-icon" data-kind={mission.kind}>{view.icon}</span>
-                  <span className="home-mission-copy">
-                    <span>{view.title}</span>
-                    <span className="home-muted">{view.note}</span>
-                  </span>
-                  <BonusMissionPoints mission={mission} className="home-mission-points" />
-                </Link>
-              </li>;
-            })}
+            {missions.map((mission) => <li key={mission.kind}><BonusMissionCard mission={mission} look="home" /></li>)}
           </ul>
         )}
       </section>

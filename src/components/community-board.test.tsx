@@ -18,7 +18,7 @@ const board = (optedIn: boolean, me = { rank: 14 as number | null, name: "Sam", 
 });
 
 describe("Community board", () => {
-  it("shows the season, then this week, on one page, each with its own podium and your own place", () => {
+  it("shows the season, then this week, on one page: the season with its podium, this week as a plain list, and your own place", () => {
     render(<CommunityBoard board={board(false)} />);
     expect(screen.queryByRole("button", { name: "Season" })).toBeNull();
     const season = screen.getByRole("region", { name: "Season" });
@@ -28,8 +28,10 @@ describe("Community board", () => {
     expect(within(season).getByRole("list", { name: "Top 3" }).textContent).toContain("Jess");
     expect(within(season).getByLabelText("2nd: open")).toBeTruthy();
     expect(within(season).getByLabelText("20th")).toBeTruthy();
-    // This week: Jess, Rico and Mia on the podium, you at 14th.
-    expect(within(week).getByRole("list", { name: "Top 3" }).textContent).toContain("Mia");
+    // This week: no podium (Nash, 7 Dec), just the list: Jess 1st, Rico 2nd, Mia 3rd, you at 14th.
+    expect(within(week).queryByRole("list", { name: "Top 3" })).toBeNull();
+    expect(within(week).getByLabelText("1st")).toBeTruthy();
+    expect(within(week).getByLabelText("3rd")).toBeTruthy();
     expect(within(week).getByLabelText("14th")).toBeTruthy();
     expect(within(week).getByText("The top 3 this week win bonus points.")).toBeTruthy();
   });

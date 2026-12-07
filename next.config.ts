@@ -14,6 +14,13 @@ const nextConfig: NextConfig = {
   // script nonce from src/proxy.ts, which replaces the Content-Security-Policy here.
   async headers() {
     return [{
+      // Pictures that change only when we ship a new file: the phone keeps them for a day instead of asking again on every page.
+      source: "/:file(ahp-logo.png|ahp-logo-water.png)",
+      headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+    }, {
+      source: "/:folder(icons|badges|sample|story)/:path*",
+      headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+    }, {
       source: "/(.*)",
       headers: [
         { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
