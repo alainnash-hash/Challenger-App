@@ -11,7 +11,7 @@ import { adminStore, type Actor } from "./store";
 // the first answer, the work, an audit row, and the answer stored. Any failure
 // frees the requestId for a retry rather than leaving it stuck.
 export type WriteResult = { status: number; body: Record<string, unknown>; audit?: { action: string; targetId: string | null; details: Record<string, unknown> } };
-type Action = "hide_post" | "hide_reply" | "mission_create" | "mission_update" | "mission_archive" | "workout_create" | "workout_archive" | "bonus_points" | "photo_delete" | "photo_approve" | "reward_given" | "goal_set" | "challenge_complete" | "fam_bonus" | "display_name_reset" | "profile_photo_remove";
+type Action = "hide_post" | "hide_reply" | "mission_create" | "mission_update" | "mission_archive" | "workout_create" | "workout_archive" | "bonus_points" | "photo_delete" | "photo_approve" | "reward_given" | "goal_set" | "challenge_complete" | "fam_bonus" | "display_name_reset" | "profile_photo_remove" | "competes_set";
 
 export async function adminWrite<S extends z.ZodType<{ actor: Actor; requestId: string }>>(request: Request, options: {
   schema: S;

@@ -40,6 +40,8 @@ describe("reaching the target", () => {
 describe("what set_singlet_size answered, in plain words", () => {
   it("maps every result the function can give", () => {
     expect(singletMessage("saved").text).toBe("Size saved.");
+    // Staff use the app but never win the singlet (Nash, 8 Dec).
+    expect(singletMessage("staff").text).toBe("Coaches don’t get the singlet.");
     expect(singletMessage("locked").text).toBe("Sizes are locked now, the order has gone in. Please ask reception if yours needs changing.");
     expect(singletMessage("invalid").text).toBe("Pick a size from the list.");
     expect(singletMessage("not_current").text).toBe("Your membership isn’t current, so Survivor is paused. Please see reception.");
@@ -48,7 +50,7 @@ describe("what set_singlet_size answered, in plain words", () => {
     expect(singletMessage("not_running").tone).toBe("info");
   });
   it("knows exactly the answers the pre-order function gives (and none of the old ones)", () => {
-    expect([...singletOutcomes].sort()).toEqual(["invalid", "limited", "locked", "not_current", "not_joined", "not_linked", "not_running", "saved", "unavailable"]);
+    expect([...singletOutcomes].sort()).toEqual(["invalid", "limited", "locked", "not_current", "not_joined", "not_linked", "not_running", "saved", "staff", "unavailable"]);
     // 'size_saved' and 'not_reached' are gone: the old word is no longer news, and nobody has to reach a target first.
     expect(singletMessage("size_saved").text).toBe("That didn’t go through. Please try again.");
     expect(singletMessage("not_reached").text).toBe("That didn’t go through. Please try again.");
@@ -58,15 +60,18 @@ describe("what set_singlet_size answered, in plain words", () => {
     expect(singletOutcomes.filter((outcome) => singletMessage(outcome).tone === "good")).toEqual(["saved"]);
   });
   it("answers in the migration are the ones in the messages", () => {
-    const sql = readFileSync("supabase/migrations/20261208040000_singlet_preorder.sql", "utf8").replace(/--.*$/gm, "");
+    // The latest set_singlet_size body only (the staff migration holds other functions too).
+    const file = readFileSync("supabase/migrations/20261208080000_staff_never_compete.sql", "utf8").replace(/--.*$/gm, "");
+    const from = file.indexOf("function public.set_singlet_size");
+    const sql = file.slice(from, file.indexOf("end $$;", from));
     const given = [...sql.matchAll(/'result', '(\w+)'/g)].map((match) => match[1]!);
     const last = sql.match(/then '(\w+)' else '(\w+)'/)!; // the final update: saved, or not_joined if no row was touched
     given.push(last[1]!, last[2]!);
-    expect(new Set(given)).toEqual(new Set(["not_linked", "not_running", "invalid", "not_joined", "not_current", "locked", "saved"]));
+    expect(new Set(given)).toEqual(new Set(["not_linked", "not_running", "invalid", "not_joined", "not_current", "locked", "saved", "staff"]));
     for (const result of given) expect(singletOutcomes, result).toContain(result);
   });
   it("keeps the same 13 sizes in the pre-order function", () => {
-    const sql = readFileSync("supabase/migrations/20261208040000_singlet_preorder.sql", "utf8");
+    const sql = readFileSync("supabase/migrations/20261208080000_staff_never_compete.sql", "utf8");
     const list = sql.match(/p_size not in \(([^)]*)\)/)![1]!;
     expect(new Set([...list.matchAll(/'((?:mens|womens)-[a-z0-9]+)'/g)].map((match) => match[1]!))).toEqual(new Set(singletSizeValues));
   });

@@ -52,8 +52,11 @@ export function PrizesView({ season, facts, place = null }: { season: Season; fa
           </>}
         </div>}
         {/* The reveal at the target; the size itself is the pre-order below, open to anyone who has joined. */}
-        {reached && <SingletPanel season={season.name} target={season.target} endsOn={season.endsOn} running={season.running} singletSize={season.singletSize ?? null} pick={false} />}
-        <SingletLock season={season} />
+        {/* Staff use the app but never win (Nash, 8 Dec: "use app, never compete"). */}
+        {season.coach ? <p className="prizes-muted">Coaches don’t get the singlet. Your sessions and points still count for you.</p> : <>
+          {reached && <SingletPanel season={season.name} target={season.target} endsOn={season.endsOn} running={season.running} singletSize={season.singletSize ?? null} pick={false} />}
+          <SingletLock season={season} />
+        </>}
 
         <h3 className="prizes-subheading">How to earn it</h3>
         <ul className="prizes-earn">
@@ -70,7 +73,8 @@ export function PrizesView({ season, facts, place = null }: { season: Season; fa
         <section className="prizes-card" aria-labelledby="prizes-goodies">
           <h2 id="prizes-goodies">The goodies</h2>
           <p className="prizes-muted">{facts.prizeText}</p>
-          {place?.optedIn && place.rank !== null
+          {season.coach ? <p className="prizes-muted">Coaches don’t rank for the goodies.</p>
+            : place?.optedIn && place.rank !== null
             ? <p className="prizes-place">{place.rank <= 5 ? `You’re in the top 5 right now: ${ordinal(place.rank)}.` : `You’re ${ordinal(place.rank)} on the board right now.`} <Link href="/community?tab=board">See the board</Link></p>
             : place?.optedIn
               ? <p className="prizes-muted">Earn points to get on the <Link href="/community?tab=board">board</Link>.</p>

@@ -57,3 +57,14 @@ describe("design-review sample page", () => {
     await expect(SamplePage({ searchParams: Promise.resolve({}) })).rejects.toThrow("NOT_FOUND");
   });
 });
+
+// Staff "use app, never compete" (Nash, 8 Dec): a coach's card keeps their progress but never offers the singlet.
+describe("a coach's season card", () => {
+  it("shows their sessions, says coaches don't get the singlet, and has no size panel even at the target", () => {
+    render(<HomeDashboard data={{ ...base, season: { ...base.season, sessions: 21, coach: true } }} />);
+    expect(screen.getByText("21 of 21 sessions")).toBeTruthy();
+    expect(screen.getByText("Coaches don’t get the singlet")).toBeTruthy();
+    expect(screen.queryByText(/is earned/)).toBeNull();
+    expect(screen.queryByRole("radio")).toBeNull();
+  });
+});

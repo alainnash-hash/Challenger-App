@@ -13,7 +13,8 @@ import { addDays, countsPublicly, type AttendanceKind } from "@/lib/domain/atten
 //     which is never sent: it would show private points (migration 20261206020000).
 
 export type OverviewSeason = { id: string; name: string; opens_on: string | null; starts_on: string; ends_on: string; target_sessions: number; target_points?: number | null; singlet_order_cutoff?: string | null };
-export type OverviewMember = { id: string; memberNumber: string; joinedAt: string; singletSize?: string | null };
+// coach: staff or on the not-competing list (Nash, 8 Dec: "use app, never compete"): never counted as earning the singlet.
+export type OverviewMember = { id: string; memberNumber: string; joinedAt: string; singletSize?: string | null; coach?: boolean };
 export type OverviewRows = {
   season: OverviewSeason | null;
   members: OverviewMember[];
@@ -82,11 +83,12 @@ export function survivorOverview(rows: OverviewRows, today: string) {
       target: season.target_sessions,
       onTrack: sessions >= expected,
       // Earned the singlet, and the size they picked (null until they pick).
-      reached: sessions >= season.target_sessions && pointsOf(rows.ownPoints, member.id) >= targetPoints,
+      reached: !member.coach && sessions >= season.target_sessions && pointsOf(rows.ownPoints, member.id) >= targetPoints,
       singletSize: member.singletSize ?? null,
       holiday: thisWeek !== null && rows.holidayWeeks.some((row) => row.member_id === member.id && row.week_start === thisWeek),
       missionsDone: done.length,
       lastSessionDay: [...own].sort().at(-1) ?? null,
+      ...(member.coach ? { coach: true } : {}),
     };
   });
 

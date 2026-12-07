@@ -36,7 +36,7 @@ export function SeasonCard({ season }: { season: NonNullable<HomeDashboardData["
           : "Your check-ins and missions count automatically."}</p>
         <div className="season-progress">
           <p><strong>{season.sessions} of {season.target} sessions</strong>
-            <span>{season.reward === null ? "Survivor reward: coming soon"
+            <span>{season.coach ? "Coaches don’t get the singlet" : season.reward === null ? "Survivor reward: coming soon"
               : withPoints ? (singletReached(season) ? `Your ${season.reward} is earned` : `Hit both for your ${season.reward}`)
               : remaining > 0 ? `${remaining} ${remaining === 1 ? "session" : "sessions"} to your ${season.reward}` : `Your ${season.reward} is earned`}</span></p>
           <div className="season-bar" role="progressbar" aria-label={`${season.name} sessions`}
@@ -55,7 +55,7 @@ export function SeasonCard({ season }: { season: NonNullable<HomeDashboardData["
           </>}
         </div>
         {/* Before the target there is no singlet UI at all. */}
-        {singletReached(season) && <SingletPanel season={season.name} target={season.target} endsOn={season.endsOn} running={season.running} singletSize={season.singletSize ?? null} />}
+        {singletReached(season) && !season.coach && <SingletPanel season={season.name} target={season.target} endsOn={season.endsOn} running={season.running} singletSize={season.singletSize ?? null} />}
       </> : <>
         <p className="season-copy">{goalText(season)} by the end of the season. Visits, away workouts and gym missions count as sessions{withPoints ? "; everything you earn counts as points" : ""}.</p>
         <ActionForm className="season-join" action="/api/survivor/join">

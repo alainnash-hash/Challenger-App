@@ -63,6 +63,8 @@ export const homeDashboardSchema = z.object({
     // The member's own three Game Plan goals (week-6 challenge), private to them and their coach.
     gamePlan: z.array(z.string().min(1).max(140)).length(3).optional(),
     lapsed: z.boolean().default(false),
+    // Staff and the not-competing list (Nash, 8 Dec: "use app, never compete"): their own progress, no singlet or prizes.
+    coach: z.boolean().optional(),
     mission: z.object({
       id: z.string().min(1).max(64),
       title: z.string().trim().min(1).max(80),

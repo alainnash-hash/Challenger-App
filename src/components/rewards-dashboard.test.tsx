@@ -99,3 +99,15 @@ describe("Rewards tab: the singlet size pre-order", () => {
     expect(screen.queryByRole("radio")).toBeNull();
   });
 });
+
+// Staff "use app, never compete" (Nash, 8 Dec): no singlet, no goodies, nothing to pick or press for them.
+describe("a coach on the Rewards tab", () => {
+  it("says coaches don't get the singlet or rank for the goodies, with no size picker and no board button", () => {
+    render(<RewardsDashboard data={fixture}><PrizesView season={{ ...season, coach: true }} facts={facts} place={{ optedIn: false, rank: null }} /></RewardsDashboard>);
+    expect(screen.getByText("Coaches don’t get the singlet. Your sessions and points still count for you.")).toBeTruthy();
+    expect(screen.getByText("Coaches don’t rank for the goodies.")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Show me on the board to compete" })).toBeNull();
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Lock in my size|Save new size/ })).toBeNull();
+  });
+});

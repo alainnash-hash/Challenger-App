@@ -25,6 +25,8 @@ export type SurvivorRows = {
   singletSize?: string | null;
   // The member's own three Game Plan goals (game_plan_goals), when written.
   gamePlan?: string[] | null;
+  // Staff or on the not-competing list (i_compete said no): own progress, no singlet or prizes (Nash, 8 Dec).
+  coach?: boolean;
   days: { local_date: string; kinds: string[] }[];
   away: { local_date: string }[];
   // result_seconds: the week-1 row time the member entered.
@@ -55,6 +57,8 @@ export type Survivor = {
   singletOrderBy?: string; singletLocked?: boolean;
   // The member's own Game Plan goals, when they have written them.
   gamePlan?: string[];
+  // Staff and the not-competing list: never offered the singlet or prizes.
+  coach?: boolean;
   mission: { id: string; title: string; body: string; place: MissionPlace; points: number; done: boolean; proof?: ChallengeProof; resultSeconds?: number } | null;
   // Every week's challenge, in order (Nash, 7 Dec: "list them down there maybe? likc
   // clickable"). from/to: the week's days; to is its deadline.
@@ -146,6 +150,7 @@ export function survivorProgress(rows: SurvivorRows, today: string): Survivor {
     endsOn: season.ends_on, singletSize: rows.singletSize ?? null,
     ...(season.singlet_order_cutoff ? { singletOrderBy: season.singlet_order_cutoff, singletLocked: today > season.singlet_order_cutoff } : {}),
     ...(rows.gamePlan?.length === 3 ? { gamePlan: rows.gamePlan } : {}),
+    ...(rows.coach ? { coach: true } : {}),
     share: { points: season.share_points, claimed: rows.shareWeeks.includes(thisWeek) },
     holiday: {
       on: running && rows.holidayWeeks.includes(thisWeek) && !(rows.endedHolidayWeeks ?? []).includes(thisWeek), weeksUsed: rows.holidayWeeks.length, weeksMax: season.holiday_weeks_max,

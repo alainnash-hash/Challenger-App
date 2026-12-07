@@ -789,6 +789,13 @@ export type Database = {
           },
         ]
       }
+      non_competitors: {
+        Row: { member_number: string; reason: string; set_at: string; set_by: string }
+        ComputedFields: never
+        Insert: { member_number: string; reason: string; set_at?: string; set_by: string }
+        Update: { member_number?: string; reason?: string; set_at?: string; set_by?: string }
+        Relationships: []
+      }
       points_ledger: {
         Row: {
           amount: number
@@ -1795,6 +1802,7 @@ export type Database = {
           avatar: string | null
           badge: string
           body: string
+          coach: boolean
           high_fived: boolean
           high_fives: number
           id: string
@@ -1875,6 +1883,8 @@ export type Database = {
         }[]
       }
       admin_remove_profile_photo: { Args: { p_member_number: string }; Returns: Json }
+      admin_set_competes: { Args: { p_member_number: string; p_competes: boolean; p_staff: string }; Returns: Json }
+      i_compete: { Args: Record<PropertyKey, never>; Returns: boolean }
       admin_reset_display_name: { Args: { p_member_number: string; p_staff: string }; Returns: Json }
       display_name_problem: { Args: { p_name: string }; Returns: string | null }
       my_profile: { Args: Record<PropertyKey, never>; Returns: Json }

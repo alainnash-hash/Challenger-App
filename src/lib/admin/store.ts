@@ -57,10 +57,17 @@ export function adminStore(admin = createAdminClient()) {
         .gte("ends_on", today).order("starts_on").limit(1).maybeSingle());
       const empty: OverviewRows = { season: null, members: [], days: [], away: [], completions: [], gymMissionIds: [], holidayWeeks: [] };
       if (!season) return empty;
-      const joined = check(await admin.from("season_members").select("member_id, joined_at, singlet_size, members!inner(clubfit_member_id, status)")
+      const joined = check(await admin.from("season_members").select("member_id, joined_at, singlet_size, members!inner(clubfit_member_id, status, entitlements)")
         .eq("season_id", season.id).eq("members.status", "active").not("members.clubfit_member_id", "is", null).limit(5000)) ?? [];
-      const members = joined.map((row) => ({ id: row.member_id, memberNumber: (row.members as { clubfit_member_id: string | null }).clubfit_member_id ?? "",
-        joinedAt: new Date(row.joined_at).toISOString(), singletSize: row.singlet_size }))
+      // Staff and the not-competing list never earn the singlet (Nash, 8 Dec): the same rule as member_competes().
+      const listed = new Set((check(await admin.from("non_competitors").select("member_number")) ?? []).map((row) => row.member_number));
+      const members = joined.map((row) => {
+        const person = row.members as { clubfit_member_id: string | null; entitlements: unknown };
+        const number = person.clubfit_member_id ?? "";
+        const staff = (person.entitlements as { member_class?: unknown } | null)?.member_class === "staff";
+        return { id: row.member_id, memberNumber: number, joinedAt: new Date(row.joined_at).toISOString(), singletSize: row.singlet_size,
+          ...(staff || listed.has(number.toUpperCase()) ? { coach: true } : {}) };
+      })
         .filter((member) => member.memberNumber !== "");
       if (members.length === 0) return { ...empty, season };
       const ids = members.map((member) => member.id);
@@ -269,6 +276,10 @@ export function adminStore(admin = createAdminClient()) {
     },
     async removeProfilePhoto(memberNumber: string): Promise<string> {
       return resultOf(check(await admin.rpc("admin_remove_profile_photo", { p_member_number: memberNumber })));
+    },
+    // not_competing | competes | staff_plan (a staff plan always keeps them out).
+    async setCompetes(memberNumber: string, competes: boolean, staffName: string): Promise<string> {
+      return resultOf(check(await admin.rpc("admin_set_competes", { p_member_number: memberNumber, p_competes: competes, p_staff: staffName })));
     },
     // Staff-ticked challenges (Bring the Fam, 2027 Game Plan). done | already | not_found | not_challenge | invalid,
     // and not_joined | not_current | not_open.

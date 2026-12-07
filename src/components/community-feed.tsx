@@ -78,6 +78,11 @@ function GymGoal({ goal }: { goal: NonNullable<CommunityData["goal"]> }) {
   );
 }
 
+// Staff and the not-competing list (Nash, 8 Dec: "just add coach"): a small label right after the name.
+function CoachLabel({ on }: { on?: boolean }) {
+  return on ? <span className="community-coach">Coach</span> : null;
+}
+
 // The member's badge after their name; its name is read out with it.
 function NameBadge({ id }: { id?: BadgeId }) {
   if (!id) return null;
@@ -97,8 +102,8 @@ function Post({ post, now, timeZone, interactive }: { post: CommunityData["posts
         <Avatar initials={post.author.initials} colour={post.author.colour} src={post.author.avatar} />
         <p className="community-post-who">
           {post.kind === "milestone"
-            ? <span><strong>{post.author.name}</strong><NameBadge id={post.author.badge} /> {post.text}</span>
-            : <span><strong>{post.author.name}</strong><NameBadge id={post.author.badge} /></span>}
+            ? <span><strong>{post.author.name}</strong><CoachLabel on={post.author.coach} /><NameBadge id={post.author.badge} /> {post.text}</span>
+            : <span><strong>{post.author.name}</strong><CoachLabel on={post.author.coach} /><NameBadge id={post.author.badge} /></span>}
           <span className="community-muted">
             <time dateTime={post.postedAt}>{when === "now" ? "just now" : `${when} ago`}</time>
             {post.kind === "milestone" && post.detail ? ` · ${post.detail}` : post.kind === "question" ? " · Question" : ""}
@@ -154,7 +159,7 @@ function Reply({ reply, now, timeZone, interactive }: { reply: CommunityData["po
     <li className="community-reply">
       <Avatar initials={reply.initials} colour={reply.colour} src={reply.avatar} small />
       <p className="community-reply-bubble">
-        <span><strong>{reply.name}</strong><NameBadge id={reply.badge} /> <time className="community-muted" dateTime={reply.postedAt}>{timeAgo(reply.postedAt, now, timeZone)}</time></span>
+        <span><strong>{reply.name}</strong><CoachLabel on={reply.coach} /><NameBadge id={reply.badge} /> <time className="community-muted" dateTime={reply.postedAt}>{timeAgo(reply.postedAt, now, timeZone)}</time></span>
         <span>{reply.text}</span>
       </p>
       {interactive && reply.mine && (

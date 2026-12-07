@@ -157,3 +157,5 @@ export const adminWorkoutSchema = z.object({
 }).strict();
 // A staff action on one member by number: reset their display name, remove their profile photo (Nash, 7 Dec).
 export const adminMemberActionSchema = z.object({ memberNumber: memberNumberSchema, ...write }).strict();
+// Take a member off the competition or put them back, by number (Nash, 8 Dec: "use app, never compete").
+export const adminCompetesSchema = z.object({ memberNumber: memberNumberSchema, competes: z.boolean(), ...write }).strict();

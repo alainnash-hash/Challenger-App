@@ -677,6 +677,9 @@ a:focus-visible {
 /* A badge sits right after the name, a little larger than the text so the art reads. */
 .community-badge { display: inline-block; width: 22px; height: 22px; margin: -4px 0 -4px 5px; vertical-align: middle; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.4)); }
 .community-reply-bubble .community-badge { width: 18px; height: 18px; margin-left: 4px; }
+/* Staff and the not-competing list (Nash, 8 Dec: "just add coach"): a quiet pill after the name, the same in posts and replies. */
+.community-coach { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--raised); color: var(--muted-foreground); font-size: 0.6875rem; font-weight: 600; line-height: 1.5; vertical-align: 1px; }
+.community-reply-bubble .community-coach { background: var(--background); }
 .community-avatar { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%; background: var(--raised); color: var(--foreground); font-size: 0.75rem; font-weight: 600; }
 .community-avatar[data-small] { width: 28px; height: 28px; font-size: 0.625rem; }
 .community-avatar[data-colour="lime"] { background: var(--primary-soft); color: var(--primary); }

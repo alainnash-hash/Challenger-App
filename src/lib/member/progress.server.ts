@@ -11,6 +11,7 @@ import { backfill } from "./link";
 import { supabaseLinkStore } from "./store";
 import type { LinkIssue } from "./link";
 import type { AwayWorkout } from "@/lib/domain/survivor";
+import { isCoach } from "./coach";
 import { homeFromRows, type MemberProgress, type SeasonRows } from "./progress";
 
 // Reads only the signed-in member's own rows, with their session: row level
@@ -28,7 +29,7 @@ export async function getMemberProgress(now: number): Promise<MemberProgress> {
       return status >= 500 ? { kind: "unavailable" } : { kind: "signed_out" };
     }
 
-    const [memberRow, settings, days, balance, seasonRow, joined, away, completions, holiday, shares, workouts, ledger, workoutStart, seasonPoints, gamePlan] = await Promise.all([
+    const [memberRow, settings, days, balance, seasonRow, joined, away, completions, holiday, shares, workouts, ledger, workoutStart, seasonPoints, gamePlan, competes] = await Promise.all([
       client.from("members").select("id, first_name, nickname, status, link_issue, entitlements, clubfit_member_id, backfilled_at").eq("auth_user_id", userId).maybeSingle(),
       // "*": the bonus points arrive with migration 20261206010000; this read works before and after it.
       client.from("settings").select("*").single(),
@@ -59,6 +60,8 @@ export async function getMemberProgress(now: number): Promise<MemberProgress> {
       client.rpc("my_season_points"),
       // The member's own Game Plan goals (RLS: only theirs); unreadable just means none.
       client.from("game_plan_goals").select("season_id, goals"),
+      // Staff and the not-competing list (Nash, 8 Dec: "use app, never compete"); unreadable: shown as usual.
+      client.rpc("i_compete"),
     ]);
     if (memberRow.error) return { kind: "unavailable" };
     const member = memberRow.data;
@@ -95,6 +98,7 @@ export async function getMemberProgress(now: number): Promise<MemberProgress> {
         workoutStart,
         // Unreadable: no points line rather than a wrong one.
         points: seasonPoints.error || typeof seasonPoints.data !== "number" ? null : seasonPoints.data,
+        ...(isCoach(competes) ? { coach: true } : {}),
       };
     }
     // Every holiday week the member has used, in any season (already read in the same round; RLS limits it to their own).

@@ -246,3 +246,18 @@ describe("profile photos in the feed", () => {
     for (const bad of ["https://example.test/a.jpg", "/sample/member-photo.jpg", "/sample/../api/x.svg", "/api/profile/photo/x"]) expect(withFace(bad)).toBe(false);
   });
 });
+
+// Nash, 8 Dec: "just add coach". Anyone who doesn't compete shows a small "Coach" label after their name.
+describe("the Coach label", () => {
+  it("maps the feed's coach flag for the author and each reply, and shows the label after the name", () => {
+    const replies = [{ id: "r1", name: "Lee", initial: "L", posted_at: "2026-12-04T03:30:00Z", body: "Nice", mine: false, coach: true },
+      { id: "r2", name: "Kim", initial: "K", posted_at: "2026-12-04T03:31:00Z", body: "Go", mine: false }];
+    const data = feedToCommunity([row({ coach: true, replies, reply_count: 2, mine: false })]);
+    const post = data.posts[0]!;
+    expect(post.author.coach).toBe(true);
+    expect(post.replies.map((r) => r.coach)).toEqual([true, undefined]);
+    expect(feedToCommunity([row()]).posts[0]!.author.coach).toBeUndefined();
+    const { container } = render(<CommunityFeed data={data} now={now} canPost />);
+    expect([...container.querySelectorAll(".community-coach")].map((el) => el.textContent)).toEqual(["Coach", "Coach"]);
+  });
+});

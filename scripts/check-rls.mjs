@@ -47,6 +47,7 @@ export const tables = [
   "security_event_drops",
   "display_name_changes",
   "profile_photos",
+  "non_competitors",
 ];
 
 /**

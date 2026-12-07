@@ -12,6 +12,8 @@ const person = {
   badge: badgeSchema.optional(),
   // Their profile photo, through the app's own route (Nash, 7 Dec); the initial shows without one. /sample/*.svg is the
   // drawn sample face for design review (never a real person's photo).
+  // Staff and the not-competing list (Nash, 8 Dec: "just add coach"): a small Coach label after the name.
+  coach: z.literal(true).optional(),
   avatar: z.string().regex(/^\/(api\/profile\/photo\/[0-9a-f-]{36}|sample\/[a-z-]+\.svg)$/).optional(),
 };
 const isoTime = z.iso.datetime({ offset: true });

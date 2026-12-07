@@ -11,8 +11,8 @@ export type CommunityLoad =
   | { kind: "linked"; data: CommunityData };
 
 // badge: the author's one best badge (migration 20261208060000), shown after their name; null or absent when they have none.
-type FeedReply = { id: string; name: string; initial: string; posted_at: string; body: string; mine: boolean; badge?: string | null; avatar?: string | null };
-type FeedRow = { avatar?: string | null; badge?: string | null; id: string; name: string; initial: string; posted_at: string; body: string; mission_title: string | null; photo_id?: string | null; photo_alt?: string | null; photo_state?: string | null; high_fives: number; mine: boolean; high_fived: boolean; reply_count?: number; replies?: FeedReply[] | null };
+type FeedReply = { id: string; name: string; initial: string; posted_at: string; body: string; mine: boolean; badge?: string | null; avatar?: string | null; coach?: boolean | null };
+type FeedRow = { coach?: boolean | null; avatar?: string | null; badge?: string | null; id: string; name: string; initial: string; posted_at: string; body: string; mission_title: string | null; photo_id?: string | null; photo_alt?: string | null; photo_state?: string | null; high_fives: number; mine: boolean; high_fived: boolean; reply_count?: number; replies?: FeedReply[] | null };
 
 // The Community feed for the signed-in member, through community_feed() with
 // their own session: other members come back only as a nickname or first name.
@@ -90,6 +90,9 @@ const avatarOf = (id: unknown) => {
   return src ? { avatar: src } : {};
 };
 
+// Staff and the not-competing list show a Coach label (Nash, 8 Dec: "just add coach"); only a true flag counts.
+const coachOf = (value: unknown) => (value === true ? { coach: true as const } : {});
+
 // badges: false while Badges is dark (the BADGES flag): no badge is mapped onto any post or reply.
 export function feedToCommunity(rows: FeedRow[], { badges = true }: { badges?: boolean } = {}): CommunityData {
   const badgeOf = (value: unknown) => (badges ? badgeOfValue(value) : {});
@@ -97,7 +100,7 @@ export function feedToCommunity(rows: FeedRow[], { badges = true }: { badges?: b
     goal: null,
     posts: rows.map((row) => ({
       id: row.id,
-      author: { name: row.name.slice(0, 40), initials: row.initial.slice(0, 3) || "M", colour: row.mine ? "lime" : "grey", ...badgeOf(row.badge), ...avatarOf(row.avatar) },
+      author: { name: row.name.slice(0, 40), initials: row.initial.slice(0, 3) || "M", colour: row.mine ? "lime" : "grey", ...badgeOf(row.badge), ...avatarOf(row.avatar), ...coachOf(row.coach) },
       postedAt: new Date(row.posted_at).toISOString(),
       kind: "post",
       text: row.body,
@@ -109,7 +112,7 @@ export function feedToCommunity(rows: FeedRow[], { badges = true }: { badges?: b
       replyCount: row.reply_count ?? 0,
       replies: (row.replies ?? []).map((reply) => ({
         id: reply.id, name: reply.name.slice(0, 40), initials: reply.initial.slice(0, 3) || "M", colour: reply.mine ? "lime" as const : "grey" as const,
-        postedAt: new Date(reply.posted_at).toISOString(), text: reply.body, mine: reply.mine, ...badgeOf(reply.badge), ...avatarOf(reply.avatar),
+        postedAt: new Date(reply.posted_at).toISOString(), text: reply.body, mine: reply.mine, ...badgeOf(reply.badge), ...avatarOf(reply.avatar), ...coachOf(reply.coach),
       })),
     })),
   };

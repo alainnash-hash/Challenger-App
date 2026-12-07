@@ -37,6 +37,13 @@ describe("Survivor overview for staff", () => {
     expect(done.members[0]).toMatchObject({ sessions: 2, reached: true, singletSize: "womens-m" });
     expect(done.reached).toBe(1);
   });
+  it("a coach (staff or not competing) never counts as having earned the singlet, and is marked for the order list", () => {
+    // Nash, 8 Dec: "use app, never compete". Their progress still shows; their size stays as it was.
+    const done = survivorOverview({ ...base, season: { ...season, target_sessions: 2 },
+      members: [{ ...base.members[0]!, singletSize: "mens-xl", coach: true }] }, "2026-12-11");
+    expect(done.members[0]).toMatchObject({ sessions: 2, reached: false, singletSize: "mens-xl", coach: true });
+    expect(done.reached).toBe(0);
+  });
   it("the singlet pre-order list: every joined member is listed with their size (or none), reached or not, and the cut-off comes with the season", () => {
     const rows = { ...base, season: { ...season, singlet_order_cutoff: "2027-01-10" },
       members: [{ ...base.members[0]!, singletSize: "mens-l" }, { ...base.members[1]! }] };

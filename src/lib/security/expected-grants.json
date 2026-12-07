@@ -1,6 +1,6 @@
 {
   "v": 2,
-  "generatedFrom": "20261208070000_profile_photo_display_name.sql",
+  "generatedFrom": "20261208080000_staff_never_compete.sql",
   "report": {
     "grants": [
       "attendance_days|authenticated|select",
@@ -35,6 +35,7 @@
       "public.complete_workout(uuid)|authenticated|execute",
       "public.current_member_id()|authenticated|execute",
       "public.display_name_problem(text)|authenticated|execute",
+      "public.i_compete()|authenticated|execute",
       "public.last_week_winners()|authenticated|execute",
       "public.leaderboard_season()|authenticated|execute",
       "public.leaderboard_week(date)|authenticated|execute",
@@ -205,6 +206,12 @@
         "rls": true,
         "kind": "table",
         "name": "mission_completions",
+        "securityInvoker": null
+      },
+      {
+        "rls": true,
+        "kind": "table",
+        "name": "non_competitors",
         "securityInvoker": null
       },
       {
@@ -390,6 +397,7 @@
       "public.admin_season_standings()|definer|search_path=\"\"",
       "public.admin_set_bonus_points(integer[])|definer|search_path=\"\"",
       "public.admin_set_community_goal(date,integer,text,integer)|definer|search_path=\"\"",
+      "public.admin_set_competes(text,boolean,text)|definer|search_path=\"\"",
       "public.admin_share_claims(text,integer)|definer|search_path=\"\"",
       "public.admin_share_new_count()|definer|search_path=\"\"",
       "public.admin_share_review(uuid,text,text,text,uuid)|definer|search_path=\"\"",
@@ -439,11 +447,13 @@
       "public.display_name_problem(text)|invoker|search_path=\"\"",
       "public.gym_today()|definer|search_path=\"\"",
       "public.holiday_on(uuid,public.seasons,date)|definer|search_path=\"\"",
+      "public.i_compete()|definer|search_path=\"\"",
       "public.last_week_winners()|definer|search_path=\"\"",
       "public.leaderboard_season()|definer|search_path=\"\"",
       "public.leaderboard_week(date)|definer|search_path=\"\"",
       "public.ledger_points(date,date,boolean,boolean,uuid)|definer|search_path=\"\"",
       "public.member_best_badge(uuid)|definer|search_path=\"\"",
+      "public.member_competes(uuid)|definer|search_path=\"\"",
       "public.member_current(uuid)|definer|search_path=\"\"",
       "public.mission_points(public.season_missions,public.seasons)|definer|search_path=\"\"",
       "public.month_checkins(date,uuid)|definer|search_path=\"\"",

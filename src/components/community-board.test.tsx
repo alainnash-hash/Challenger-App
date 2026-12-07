@@ -66,3 +66,13 @@ describe("Community board", () => {
     expect(screen.queryByRole("button", { name: "Show me on the board" })).toBeNull();
   });
 });
+
+// Staff "use app, never compete" (Nash, 8 Dec); coaches are named to match the Community label ("just add coach").
+describe("a coach on the board", () => {
+  it("says coaches don't rank, with no button to show or hide and no join prompt", () => {
+    render(<CommunityBoard board={{ ...board(false), coach: true, weekRows: others, seasonRows: others }} />);
+    expect(screen.getByText("Coaches don’t rank on the board. Your points still count for you.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Show me|Hide me/ })).toBeNull();
+    expect(screen.queryByText("Join Summer Survivor on Home to get on the board.")).toBeNull();
+  });
+});

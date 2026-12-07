@@ -65,13 +65,16 @@ function sampleCommunity(now: number, faces = false) {
   return {
     goal: { month: "December", current: 812, target: 1000, yours: 9, reward: "a free recovery session", minVisits: 4 },
     posts: [
+      // A coach's post shows the Coach label (Nash, 8 Dec: "just add coach").
+      { id: "p0", author: { name: "Coach Dan", initials: "DN", colour: "blue", coach: true }, postedAt: ago(1), kind: "post",
+        text: "Big week, team. Remember to book your recovery session after the heavy days.", highFives: 9 },
       { id: "p1", author: { name: "Jess A.", initials: "JA", colour: "lime", badge: "streak-8", ...face(faces) }, postedAt: ago(2), kind: "milestone",
         text: "hit an 8-week streak", detail: "unlocked a free PT session", highFives: 14,
         photo: { src: "/sample/member-photo.jpg", alt: "Jess on the leg press" } },
       { id: "p2", author: { name: "Dana K.", initials: "DK", colour: "orange", badge: "first-post" }, postedAt: ago(5), kind: "question",
         text: "Anyone keen for a Saturday 7am run before the 8am class? Looking for a buddy to keep me honest.", highFives: 6, replies: [
           { id: "r1", name: "Rico T.", initials: "RT", colour: "orange", badge: "early-bird", ...face(faces), postedAt: ago(4), text: "I am in. Meet at the front desk at 6:55?" },
-          { id: "r2", name: "Coach Dan", initials: "DN", colour: "blue", postedAt: ago(3), text: "Love this. I can join the first one and set an easy pace." },
+          { id: "r2", name: "Coach Dan", initials: "DN", colour: "blue", coach: true, postedAt: ago(3), text: "Love this. I can join the first one and set an easy pace." },
           { id: "r3", name: "Mia P.", initials: "MP", colour: "lime", badge: "summer-survivor", postedAt: ago(1), text: "Count me in for next Saturday!" },
         ] },
     ],
@@ -125,10 +128,13 @@ function sampleEvan(week: number, done: boolean) {
 }
 
 // The board with made-up names: ?board=shown puts "you" on it, otherwise you're hidden (14th).
-function sampleBoard(shown: boolean, faces = false): Board {
-  const names = ["Jess", "Rico", "Mia", "Dana", "Coach Dan", "Priya", "Tom", "Lena", "Sam", "Ollie"];
+// ?coach=1: the board as a coach sees it (Nash, 8 Dec: staff "use app, never compete"): no place of their own, told why.
+// Coaches never rank, so no coach is on the sample board.
+function sampleBoard(shown: boolean, faces = false, coach = false): Board {
+  const names = ["Jess", "Rico", "Mia", "Dana", "Ben", "Priya", "Tom", "Lena", "Sam", "Ollie"];
   const weekRows = names.map((name, index) => ({ rank: index < 2 ? 1 : index + 1, name, initial: name[0]!, sessions: Math.max(6 - Math.floor(index / 2), 1), points: Math.max(6 - Math.floor(index / 2), 1) * 25, me: false, ...face(faces && index % 3 === 0) }));
   const me = { rank: shown ? 4 : 14, name: "Nash", initial: "N", sessions: shown ? 5 : 2, points: shown ? 120 : 45, me: true };
+  if (coach) return { ...sampleBoard(false, faces), coach: true, weekRows, seasonRows: weekRows.map((row) => ({ ...row, sessions: row.sessions * 2, points: row.points * 2 })) };
   return {
     optedIn: shown,
     season: { startsOn: "2026-12-07", endsOn: "2027-01-17", prize: "Top 5 at the end win an AHP duffle bag with goodies. An extra prize for the highest total will be announced." },
@@ -161,7 +167,7 @@ export default async function SamplePage({ searchParams }: { searchParams: Promi
   // ?prizes=1: the page the Summer Survivor card opens (use with ?evan= for Evan's season).
   // The Rewards tab's season part: ?board=shown puts "you" 6th, ?board=top 3rd, otherwise you're hidden from the board.
   const place = params.board === "shown" ? { optedIn: true, rank: 6 } : params.board === "top" ? { optedIn: true, rank: 3 } : { optedIn: false, rank: null };
-  const rewardsSeason = homeDashboardSchema.parse({ ...sample, season }).season;
+  const rewardsSeason = homeDashboardSchema.parse({ ...sample, season: params.coach === "1" && season ? { ...season, coach: true } : season }).season;
   const rewardsTab = <RewardsDashboard data={sampleRewards}>{rewardsSeason && <PrizesView season={rewardsSeason} facts={sampleFacts} place={place} />}</RewardsDashboard>;
   // ?prizes=1: the Rewards tab on its own (use with ?evan= for Evan's season).
   // ?benchmarks=1: Missions with the one line to the benchmarks, then every benchmark as on Account (the numbers come from /api/benchmarks).
@@ -194,7 +200,7 @@ export default async function SamplePage({ searchParams }: { searchParams: Promi
       <hr className="sample-divider" />
       {rewardsTab}
       <hr className="sample-divider" />
-      <CommunityTabs feed={<CommunityFeed data={sampleCommunity(now, params.faces === "1")} now={now} />} board={<CommunityBoard board={sampleBoard(params.board === "shown", params.faces === "1")} />}
+      <CommunityTabs feed={<CommunityFeed data={sampleCommunity(now, params.faces === "1")} now={now} />} board={<CommunityBoard board={sampleBoard(params.board === "shown", params.faces === "1", params.coach === "1")} />}
         initial={params.tab === "board" ? "board" : "feed"} />
     </>
   );

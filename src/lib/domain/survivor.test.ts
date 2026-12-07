@@ -19,6 +19,10 @@ describe("Summer Survivor progress", () => {
     const rows = { ...base, days: [{ local_date: "2026-12-08", kinds: ["gym"] }], completions: [{ mission_id: "m3", completed_on: "2026-12-08" }], away: [{ local_date: "2026-12-09" }] };
     expect(survivorProgress(rows, "2026-12-10").sessions).toBe(2);
   });
+  it("marks a coach (staff or not competing, Nash 8 Dec) and nobody else", () => {
+    expect(survivorProgress({ ...base, coach: true }, "2026-12-10")?.coach).toBe(true);
+    expect(survivorProgress(base, "2026-12-10")).not.toHaveProperty("coach");
+  });
   it("counts physio and coaching days in the member's own count", () => {
     expect(survivorProgress({ ...base, days: [{ local_date: "2026-12-08", kinds: ["physio"] }] }, "2026-12-10").sessions).toBe(1);
   });
