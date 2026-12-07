@@ -534,6 +534,20 @@ html[data-intro="seen"] .intro { display: none; }
 .join-glass .auth-button { min-height: 52px; border-radius: 14px; font-size: 1rem; font-weight: 600; }
 .join-glass .auth-subheading { font-size: 1.25rem; }
 .join-page .auth-back { align-self: center; margin-top: 12px; color: #FFFFFF; font-weight: 500; text-shadow: 0 1px 10px rgb(0 40 48 / 0.7); }
+/* The three join screens (Evan via Nash, 7 Dec): one step at a time, heading first. */
+.join-step { display: grid; gap: 12px; }
+.join-step .join-glass-header { margin-bottom: 6px; }
+.join-step h1:focus { outline: none; }
+.join-glass .join-cta { min-height: 56px; font-size: 1.0625rem; }
+.join-glass .join-secondary { color: rgb(242 243 245 / 0.8); font-weight: 500; }
+/* The code, one box per digit. The row is one tap target (any tap focuses the next empty box). */
+.code-boxes-label { margin: 0; color: rgb(242 243 245 / 0.86); font-size: 0.8125rem; font-weight: 500; }
+.code-boxes { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; min-height: 56px; }
+.code-boxes .code-box { min-width: 0; width: 100%; min-height: 56px; padding: 0; text-align: center; font: 600 1.5rem/1 var(--font-space-grotesk), sans-serif;
+  color: #FFFFFF; caret-color: var(--primary); border: 1px solid rgb(255 255 255 / 0.22); border-radius: 12px; background: rgb(255 255 255 / 0.08); }
+.code-boxes .code-box:focus { outline: 2px solid #FFFFFF; outline-offset: 1px; border-color: transparent; }
+.code-boxes .code-box[aria-invalid="true"] { border-color: var(--coral); }
+.code-boxes .code-box:disabled { opacity: 0.6; }
 
 /* Paper shaders mount a canvas inside the element and normally inject these
    rules as a <style> tag, which the script policy would block. The rules live

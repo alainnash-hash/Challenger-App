@@ -8,11 +8,13 @@ test("code request happy path with delivery mocked in the browser", async ({ pag
     await route.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' });
   });
   await page.goto("/join");
-  await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Join Summer Survivor", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Join Summer Survivor" }).click();
   await page.getByLabel("Email address").fill("MEMBER@EXAMPLE.TEST");
   await page.getByRole("button", { name: "Email me a code" }).click();
   await expect(page.getByRole("heading", { name: "Enter your code" })).toBeVisible();
-  await expect(page.getByLabel("Sign-in code")).toBeFocused();
+  await expect(page.getByLabel("Digit 1 of 8")).toBeFocused();
+  await expect(page.getByRole("button", { name: /Resend code in 0:5\d|Resend code in 1:00/ })).toBeDisabled();
   expect(deliveries).toBe(1);
   expect(page.url()).not.toContain("example.test");
   await page.getByRole("button", { name: "Use another email" }).click();
@@ -22,7 +24,7 @@ test("code request happy path with delivery mocked in the browser", async ({ pag
 test("private account rejects anonymous access and invalid links fail safely", async ({ page }) => {
   await page.goto("/account");
   await expect(page).toHaveURL("/join");
-  await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Join Summer Survivor", exact: true })).toBeVisible();
   const response = await page.goto("/auth/callback?error=fixture-private-message&next=https://other.example.test");
   await expect(page).toHaveURL("/join?error=invalid_link");
   await expect(page.getByRole("alert").filter({ hasText: "Request a new code" })).toBeVisible();

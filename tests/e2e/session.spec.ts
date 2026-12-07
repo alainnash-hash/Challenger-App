@@ -3,17 +3,17 @@ import { expect, test } from "@playwright/test";
 // This app instance uses a loopback-only fake Auth provider, never real email.
 test("email code sign-in, session refresh and sign-out through the real SDK", async ({ page, context, request }) => {
   await page.goto("/join");
+  await page.getByRole("button", { name: "Already joined? Just sign in" }).click();
   await page.getByLabel("Email address").fill("member@example.test");
   await page.getByRole("button", { name: "Email me a code" }).click();
   await expect(page.getByRole("heading", { name: "Enter your code" })).toBeVisible();
 
-  // A wrong code is refused and the member can try again.
-  await page.getByLabel("Sign-in code").fill("000000");
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  // A wrong code is refused (it submits by itself once all 8 boxes are full) and the member can try again.
+  await page.getByLabel("Digit 1 of 8").fill("00000000");
   await expect(page.getByRole("alert").filter({ hasText: "didn’t work" })).toBeVisible();
+  await expect(page.getByLabel("Digit 1 of 8")).toBeFocused();
   const checked = page.waitForResponse((response) => response.url().endsWith("/api/auth/verify"));
-  await page.getByLabel("Sign-in code").fill("123456");
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByLabel("Digit 1 of 8").fill("12345678");
   expect((await checked).headers()["cache-control"]).toContain("no-store");
   await expect(page).toHaveURL("/account");
   await expect(page.getByRole("heading", { name: "Your account" })).toBeVisible();

@@ -30,7 +30,7 @@ test("pages run under a strict per-request script policy", async ({ page }) => {
   const second = join!.headers()["content-security-policy"] ?? "";
   expect(nonceOf(second)).toBeTruthy();
   expect(nonceOf(second)).not.toBe(nonceOf(policy));
-  await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Join Summer Survivor", exact: true })).toBeVisible();
   expect(problems).toEqual([]);
 
   // Markup injected into the page cannot execute, which is what the policy is for.
