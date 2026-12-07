@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { signIn } from "./helpers/welcome";
 
 test("home and all four navigation destinations", async ({ page }) => {
+  // Signed out, Home is the welcome splash; a signed-in member who isn't linked yet sees the app.
+  await signIn(page);
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Home", exact: true })).toBeVisible();
 
@@ -25,7 +28,7 @@ test("home and all four navigation destinations", async ({ page }) => {
 });
 
 test("production service worker provides a styled offline shell", async ({ page, context }) => {
-  await page.goto("/");
+  await page.goto("/missions");
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   await page.getByRole("link", { name: "Missions", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Missions", exact: true })).toBeVisible();

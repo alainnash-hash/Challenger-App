@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { joinButton, splashHeading } from "./helpers/welcome";
 
 test("code request happy path with delivery mocked in the browser", async ({ page }) => {
   let deliveries = 0;
@@ -8,8 +9,8 @@ test("code request happy path with delivery mocked in the browser", async ({ pag
     await route.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' });
   });
   await page.goto("/join");
-  await expect(page.getByRole("heading", { name: "Join Summer Survivor", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Join Summer Survivor" }).click();
+  await expect(splashHeading(page)).toBeVisible();
+  await joinButton(page).click();
   await page.getByLabel("Email address").fill("MEMBER@EXAMPLE.TEST");
   await page.getByRole("button", { name: "Email me a code" }).click();
   await expect(page.getByRole("heading", { name: "Enter your code" })).toBeVisible();
@@ -24,7 +25,7 @@ test("code request happy path with delivery mocked in the browser", async ({ pag
 test("private account rejects anonymous access and invalid links fail safely", async ({ page }) => {
   await page.goto("/account");
   await expect(page).toHaveURL("/join");
-  await expect(page.getByRole("heading", { name: "Join Summer Survivor", exact: true })).toBeVisible();
+  await expect(splashHeading(page)).toBeVisible();
   const response = await page.goto("/auth/callback?error=fixture-private-message&next=https://other.example.test");
   await expect(page).toHaveURL("/join?error=invalid_link");
   await expect(page.getByRole("alert").filter({ hasText: "Request a new code" })).toBeVisible();
@@ -33,7 +34,7 @@ test("private account rejects anonymous access and invalid links fail safely", a
 });
 
 test("auth requests are excluded from the offline cache", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/missions");
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   await page.goto("/join");
   const cached = await page.evaluate(async () => {

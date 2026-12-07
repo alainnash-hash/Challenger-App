@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { landingAfterSignIn, RESEND_SECONDS, SignInForm } from "./sign-in-form";
 
-// /join: Join Summer Survivor, then the email, then the code in separate boxes
+// /join: the welcome splash's Join or Log in, then the email, then the code in separate boxes
 // (Evan via Nash, 7 Dec). Synthetic addresses and codes only.
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 
@@ -16,7 +16,7 @@ const stubAssign = () => { const assign = vi.fn(); vi.stubGlobal("location", { .
 async function reachCodeStep(fetch = vi.fn().mockResolvedValue(ok()), { join = true } = {}) {
   vi.stubGlobal("fetch", fetch);
   render(<SignInForm enabled />);
-  fireEvent.click(screen.getByRole("button", { name: join ? "Join Summer Survivor" : "Already joined? Just sign in" }));
+  fireEvent.click(screen.getByRole("button", { name: join ? "Join Summer Survivor" : "I’m already a member, log in" }));
   fireEvent.change(screen.getByLabelText("Email address"), { target: { value: "MEMBER@EXAMPLE.TEST" } });
   fireEvent.click(screen.getByRole("button", { name: "Email me a code" }));
   await screen.findByRole("heading", { name: "Enter your code" });
@@ -25,16 +25,20 @@ async function reachCodeStep(fetch = vi.fn().mockResolvedValue(ok()), { join = t
 const paste = (box: HTMLInputElement, text: string) =>
   fireEvent.paste(box, { clipboardData: { getData: () => text } });
 
-describe("screen 1: Join Summer Survivor", () => {
-  it("is one big button with the season in a line, plus a quiet way to just sign in", () => {
+describe("screen 1: Join or log in (the bottom of the welcome splash)", () => {
+  it("is two buttons and the terms line, and each opens the email screen", () => {
     vi.stubGlobal("fetch", vi.fn());
-    render(<SignInForm enabled />);
-    expect(screen.getByRole("heading", { level: 1, name: "Join Summer Survivor" })).toBeTruthy();
-    expect(screen.getByText(/6 weeks, 7 Dec – 17 Jan/).textContent).toContain("singlet");
-    fireEvent.click(screen.getByRole("button", { name: "Join Summer Survivor" }));
+    const onStep = vi.fn();
+    render(<SignInForm enabled joinLabel="Join AHP Rewards" onStep={onStep} />);
+    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Join AHP Rewards", "I’m already a member, log in"]);
+    expect(screen.getByText(/By continuing you agree/)).toBeTruthy();
+    expect(screen.queryAllByRole("link")).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Join AHP Rewards" }));
     expect(screen.getByRole("heading", { level: 1, name: "Your email" })).toBeTruthy();
+    expect(onStep).toHaveBeenLastCalledWith("email");
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
-    fireEvent.click(screen.getByRole("button", { name: "Already joined? Just sign in" }));
+    expect(onStep).toHaveBeenLastCalledWith("start");
+    fireEvent.click(screen.getByRole("button", { name: "I’m already a member, log in" }));
     expect(screen.getByRole("heading", { level: 1, name: "Sign in" })).toBeTruthy();
   });
   it("blocks everything and explains when sign-in isn't available", () => {

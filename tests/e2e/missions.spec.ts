@@ -1,9 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("Missions tabs support pointer and keyboard navigation without sample data", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("link", { name: "See all", exact: true }).click();
-  await expect(page).toHaveURL("/missions");
+  await page.goto("/missions");
   const weekly = page.getByRole("tab", { name: "This week", exact: true });
   const challenges = page.getByRole("tab", { name: "Challenges", exact: true });
   await expect(weekly).toHaveAttribute("aria-selected", "true");

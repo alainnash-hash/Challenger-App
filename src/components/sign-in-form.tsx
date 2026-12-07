@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { flushSync } from "react-dom";
 import { CodeBoxes } from "@/components/code-boxes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,7 +11,7 @@ import { SIGN_IN_CODE_LENGTH, signInCodeSchema, signInEmailSchema } from "@/lib/
 // /join in three screens (Evan via Nash, 7 Dec: "just 1 click to join the summer
 // survivor ... then add email. then code. then gets in immediately", and the
 // code as separate boxes):
-//   1. Join Summer Survivor: one button. ("Just sign in" skips the joining.)
+//   1. The welcome splash's two buttons (Nash, 7 Dec): Join, or "I'm already a member, log in" (no joining).
 //   2. Email: asks /api/auth/email for a code (its rate limits and Security Watch
 //      events are unchanged).
 //   3. Code: one box per digit; a full code submits itself. After /api/auth/verify
@@ -21,7 +22,7 @@ import { SIGN_IN_CODE_LENGTH, signInCodeSchema, signInEmailSchema } from "@/lib/
 // The code is typed into this page, so sign-in finishes in the app the member is
 // using, not in whichever browser their email app opens.
 
-type Step = "start" | "email" | "code";
+export type Step = "start" | "email" | "code";
 // The same address can't get another code sooner from Supabase (its per-email
 // minimum; a request sooner answers 429), so the button counts down instead of
 // failing. Our own limit is 3 codes per 15 minutes per address.
@@ -44,7 +45,14 @@ export async function landingAfterSignIn(joining: boolean): Promise<string> {
   return "/account";
 }
 
-export function SignInForm({ enabled, initialStep = "start" }: { enabled: boolean; initialStep?: Step }) {
+// The first screen sits at the bottom of the welcome splash, so it is just the two buttons and the terms line; the
+// splash's own heading says the rest. joinLabel follows the season (src/config/welcome.ts).
+// A change of screen plays as a page transition where the phone has them (globals.css, "Welcome
+// steps"): the screen going out slides down, the next one slides up and the logo glides to its new place. onStep
+// tells the splash which screen is showing, inside the same update, so both change in one frame.
+export function SignInForm({ enabled, initialStep = "start", joinLabel = "Join Summer Survivor", onStep }: {
+  enabled: boolean; initialStep?: Step; joinLabel?: string; onStep?: (step: Step) => void;
+}) {
   const [step, setStep] = useState<Step>(initialStep);
   const [joining, setJoining] = useState(initialStep === "start");
   const [email, setEmail] = useState("");
@@ -86,11 +94,13 @@ export function SignInForm({ enabled, initialStep = "start" }: { enabled: boolea
       const response = await post("/api/auth/email", input.data);
       if (response.ok) {
         if (sentTo) setNotice("A new code is on its way.");
-        setSentTo(input.data.email);
-        setEmail("");
-        setCode("");
-        setWait(RESEND_SECONDS);
-        setStep("code");
+        show("code", () => {
+          setSentTo(input.data.email);
+          setEmail("");
+          setCode("");
+          setWait(RESEND_SECONDS);
+          setStep("code");
+        });
       } else if (response.status === 429) setError("Please wait before requesting another code.");
       else setError("Sign-in is unavailable. Please try again later.");
     } catch {
@@ -132,21 +142,27 @@ export function SignInForm({ enabled, initialStep = "start" }: { enabled: boolea
     setPending(false);
   }
 
-  const go = (to: Step) => { setStep(to); setError(""); setNotice(""); setCode(""); };
+  function show(to: Step, update: () => void) {
+    const change = () => { update(); onStep?.(to); };
+    const animate = to !== step && typeof document.startViewTransition === "function"
+      && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (animate) document.startViewTransition(() => flushSync(change));
+    else change();
+  }
+  const go = (to: Step) => show(to, () => { setStep(to); setError(""); setNotice(""); setCode(""); });
 
   if (step === "start") return (
-    <div className="join-step" data-step="start">
-      <header className="join-glass-header">
-        <h1 id="join-heading" ref={heading} tabIndex={-1}>Join Summer Survivor</h1>
-        <p>6 weeks, 7 Dec – 17 Jan. Train, tick off missions and win the Survivor singlet.</p>
-      </header>
+    <div className="join-step welcome-actions" data-step="start">
+      <h2 id="join-heading" className="sr-only" ref={heading} tabIndex={-1}>Join or log in</h2>
       {!enabled && <p role="status" className="auth-copy">Sign-in isn’t available yet. Please try again later.</p>}
       <Button type="button" className="auth-button join-cta" disabled={!enabled} onClick={() => { setJoining(true); go("email"); }}>
-        Join Summer Survivor
+        {joinLabel}
       </Button>
-      <Button type="button" variant="ghost" className="auth-button join-secondary" disabled={!enabled} onClick={() => { setJoining(false); go("email"); }}>
-        Already joined? Just sign in
+      <Button type="button" variant="outline" className="auth-button join-secondary" disabled={!enabled} onClick={() => { setJoining(false); go("email"); }}>
+        I’m already a member, log in
       </Button>
+      {/* There are no Terms or Privacy pages yet: plain words until there are, never a link to nowhere. */}
+      <p className="welcome-terms">By continuing you agree to our Terms and Privacy Policy.</p>
     </div>
   );
 

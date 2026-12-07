@@ -10,8 +10,8 @@ import { getMembershipStatus, type MembershipStatus } from "@/lib/member/account
 
 export const dynamic = "force-dynamic";
 
-// The Account page in the dark app look. Water is kept for the intro, sign-in
-// and Summer Survivor cards (Nash, 2026-12-03). Badges show once they are switched on
+// The Account page in the dark app look. Water is kept for the
+// Summer Survivor cards (Nash, 2026-12-03). Badges show once they are switched on
 // (BADGES): the earned ones, the next ones, and all of them.
 
 // What a member sees after trying to link (Nash's rule: a clean email match

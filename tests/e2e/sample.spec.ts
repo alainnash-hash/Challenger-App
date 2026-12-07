@@ -20,6 +20,6 @@ test("sample page shows the season card and it tilts under the pointer", async (
   await expect(page).toHaveURL("/rewards");
 
   // The public pages still show no sample data.
-  await page.goto("/");
+  await page.goto("/missions");
   await expect(page.getByText("Summer Survivor")).toHaveCount(0);
 });

@@ -132,6 +132,11 @@
 .app-shell {
   min-height: 100dvh;
 }
+/* A faint AHP-green glow from the top of every page: the welcome splash's light, turned right down (Nash, 7 Dec).
+   Fixed, so it stays put while the page scrolls. Not in the light holiday look. */
+body::before { content: ""; position: fixed; z-index: -1; top: -34vh; left: 50%; width: min(160vw, 1100px); height: 80vh; translate: -50% 0; border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(6 225 11 / 0.11), rgb(6 225 11 / 0.04) 55%, rgb(6 225 11 / 0)); pointer-events: none; }
+html[data-holiday] body::before { display: none; }
 
 .app-content {
   width: 100%;
@@ -463,6 +468,9 @@ a:focus-visible {
    shows without WebGL; the text side stays in shade so white type is readable. */
 .season-card { overflow: hidden; display: grid; gap: 12px; min-height: 236px; padding: 20px 20px 18px; border-radius: 26px; background: linear-gradient(100deg, var(--season-from) 0%, var(--season-from) 48%, var(--season-to) 78%); color: #FFFFFF; --sheen-color: rgba(255, 255, 255, 0.28); }
 .season-card > * { position: relative; }
+/* Blue lagoon water again on this card (Nash, 7 Dec: "revert back the summer survivor card in home to blue natural
+   looking water"): the colours it had before the muted-green pass. The rest of the app keeps the green. */
+.season-card { --season-from: #124E9C; --season-to: #2FB3E0; --pool-base: #0b7d8a; --pool-deep: #0A5A66; --pool-edge: rgb(0 40 48 / 0.45); }
 .season-card > .season-water { position: absolute; inset: 0; border-radius: inherit; }
 /* Shade on the text side keeps white type readable over the bright water. */
 .season-card > .season-water::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(100deg, rgb(0 42 52 / 0.62) 0%, rgb(0 42 52 / 0.38) 50%, transparent 80%); }
@@ -507,12 +515,8 @@ a:focus-visible {
 .underwater-ripple::after { content: ""; position: absolute; inset: 22%; border-radius: 50%; border: 1.5px solid rgb(230 255 224 / 0.55); }
 
 
-/* Sign-in: the logo shows through the water above the form; the form sits on
-   frosted glass over the same water. One clear heading, then the field, then
-   the action; supporting text stays quiet. */
-.join-page { min-height: 100dvh; display: flex; flex-direction: column; align-items: stretch; }
-.join-water { position: fixed; inset: 0; z-index: -1; }
-.join-logo-space { flex: 0 0 auto; height: clamp(150px, 28dvh, 260px); margin-bottom: 8px; }
+/* Sign-in form (inside the welcome splash, which overrides the glass panel). One clear heading, then the field,
+   then the action; supporting text stays quiet. */
 .join-glass { display: grid; gap: 18px; width: 100%; max-width: 420px; margin-inline: auto; padding: 28px 24px 24px; border-radius: 28px; background: linear-gradient(160deg, var(--glass-top), var(--glass-bottom)); border: 1px solid rgb(255 255 255 / 0.2); box-shadow: 0 30px 70px rgb(0 0 0 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.18); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); }
 .join-glass-header { display: grid; gap: 6px; }
 .join-glass-header h1 { margin: 0; font: 600 2rem/1.1 var(--font-space-grotesk), sans-serif; letter-spacing: -0.01em; }
@@ -525,7 +529,6 @@ a:focus-visible {
 .join-glass .auth-help { margin: -2px 0 6px; color: rgb(242 243 245 / 0.6); font-size: 0.8125rem; line-height: 1.5; }
 .join-glass .auth-button { min-height: 52px; border-radius: 14px; font-size: 1rem; font-weight: 600; }
 .join-glass .auth-subheading { font-size: 1.25rem; }
-.join-page .auth-back { align-self: center; margin-top: 12px; color: #FFFFFF; font-weight: 500; text-shadow: 0 1px 10px rgb(0 40 48 / 0.7); }
 /* The three join screens (Evan via Nash, 7 Dec): one step at a time, heading first. */
 .join-step { display: grid; gap: 12px; }
 .join-step .join-glass-header { margin-bottom: 6px; }
@@ -1751,3 +1754,85 @@ html[data-holiday] .rewards-cta[data-affordable="true"] { background: none; }
 .missions-bm-link { gap: 2px; margin: -4px 0 0 4px; }
 .bm-more { display: inline-flex; align-items: center; min-height: 44px; width: fit-content; color: var(--primary); font-size: 0.875rem; font-weight: 600; }
 .account-page .bm { margin-top: 8px; scroll-margin-top: 80px; }
+
+/* ---------- Welcome splash (Nash, 7 Dec): the front door for anyone signed out ----------
+   Nash, 7 Dec: the glow comes up, the logo appears near the middle and glides up, the buttons slide up, then the
+   two lines type in. Only transform, opacity and filter move; everything is in place from the first paint.
+   Full: about 4.6 s (buttons ready at 3.4 s). :root[data-welcome="short"]: 1.2 s. A tap ([data-skipped]) jumps to the end. Reduced motion: a 300 ms fade. */
+.welcome { --welcome-ease: cubic-bezier(0.22, 1, 0.36, 1); --welcome-glide: cubic-bezier(0.7, 0, 0.2, 1); --welcome-green: #06E10B; --type-start: 3s; --type-step: 32ms; position: relative; min-height: 100dvh; overflow: hidden; background: #0E0F12; color: #F2F3F5; outline: none; }
+.welcome-glow { position: absolute; top: -32dvh; left: 50%; width: min(150vw, 980px); height: 82dvh; margin-left: calc(min(150vw, 980px) / -2); border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(6 225 11 / 0.34), rgb(6 225 11 / 0.12) 55%, rgb(6 225 11 / 0)); pointer-events: none;
+  animation: welcome-glow-in 900ms ease-out both, welcome-breathe 6s ease-in-out 900ms infinite alternate; }
+.welcome-column { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 430px; min-height: 100dvh; margin-inline: auto; }
+.welcome-hero { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; gap: 28px; padding: 15dvh 24px 32px; text-align: center; }
+/* Starts with its middle a little above the middle of the screen (logo about 156px tall, resting at 15dvh). */
+.welcome-logo { --welcome-drop: calc(33dvh - 80px); display: flex; flex-direction: column; align-items: center; gap: 14px; animation: welcome-rise 950ms var(--welcome-glide) 1.85s both; }
+.welcome-mark { display: block; width: 104px; animation: welcome-pulse 900ms ease-out 1s both; }
+.welcome-mark img { display: block; width: 100%; height: auto; animation: welcome-reveal 900ms var(--welcome-ease) 0.45s both; }
+.welcome-wordmark { display: block; width: 148px; height: auto; animation: welcome-up8 700ms var(--welcome-ease) 0.95s both; }
+.welcome-title { display: grid; gap: 2px; margin: 0; font: 700 2.125rem/1.08 var(--font-space-grotesk), sans-serif; letter-spacing: -0.025em; }
+.welcome-title em { color: var(--welcome-green); font-style: normal; }
+.welcome-typed, .welcome-line { display: block; }
+.welcome-word { display: inline-block; white-space: nowrap; }
+/* Typed in: each letter a beat after the one before (--i is its place in the two lines). */
+.welcome-char { display: inline-block; animation: welcome-type 420ms var(--welcome-ease) calc(var(--type-start) + var(--i) * var(--type-step)) both; }
+/* No card (Nash, 7 Dec: "not a separate card"): the buttons sit on the same charcoal the glow fades into. */
+.welcome .welcome-bottom { margin: 0; max-width: none; padding: 8px 24px calc(24px + env(safe-area-inset-bottom)); border: 0; border-radius: 0;
+  background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.welcome-actions { gap: 10px; }
+/* Until the page's scripts run, a tap on a button would do nothing, so the buttons take no taps yet. */
+.welcome:not([data-ready]) .welcome-bottom { pointer-events: none; }
+.welcome .welcome-actions .join-cta { min-height: 52px; background: var(--welcome-green); color: #000000; font-weight: 700; animation: welcome-slide 750ms var(--welcome-ease) 2.45s both; }
+.welcome .welcome-actions .join-cta:hover { background: #2BEA30; }
+.welcome .welcome-actions .join-secondary { min-height: 52px; border: 1px solid rgb(255 255 255 / 0.22); background: transparent; color: #FFFFFF; font-weight: 600; animation: welcome-slide 750ms var(--welcome-ease) 2.55s both; }
+.welcome .welcome-actions :is(.join-cta, .join-secondary):focus-visible { outline: 2px solid #FFFFFF; outline-offset: 3px; }
+.welcome-terms { margin: 4px 0 0; color: rgb(242 243 245 / 0.5); font-size: 0.75rem; line-height: 1.5; text-align: center; animation: welcome-slide 750ms var(--welcome-ease) 2.65s both; }
+
+/* Later visits: everything already in place, a quick fade. */
+:root[data-welcome="short"] .welcome-logo { animation: none; }
+:root[data-welcome="short"] .welcome-glow { animation-duration: 300ms, 6s; animation-delay: 0s, 300ms; }
+:root[data-welcome="short"] :is(.welcome-mark img, .welcome-wordmark) { animation: welcome-fade 400ms ease-out both; }
+:root[data-welcome="short"] .welcome { --type-start: 0.3s; --type-step: 12ms; }
+:root[data-welcome="short"] .welcome-mark { animation: none; }
+:root[data-welcome="short"] .welcome .join-cta { animation-delay: 0.1s; }
+:root[data-welcome="short"] .welcome .join-secondary { animation-delay: 0.18s; }
+:root[data-welcome="short"] .welcome .welcome-terms { animation-delay: 0.26s; }
+/* A tap during the animation jumps to the end (the glow keeps breathing). */
+.welcome[data-skipped] :is(.welcome-logo, .welcome-mark, .welcome-mark img, .welcome-wordmark, .welcome-char, .join-cta, .join-secondary, .welcome-terms) { animation: none !important; }
+.welcome[data-skipped] .welcome-glow { animation: welcome-breathe 6s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) {
+  .welcome { animation: welcome-fade 300ms ease-out both; }
+  .welcome *, .welcome *::before { animation: none !important; }
+}
+
+@keyframes welcome-glow-in { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: scale(1); } }
+@keyframes welcome-breathe { from { opacity: 1; } to { opacity: 0.85; } }
+@keyframes welcome-reveal { from { opacity: 0; transform: scale(0.92); filter: blur(8px); } to { opacity: 1; transform: none; filter: blur(0); } }
+@keyframes welcome-pulse { 0%, 100% { filter: drop-shadow(0 0 0 rgb(6 225 11 / 0)); } 45% { filter: drop-shadow(0 0 16px rgb(6 225 11 / 0.55)); } }
+@keyframes welcome-up8 { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+/* Join, Log in and the terms slide up from below the screen edge, one after the other. */
+@keyframes welcome-slide { from { opacity: 0; transform: translateY(72px); } to { opacity: 1; transform: none; } }
+@keyframes welcome-rise { from { transform: translateY(var(--welcome-drop)); } to { transform: none; } }
+@keyframes welcome-type { from { opacity: 0; transform: translateY(0.18em); filter: blur(5px); } to { opacity: 1; transform: none; filter: blur(0); } }
+@keyframes welcome-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---------- Welcome steps (Nash, 7 Dec): after a tap on Join or Log in ----------
+   The lines go, the logo shrinks and glides to the top, and the email (then code) screen takes the space, so the
+   keyboard has room. Played as a page transition (sign-in-form.tsx) where the phone has them; otherwise it just swaps. */
+.welcome:not([data-step="start"]) .welcome-hero { flex: 0 0 auto; gap: 0; padding: 6dvh 24px 12px; }
+.welcome:not([data-step="start"]) .welcome-title { display: none; }
+.welcome:not([data-step="start"]) .welcome-logo { gap: 8px; }
+.welcome:not([data-step="start"]) .welcome-mark { width: 52px; }
+.welcome:not([data-step="start"]) .welcome-wordmark { width: 74px; }
+.welcome-logo { view-transition-name: welcome-logo; }
+.welcome-title { view-transition-name: welcome-title; }
+.welcome-bottom [data-step="start"] { view-transition-name: welcome-start; }
+.welcome-bottom [data-step="email"] { view-transition-name: welcome-email; }
+.welcome-bottom [data-step="code"] { view-transition-name: welcome-code; }
+::view-transition-group(welcome-logo) { animation-duration: 540ms; animation-timing-function: cubic-bezier(0.7, 0, 0.2, 1); }
+::view-transition-old(welcome-title) { animation: welcome-vt-lift 260ms ease-in both; }
+::view-transition-new(welcome-title) { animation: welcome-type 480ms cubic-bezier(0.22, 1, 0.36, 1) 220ms both; }
+::view-transition-old(welcome-start), ::view-transition-old(welcome-email), ::view-transition-old(welcome-code) { animation: welcome-vt-drop 260ms cubic-bezier(0.4, 0, 1, 1) both; }
+::view-transition-new(welcome-start), ::view-transition-new(welcome-email), ::view-transition-new(welcome-code) { animation: welcome-slide 620ms cubic-bezier(0.22, 1, 0.36, 1) 320ms both; }
+@keyframes welcome-vt-drop { to { opacity: 0; transform: translateY(56px); } }
+@keyframes welcome-vt-lift { to { opacity: 0; transform: translateY(-10px); filter: blur(6px); } }

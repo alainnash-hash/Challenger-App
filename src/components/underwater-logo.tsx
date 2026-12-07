@@ -13,8 +13,8 @@ const Water = dynamic(() => import("@paper-design/shaders-react").then((module) 
 // so it reads on the light lagoon water. The halo adds 48px on every side.
 const LOGO_SRC = "/ahp-logo-water.png";
 const LOGO_ASPECT = 576 / 476;
-// Pool water with white light. The colour follows --pool-base (muted brand green;
-// holiday mode keeps its sea teal); this is the fallback before it is read.
+// Pool water with white light. The colour follows --pool-base where the water sits (muted brand green; the
+// Survivor card and holiday mode keep sea teal); this is the fallback before it is read.
 const WATER_COLOUR = "#1F7A46";
 const LIGHT_COLOUR = "#ffffff";
 // How far the water leans toward a finger or the mouse, in degrees.
@@ -52,7 +52,8 @@ export function UnderwaterLogo({ className, anchorId, interactive = false, logo 
     const start = () => {
       // Some browsers (and test runners) have no matchMedia: then motion stays on.
       setCalm(typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-      setWater(getComputedStyle(document.documentElement).getPropertyValue("--pool-base").trim() || WATER_COLOUR);
+      // Read where the water sits, so a card can choose its own (the Survivor card keeps blue water).
+      setWater(getComputedStyle(host.current ?? document.documentElement).getPropertyValue("--pool-base").trim() || WATER_COLOUR);
       setMode(supportsWebGl2() ? "water" : "still");
     };
     // The logo versions are the page, so they start at once. Water behind a card waits until the

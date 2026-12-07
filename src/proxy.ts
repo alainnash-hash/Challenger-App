@@ -19,7 +19,8 @@ export async function proxy(request: NextRequest) {
 
   let response: NextResponse;
   if (sessionPath.test(request.nextUrl.pathname)) {
-    response = await updateSession(request, forward);
+    // Signed out, Home is the welcome splash (Nash, 7 Dec), redirected here so no part of Home ever shows.
+    response = await updateSession(request, forward, request.nextUrl.pathname === "/" ? { signedOutTo: "/join" } : {});
   } else {
     const headers = new Headers(request.headers);
     Object.entries(forward).forEach(([name, value]) => headers.set(name, value));

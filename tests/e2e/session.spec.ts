@@ -1,9 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { logInButton } from "./helpers/welcome";
 
 // This app instance uses a loopback-only fake Auth provider, never real email.
 test("email code sign-in, session refresh and sign-out through the real SDK", async ({ page, context, request }) => {
   await page.goto("/join");
-  await page.getByRole("button", { name: "Already joined? Just sign in" }).click();
+  await logInButton(page).click();
   await page.getByLabel("Email address").fill("member@example.test");
   await page.getByRole("button", { name: "Email me a code" }).click();
   await expect(page.getByRole("heading", { name: "Enter your code" })).toBeVisible();

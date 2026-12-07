@@ -5,7 +5,9 @@ import { getPublicEnv } from "@/lib/env";
 import { privateAuthResponse } from "@/lib/auth/http";
 import { sessionCookieOptions } from "./cookies";
 
-export async function updateSession(request: NextRequest, forwardHeaders: Record<string, string> = {}) {
+// signedOutTo: where to send someone with no session (Home sends them to the welcome splash, Nash 7 Dec). Only a
+// definite "no session" redirects; if the check itself fails, the page shows its own error instead.
+export async function updateSession(request: NextRequest, forwardHeaders: Record<string, string> = {}, { signedOutTo }: { signedOutTo?: string } = {}) {
   const makeResponse = () => {
     // Copy after any cookie refresh so the page sees the new session.
     const headers = new Headers(request.headers);
@@ -29,7 +31,16 @@ export async function updateSession(request: NextRequest, forwardHeaders: Record
         },
       },
     });
-    await client.auth.getClaims();
+    const { data, error } = await client.auth.getClaims();
+    if (signedOutTo && !error && !data?.claims) {
+      const to = request.nextUrl.clone();
+      to.pathname = signedOutTo;
+      to.search = "";
+      const redirect = NextResponse.redirect(to);
+      // Any cookie the check cleared is cleared on the way out too.
+      response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+      return privateAuthResponse(redirect);
+    }
   } catch {
     // Protected pages independently verify the user and fail closed.
   }

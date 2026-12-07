@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { splashHeading } from "./helpers/welcome";
 
 const nonceOf = (policy: string) => /'nonce-([^']+)'/.exec(policy)?.[1];
 
@@ -9,7 +10,8 @@ test("pages run under a strict per-request script policy", async ({ page }) => {
   });
   page.on("pageerror", (error) => problems.push(error.message));
 
-  const home = await page.goto("/");
+  // Signed out, Home sends you to the front door, so this starts on Missions.
+  const home = await page.goto("/missions");
   const headers = home!.headers();
   const policy = headers["content-security-policy"] ?? "";
   expect(policy).toMatch(/script-src 'self' 'nonce-[A-Za-z0-9+/=]+' 'strict-dynamic';/);
@@ -30,7 +32,7 @@ test("pages run under a strict per-request script policy", async ({ page }) => {
   const second = join!.headers()["content-security-policy"] ?? "";
   expect(nonceOf(second)).toBeTruthy();
   expect(nonceOf(second)).not.toBe(nonceOf(policy));
-  await expect(page.getByRole("heading", { name: "Join Summer Survivor", exact: true })).toBeVisible();
+  await expect(splashHeading(page)).toBeVisible();
   expect(problems).toEqual([]);
 
   // Markup injected into the page cannot execute, which is what the policy is for.

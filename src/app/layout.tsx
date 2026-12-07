@@ -43,7 +43,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html
       lang="en-AU"
       className={`dark ${inter.variable} ${spaceGrotesk.variable} antialiased`}
-      // The holiday look's pre-paint check marks this element before React loads.
+      // The pre-paint checks (holiday look, welcome splash) mark this element before React loads.
       suppressHydrationWarning
     >
       <body>
