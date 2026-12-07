@@ -31,6 +31,10 @@ const serverEnvSchema = publicEnvSchema.extend({
   // (comma separated), anything else (or unset) off. See domain/benchmark-flag.
   BENCHMARKS: optionalText,
   BENCHMARKS_TEST_MEMBERS: optionalText,
+  // Badges ships dark (7 Dec): "on" for everyone, "test" for the member numbers in BADGES_TEST_MEMBERS (comma
+  // separated), anything else (or unset) off. See domain/feature-flag.
+  BADGES: optionalText,
+  BADGES_TEST_MEMBERS: optionalText,
 });
 
 export function selfLinkEnabled(env: { REWARDS_SELF_LINK_ENABLED?: string }) {

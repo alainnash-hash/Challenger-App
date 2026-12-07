@@ -28,7 +28,7 @@ export async function getMemberProgress(now: number): Promise<MemberProgress> {
       return status >= 500 ? { kind: "unavailable" } : { kind: "signed_out" };
     }
 
-    const [memberRow, settings, days, balance, seasonRow, joined, away, completions, holiday, shares, workouts, ledger, workoutStart, seasonPoints] = await Promise.all([
+    const [memberRow, settings, days, balance, seasonRow, joined, away, completions, holiday, shares, workouts, ledger, workoutStart, seasonPoints, gamePlan] = await Promise.all([
       client.from("members").select("id, first_name, nickname, status, link_issue, entitlements, clubfit_member_id, backfilled_at").eq("auth_user_id", userId).maybeSingle(),
       // "*": the bonus points arrive with migration 20261206010000; this read works before and after it.
       client.from("settings").select("*").single(),
@@ -57,6 +57,8 @@ export async function getMemberProgress(now: number): Promise<MemberProgress> {
       openWorkout(client, now),
       // The member's own season points (Evan's season: 20 sessions AND 600 points).
       client.rpc("my_season_points"),
+      // The member's own Game Plan goals (RLS: only theirs); unreadable just means none.
+      client.from("game_plan_goals").select("season_id, goals"),
     ]);
     if (memberRow.error) return { kind: "unavailable" };
     const member = memberRow.data;
@@ -83,6 +85,7 @@ export async function getMemberProgress(now: number): Promise<MemberProgress> {
         missions: [...(missions ?? [])].sort((a, b) => a.week - b.week).map((mission) => ({ ...mission, place: mission.place === "gym" || mission.place === "challenge" ? mission.place : "app" as const })),
         joined: (joined.data ?? []).some((entry) => entry.season_id === row.id),
         singletSize: (joined.data ?? []).find((entry) => entry.season_id === row.id)?.singlet_size ?? null,
+        gamePlan: gamePlan.error ? null : (gamePlan.data ?? []).find((entry) => entry.season_id === row.id)?.goals ?? null,
         away: away.data ?? [],
         completions: completions.data ?? [],
         holidayWeeks: (holiday.data ?? []).filter((entry) => entry.season_id === row.id).map((entry) => entry.week_start),

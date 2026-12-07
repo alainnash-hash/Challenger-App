@@ -23,6 +23,8 @@ export type SurvivorRows = {
   joined: boolean;
   // The member's own season_members.singlet_size; null until they give it.
   singletSize?: string | null;
+  // The member's own three Game Plan goals (game_plan_goals), when written.
+  gamePlan?: string[] | null;
   days: { local_date: string; kinds: string[] }[];
   away: { local_date: string }[];
   // result_seconds: the week-1 row time the member entered.
@@ -51,6 +53,8 @@ export type Survivor = {
   endsOn: string; singletSize: string | null;
   // The singlet order cut-off (the last day a size can be changed) and whether it has passed, in the gym's time.
   singletOrderBy?: string; singletLocked?: boolean;
+  // The member's own Game Plan goals, when they have written them.
+  gamePlan?: string[];
   mission: { id: string; title: string; body: string; place: MissionPlace; points: number; done: boolean; proof?: ChallengeProof; resultSeconds?: number } | null;
   // Every week's challenge, in order (Nash, 7 Dec: "list them down there maybe? likc
   // clickable"). from/to: the week's days; to is its deadline.
@@ -141,6 +145,7 @@ export function survivorProgress(rows: SurvivorRows, today: string): Survivor {
     reward: season.reward_text, joined: rows.joined, running, startsOn: opens, weekOneOn: season.starts_on, lapsed, mission,
     endsOn: season.ends_on, singletSize: rows.singletSize ?? null,
     ...(season.singlet_order_cutoff ? { singletOrderBy: season.singlet_order_cutoff, singletLocked: today > season.singlet_order_cutoff } : {}),
+    ...(rows.gamePlan?.length === 3 ? { gamePlan: rows.gamePlan } : {}),
     share: { points: season.share_points, claimed: rows.shareWeeks.includes(thisWeek) },
     holiday: {
       on: running && rows.holidayWeeks.includes(thisWeek) && !(rows.endedHolidayWeeks ?? []).includes(thisWeek), weeksUsed: rows.holidayWeeks.length, weeksMax: season.holiday_weeks_max,

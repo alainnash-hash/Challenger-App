@@ -4,6 +4,7 @@ import { getAuthEnv } from "@/lib/auth/env";
 import { privateAuthResponse, readAuthJson } from "@/lib/auth/http";
 import { seenBadgeSchema } from "@/lib/domain/badges";
 import { isSameOriginPost } from "@/lib/domain/auth";
+import { badgesGate } from "@/lib/member/badges-flag.server";
 import { takeRateLimit } from "@/lib/security/rate-limit";
 import { createClient } from "@/lib/supabase/server";
 import { readBadges } from "./list.server";
@@ -22,6 +23,9 @@ const unavailable = () => json({ error: "unavailable" }, 503);
 // GET /api/badges: the member's eleven badges, with what is next.
 export async function getBadges(): Promise<Response> {
   try {
+    // Dark until BADGES is on (or the member is on the test list): the route doesn't exist for anyone else.
+    const hidden = await badgesGate();
+    if (hidden) return hidden;
     const client = await createClient();
     const { data, error } = await client.auth.getUser();
     if (error || !data.user) return json({ error: "signed_out" }, 401);
@@ -40,6 +44,8 @@ export async function getBadges(): Promise<Response> {
 // POST /api/badges/seen {badge}: they have looked at it. Idempotent.
 export async function markBadgeSeen(request: Request): Promise<Response> {
   try {
+    const hidden = await badgesGate();
+    if (hidden) return hidden;
     let siteUrl: string | undefined;
     try { siteUrl = getAuthEnv().siteUrl; } catch { /* fail closed below */ }
     if (!siteUrl || !isSameOriginPost(request.headers.get("origin"), siteUrl)) return json({ error: "forbidden" }, 403);

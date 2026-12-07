@@ -1,18 +1,18 @@
-import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AppBar } from "@/components/app-bar";
 import { LinkButton, LinkOutcome } from "@/components/link-membership";
 import { Button } from "@/components/ui/button";
 import { getAccountSession } from "@/lib/auth/session";
-import { badgeImage, badges, type BadgeId } from "@/lib/domain/badges";
+import { BadgesStrip } from "@/components/badges/badges-strip";
 import { getMembershipStatus, type MembershipStatus } from "@/lib/member/account.server";
+import { loadBadges } from "@/lib/badges/list.server";
 
 export const dynamic = "force-dynamic";
 
 // The Account page in the dark app look. Water is kept for the intro, sign-in
-// and Summer Survivor cards (Nash, 2026-12-03). Earned badges are not built yet,
-// so every badge shows as not earned.
+// and Summer Survivor cards (Nash, 2026-12-03). Badges show once they are switched on
+// (BADGES): the earned ones, the next ones, and all of them.
 
 // What a member sees after trying to link (Nash's rule: a clean email match
 // links itself; anything else goes to reception). A Map, so an odd ?link=
@@ -68,7 +68,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const session = await getAccountSession();
   if (session.status === "signed_out") redirect("/join");
   const params = await searchParams;
-  const membership = session.status === "signed_in" ? await getMembershipStatus() : null;
+  const [membership, badgeLoad] = await Promise.all([session.status === "signed_in" ? getMembershipStatus() : null, session.status === "signed_in" ? loadBadges() : null]);
   const outcome = typeof params.link === "string" ? params.link : undefined;
   return (
     <div className="app-shell">
@@ -87,18 +87,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           ) : (
             <>
               {membership && <MembershipCard status={membership} outcome={outcome} />}
-              <section className="account-card" aria-labelledby="account-badges-heading">
-                <h2 id="account-badges-heading">Badges</h2>
-                <p className="account-help">Badges are coming soon. You’ll earn them for streaks, challenges and more, and they’ll show after your name in Community.</p>
-                <ul className="account-badges">
-                  {(Object.keys(badges) as BadgeId[]).map((id) => (
-                    <li key={id}>
-                      <Image src={badgeImage(id)} alt="" width={192} height={192} unoptimized />
-                      <span>{badges[id]}</span><span className="sr-only">, not earned yet</span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
+              {badgeLoad?.kind === "linked" && <BadgesStrip badges={badgeLoad.data.badges} nextUpIds={badgeLoad.data.nextUp} />}
               {params.error === "sign_out" && <p role="alert" className="auth-error">We couldn’t sign you out. Please try again.</p>}
               <form action="/auth/sign-out" method="post"><Button type="submit" className="auth-button account-sign-out" variant="outline">Sign out</Button></form>
             </>

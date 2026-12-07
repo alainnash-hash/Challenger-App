@@ -60,6 +60,8 @@ export const homeDashboardSchema = z.object({
     // Singlet pre-order: the last day a size can be changed (the order cut-off), and whether it has passed.
     singletOrderBy: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     singletLocked: z.boolean().optional(),
+    // The member's own three Game Plan goals (week-6 challenge), private to them and their coach.
+    gamePlan: z.array(z.string().min(1).max(140)).length(3).optional(),
     lapsed: z.boolean().default(false),
     mission: z.object({
       id: z.string().min(1).max(64),

@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ getClaims: vi.fn(), rpc: vi.fn(), createClient: vi.fn(), tables: {} as Record<string, unknown> }));
+const mocks = vi.hoisted(() => ({ getClaims: vi.fn(), rpc: vi.fn(), createClient: vi.fn(), tables: {} as Record<string, unknown>, enabled: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createClient: mocks.createClient }));
+// Badges is on here; the dark launch is tested in list-gate.test.ts.
+vi.mock("@/lib/member/badges-flag.server", () => ({ badgesEnabled: mocks.enabled }));
 import { loadBadges, readBadges } from "./list.server";
 
 // Synthetic: a member's own rows through their own session; Supabase is mocked.
@@ -28,6 +30,7 @@ const now = Date.parse("2026-12-21T03:00:00Z"); // Mon 21 Dec, 2pm Melbourne
 
 beforeEach(() => {
   vi.resetAllMocks();
+  mocks.enabled.mockResolvedValue(true);
   mocks.createClient.mockResolvedValue({ auth: { getClaims: mocks.getClaims }, rpc: mocks.rpc, from: (name: string) => table(name) });
   mocks.getClaims.mockResolvedValue({ data: { claims: { sub: "user-1" } }, error: null });
   mocks.rpc.mockResolvedValue({ data: answer(), error: null });

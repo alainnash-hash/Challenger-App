@@ -2,6 +2,7 @@ import "server-only";
 
 import { badgeSchema } from "@/lib/domain/badges";
 import type { CommunityData } from "@/lib/domain/community";
+import { badgesEnabled } from "@/lib/member/badges-flag.server";
 import { createClient } from "@/lib/supabase/server";
 
 export type CommunityLoad =
@@ -32,7 +33,7 @@ export async function getCommunity(): Promise<CommunityLoad> {
     if (!member || member.status !== "active") return { kind: "unlinked" };
     const { data, error } = feed;
     if (error) return { kind: "unavailable" };
-    return { kind: "linked", data: { ...feedToCommunity((data ?? []) as FeedRow[]), goal } };
+    return { kind: "linked", data: { ...feedToCommunity((data ?? []) as FeedRow[], { badges: await badgesEnabled() }), goal } };
   } catch {
     return { kind: "unavailable" };
   }
@@ -77,12 +78,14 @@ function photoOf(row: FeedRow) {
 }
 
 // A badge id the app knows, or nothing: anything else the database might send is left off.
-const badgeOf = (value: unknown) => {
+const badgeOfValue = (value: unknown) => {
   const parsed = badgeSchema.safeParse(value);
   return parsed.success ? { badge: parsed.data } : {};
 };
 
-export function feedToCommunity(rows: FeedRow[]): CommunityData {
+// badges: false while Badges is dark (the BADGES flag): no badge is mapped onto any post or reply.
+export function feedToCommunity(rows: FeedRow[], { badges = true }: { badges?: boolean } = {}): CommunityData {
+  const badgeOf = (value: unknown) => (badges ? badgeOfValue(value) : {});
   return {
     goal: null,
     posts: rows.map((row) => ({

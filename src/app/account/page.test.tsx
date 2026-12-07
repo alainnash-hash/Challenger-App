@@ -1,11 +1,14 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
-const mocks = vi.hoisted(() => ({ session: vi.fn(), redirect: vi.fn(), membership: vi.fn() }));
+const mocks = vi.hoisted(() => ({ session: vi.fn(), redirect: vi.fn(), membership: vi.fn(), badges: vi.fn() }));
 vi.mock("@/lib/auth/session", () => ({ getAccountSession: mocks.session }));
 vi.mock("@/lib/member/account.server", () => ({ getMembershipStatus: mocks.membership }));
+vi.mock("@/lib/badges/list.server", () => ({ loadBadges: mocks.badges }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 import AccountPage from "./page";
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
+// Badges are dark unless switched on: the page asks, and "off" means nothing is shown.
+beforeEach(() => { mocks.badges.mockResolvedValue({ kind: "off" }); });
 const notLinked = { linked: false, linkIssue: null, canLink: false };
 
 describe("private account page", () => {
@@ -33,15 +36,37 @@ describe("private account page", () => {
     expect(screen.getByText(/Linking isn’t available right now/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Sign out" }).closest("form")?.getAttribute("method")).toBe("post");
   });
-  it("shows every badge as not earned, without the locked art", async () => {
+  it("shows no badges card (not even the old 'coming soon') while Badges is off", async () => {
     mocks.session.mockResolvedValue({ status: "signed_in", email: null });
     mocks.membership.mockResolvedValue(notLinked);
     render(await AccountPage({ searchParams: Promise.resolve({}) }));
-    const items = screen.getAllByRole("listitem");
-    expect(items).toHaveLength(11);
-    expect(items.every((item) => item.textContent?.endsWith(", not earned yet"))).toBe(true);
-    expect(document.querySelector('img[src="/badges/locked.webp"]')).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Badges" })).toBeNull();
+    expect(screen.queryByText(/Badges are coming soon/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "See all badges" })).toBeNull();
     expect(screen.queryByText(/Signed in as/)).toBeNull();
+  });
+  it("shows the badges strip once Badges is on and the member is linked", async () => {
+    mocks.session.mockResolvedValue({ status: "signed_in", email: null });
+    mocks.membership.mockResolvedValue(notLinked);
+    mocks.badges.mockResolvedValue({ kind: "linked", data: { best: "streak-4", nextUp: ["streak-8"], badges: [
+      { id: "streak-4", earned: true, earnedOn: "2026-12-20", seen: true, progress: null },
+      { id: "streak-8", earned: false, earnedOn: null, seen: true, progress: { current: 6, target: 8, unit: "weeks" } },
+    ] } });
+    render(await AccountPage({ searchParams: Promise.resolve({}) }));
+    expect(screen.getByRole("heading", { name: "Badges" })).toBeTruthy();
+    expect(screen.getByText("4-week streak")).toBeTruthy();
+    expect(screen.getByText("2 more weeks")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "See all badges" })).toBeTruthy();
+  });
+  it("shows no badges card for a membership that isn't linked, or when they can't be read", async () => {
+    mocks.session.mockResolvedValue({ status: "signed_in", email: null });
+    mocks.membership.mockResolvedValue(notLinked);
+    for (const kind of ["unlinked", "unavailable", "signed_out"]) {
+      mocks.badges.mockResolvedValue({ kind });
+      const view = render(await AccountPage({ searchParams: Promise.resolve({}) }));
+      expect(screen.queryByRole("heading", { name: "Badges" })).toBeNull();
+      view.unmount();
+    }
   });
   it("offers a same-site POST to link once linking is on", async () => {
     mocks.session.mockResolvedValue({ status: "signed_in", email: "member@example.test" });

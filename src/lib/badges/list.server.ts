@@ -2,12 +2,14 @@ import "server-only";
 
 import { localDate, summariseWeeks } from "@/lib/domain/attendance";
 import { composeBadges, myBadgesRpcSchema, type MyBadges } from "@/lib/domain/badges";
+import { badgesEnabled } from "@/lib/member/badges-flag.server";
 import { createClient } from "@/lib/supabase/server";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 
 export type BadgesLoad =
-  | { kind: "signed_out" | "unlinked" | "unavailable" }
+  // "off": Badges is dark for this member (BADGES flag): nothing is read and nothing shows.
+  | { kind: "off" | "signed_out" | "unlinked" | "unavailable" }
   | { kind: "linked"; data: MyBadges };
 
 // The member's current weekly streak, worked out exactly as Home does it (summariseWeeks over their own attended
@@ -31,7 +33,7 @@ async function currentStreak(client: Client, now: number): Promise<number | null
 
 // The member's own badges through their own session (my_badges() answers only their data, and earns what is cheap and
 // exact for them first). Same shape as GET /api/badges. Never throws.
-export async function readBadges(client: Client, now = Date.now()): Promise<Exclude<BadgesLoad, { kind: "signed_out" }>> {
+export async function readBadges(client: Client, now = Date.now()): Promise<Exclude<BadgesLoad, { kind: "signed_out" | "off" }>> {
   try {
     const { data, error } = await client.rpc("my_badges");
     if (error || !data || typeof data !== "object" || Array.isArray(data)) return { kind: "unavailable" };
@@ -49,6 +51,7 @@ export async function readBadges(client: Client, now = Date.now()): Promise<Excl
 // For server-rendered pages. Never throws.
 export async function loadBadges(): Promise<BadgesLoad> {
   try {
+    if (!(await badgesEnabled())) return { kind: "off" };
     const client = await createClient();
     const { data: auth, error: authError } = await client.auth.getClaims();
     if (authError || !auth?.claims?.sub) return { kind: "signed_out" };

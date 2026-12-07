@@ -3,6 +3,7 @@ import { Check, Palmtree, Share2 } from "lucide-react";
 import type { HomeDashboardData } from "@/lib/domain/home";
 import { formatTime, goalText, progressText } from "@/lib/domain/season-goal";
 import { ActionForm } from "./action-form";
+import { GamePlanGoals } from "./game-plan-goals";
 import { HolidayThemeSync } from "./holiday-theme";
 import { ChallengeRulesButton, SeasonChallenges } from "./season-challenges";
 import { SurvivorShare } from "./survivor-share";
@@ -38,10 +39,10 @@ export function SurvivorMissions({ season }: { season: Season }) {
         <p className="account-notice" role="status">Your membership isn’t current, so Survivor is paused. Please see reception.</p>
       ) : <>
         {season.mission && <MissionCard mission={season.mission} week={season.week} running={season.running} starts={starts} onHoliday={season.holiday?.on ?? false}
-          challenge={season.challenges.find((item) => item.id === season.mission?.id)} />}
+          challenge={season.challenges.find((item) => item.id === season.mission?.id)} goals={season.gamePlan} />}
         {season.challenges.length > 0 && <SeasonChallenges challenges={season.challenges}
           action={season.mission && season.challenges.some((item) => item.id === season.mission?.id && item.status === "this_week")
-            ? <ChallengeAction mission={season.mission} running={season.running} onHoliday={season.holiday?.on ?? false} starts={starts} /> : null}
+            ? <ChallengeAction mission={season.mission} running={season.running} onHoliday={season.holiday?.on ?? false} starts={starts} goals={season.gamePlan} /> : null}
           {...sideQuestWeek(season.challenges)} />}
         {season.running && season.share && (
           <TiltCard max={4} className="missions-card" aria-labelledby="survivor-share-heading">
@@ -72,8 +73,8 @@ function sideQuestWeek(challenges: Challenge[]) {
   return { sideQuestFrom: six?.from ?? null, sideQuestTo: six?.to ?? null };
 }
 
-function MissionCard({ mission, week, running, starts, onHoliday, challenge }: { mission: Mission; week: number; running: boolean; starts: string | null; onHoliday: boolean; challenge?: Challenge }) {
-  if (mission.place === "challenge") return <ChallengeCard mission={mission} week={week} running={running} starts={starts} onHoliday={onHoliday} challenge={challenge} />;
+function MissionCard({ mission, week, running, starts, onHoliday, challenge, goals }: { mission: Mission; week: number; running: boolean; starts: string | null; onHoliday: boolean; challenge?: Challenge; goals?: readonly string[] }) {
+  if (mission.place === "challenge") return <ChallengeCard mission={mission} week={week} running={running} starts={starts} onHoliday={onHoliday} challenge={challenge} goals={goals} />;
   // Only a card with something to do moves under a finger.
   const still = mission.done || !running || (mission.place !== "app" && onHoliday);
   return (
@@ -101,10 +102,10 @@ const proofWhere: Record<NonNullable<Mission["proof"]>, string> = {
   time: "ENTER YOUR TIME", scan: "IN THE GYM", honour: "ANYWHERE", staff: "FRONT DESK", goals: "WITH A COACH",
 };
 
-function ChallengeCard({ mission, week, running, starts, onHoliday, challenge }: { mission: Mission; week: number; running: boolean; starts: string | null; onHoliday: boolean; challenge?: Challenge }) {
+function ChallengeCard({ mission, week, running, starts, onHoliday, challenge, goals }: { mission: Mission; week: number; running: boolean; starts: string | null; onHoliday: boolean; challenge?: Challenge; goals?: readonly string[] }) {
   const proof = mission.proof ?? "honour";
   // Staff- and coach-ticked ones, done ones and paused ones have nothing to tap.
-  const still = mission.done || !running || proof === "staff" || proof === "goals" || (onHoliday && (proof === "time" || proof === "scan"));
+  const still = mission.done || !running || proof === "staff" || (onHoliday && (proof === "time" || proof === "scan"));
   return (
     <TiltCard max={4} still={still} className="missions-card survivor-mission" aria-labelledby="survivor-mission-heading">
       <div className="survivor-card-top"><p className="missions-eyebrow">{week === 0 ? "PRE-SEASON" : `WEEK ${week}`} CHALLENGE · {proofWhere[proof]}</p>
@@ -112,13 +113,13 @@ function ChallengeCard({ mission, week, running, starts, onHoliday, challenge }:
       <h3 id="survivor-mission-heading">{mission.title}</h3>
       <p className="missions-muted">{mission.body}</p>
       {challenge && <ChallengeRulesButton challenge={challenge} />}
-      <ChallengeAction mission={mission} running={running} starts={starts} onHoliday={onHoliday} />
+      <ChallengeAction mission={mission} running={running} starts={starts} onHoliday={onHoliday} goals={goals} />
     </TiltCard>
   );
 }
 
 // How this week's challenge is done: on its card, and in its sheet in the list below.
-function ChallengeAction({ mission, running, starts, onHoliday }: { mission: Mission; running: boolean; starts: string | null; onHoliday: boolean }) {
+function ChallengeAction({ mission, running, starts, onHoliday, goals }: { mission: Mission; running: boolean; starts: string | null; onHoliday: boolean; goals?: readonly string[] }) {
   const proof = mission.proof ?? "honour";
   return <>
       {mission.done ? <p className="survivor-done"><Check size={18} aria-hidden="true" />
@@ -134,7 +135,7 @@ function ChallengeAction({ mission, running, starts, onHoliday }: { mission: Mis
             <button type="submit" className="survivor-button">Save my time</button>
           </ActionForm>)
         : proof === "staff" ? <p className="missions-muted">The front desk ticks this off when your guest trains with you.</p>
-        : proof === "goals" ? <p className="missions-muted">Your coach ticks this off at your check-in.</p>
+        : proof === "goals" ? <GamePlanGoals goals={goals} />
         : <ActionForm action="/api/survivor/challenge"><input type="hidden" name="mission" value={mission.id} />
             <button type="submit" className="survivor-button">Mark as done</button></ActionForm>}
   </>;

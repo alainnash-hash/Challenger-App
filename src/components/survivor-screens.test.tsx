@@ -243,8 +243,10 @@ describe("Summer Survivor on Missions", () => {
       expect(screen.queryByRole("button", { name: "Mark as done" })).toBeNull();
       expect(screen.getByText("The front desk ticks this off when your guest trains with you.")).toBeTruthy();
       cleanup();
+      // The Game Plan: the member writes three goals; the coach ticks the booking (see game-plan-goals.test.tsx).
       render(<SurvivorMissions season={challenge("goals")} />);
-      expect(screen.getByText("Your coach ticks this off at your check-in.")).toBeTruthy();
+      expect(screen.getByText("Book a short coach check-in; your coach ticks it off.")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Mark as done" })).toBeNull();
     });
     it("holiday mode pauses the row and the Countdown, not the home-or-away ones", () => {
       const away = (proof: "time" | "scan" | "honour") => ({ ...challenge(proof), holiday: { ...season.holiday, on: true, from: "2026-12-07", to: "2026-12-13" } });

@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ getUser: vi.fn(), rpc: vi.fn(), limit: vi.fn(), env: vi.fn(), read: vi.fn() }));
+const mocks = vi.hoisted(() => ({ getUser: vi.fn(), rpc: vi.fn(), limit: vi.fn(), env: vi.fn(), read: vi.fn(), gate: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth/env", () => ({ getAuthEnv: mocks.env }));
 vi.mock("@/lib/security/rate-limit", () => ({ takeRateLimit: mocks.limit }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getUser: mocks.getUser }, rpc: mocks.rpc }) }));
 vi.mock("./list.server", () => ({ readBadges: mocks.read }));
+// The BADGES gate is open here; "off" and "test" are tested in handlers-gate.test.ts.
+vi.mock("@/lib/member/badges-flag.server", () => ({ badgesGate: mocks.gate }));
 import { GET as listRoute } from "@/app/api/badges/route";
 import { POST as seenRoute } from "@/app/api/badges/seen/route";
 
@@ -21,6 +23,7 @@ beforeEach(() => {
   mocks.limit.mockResolvedValue("ok");
   mocks.env.mockReturnValue({ siteUrl: origin, emailEnabled: true });
   mocks.read.mockResolvedValue({ kind: "linked", data });
+  mocks.gate.mockResolvedValue(null);
 });
 
 describe("GET /api/badges", () => {

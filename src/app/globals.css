@@ -1677,3 +1677,80 @@ html[data-holiday] .rewards-cta[data-affordable="true"] { background: none; }
 .slk-message[data-tone="good"] { color: var(--primary); }
 .slk-form[data-pending] .slk-save { opacity: 0.6; }
 /* ===== end singlet pre-order ===== */
+/* ===== Badges: the Home "New badge" card and the Account strip (components/badges) ===== */
+@keyframes nb-in { from { opacity: 0; translate: 0 10px; scale: 0.98; } }
+@keyframes nb-pop { 0% { scale: 0.45; opacity: 0; rotate: -10deg; } 60% { scale: 1.12; opacity: 1; rotate: 4deg; } 100% { scale: 1; rotate: 0deg; } }
+@keyframes nb-glow { 0% { scale: 0.4; opacity: 0; } 40% { opacity: 0.7; } 100% { scale: 1.5; opacity: 0; } }
+@keyframes nb-shine { from { translate: -140% 0; } to { translate: 140% 0; } }
+
+.badge-art { display: block; object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.35)); }
+.badge-art[data-locked] { filter: grayscale(1); opacity: 0.4; }
+
+.nb { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 16px; padding: 18px 16px; border-radius: 22px; background: color-mix(in srgb, var(--primary) 14%, var(--card)); border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--border)); overflow: hidden; position: relative; animation: nb-in 420ms var(--ease-out) backwards; }
+.nb-art { position: relative; display: grid; place-items: center; width: 96px; height: 96px; }
+.nb-art .badge-art { position: relative; animation: nb-pop 800ms var(--ease-spring) 200ms backwards; }
+.nb-glow { position: absolute; inset: 6px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--primary) 70%, transparent), transparent 70%); animation: nb-glow 1400ms var(--ease-out) 250ms backwards; opacity: 0; }
+.nb::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 35%, rgb(255 255 255 / 0.12) 50%, transparent 65%); pointer-events: none; animation: nb-shine 1500ms var(--ease-out) 500ms backwards; translate: 140% 0; }
+.nb-copy { display: grid; gap: 4px; min-width: 0; }
+.nb-eyebrow { margin: 0; text-wrap: balance; color: var(--primary); font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.nb h2 { font: var(--type-card); overflow-wrap: anywhere; }
+.nb-how { margin: 0; color: var(--muted-foreground); font-size: 0.875rem; line-height: 1.45; }
+.nb-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; margin-top: 6px; }
+.nb-dismiss { min-height: 44px; padding: 0 22px; }
+.nb-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--primary); font-weight: 700; font-size: 0.9375rem; text-decoration: underline; text-underline-offset: 3px; }
+.nb-link:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; border-radius: 6px; }
+
+.bdg { gap: 12px; }
+.bdg-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.bdg-count { min-width: 52px; padding: 4px 12px; border-radius: 999px; background: var(--raised); font: 700 1.0625rem/1.2 var(--font-space-grotesk), sans-serif; text-align: center; }
+.bdg-count small { color: var(--muted-foreground); font-size: 0.8125rem; font-weight: 600; }
+.bdg-sub { margin-top: 4px; font: 600 0.9375rem/1.3 var(--font-space-grotesk), sans-serif; color: var(--muted-foreground); }
+.bdg-row, .bdg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.bdg-row > li, .bdg-grid > li { display: grid; }
+.bdg-tile { height: 100%; display: grid; justify-items: center; align-content: start; gap: 6px; width: 100%; min-height: 44px; padding: 10px 4px 8px; border: 0; border-radius: 16px; background: var(--raised); color: var(--foreground); font-size: 0.75rem; font-weight: 600; line-height: 1.25; text-align: center; cursor: pointer; transition: transform 140ms var(--ease-out); }
+.bdg-tile:active { transform: scale(0.97); }
+.bdg-tile[data-locked] { color: var(--muted-foreground); background: color-mix(in srgb, var(--raised) 60%, var(--card)); }
+.bdg-tile:focus-visible, .bdg-next-card:focus-visible, .bdg-all:focus-visible, .bdg-back:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; }
+.bdg-next { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.bdg-next-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 12px; border: 0; border-radius: 16px; background: var(--raised); color: var(--foreground); text-align: left; cursor: pointer; }
+.bdg-next-card > svg { color: var(--muted-foreground); }
+.bdg-next-copy { display: grid; gap: 6px; min-width: 0; }
+.bdg-next-copy strong { font-size: 0.9375rem; overflow-wrap: anywhere; }
+.bdg-progress { display: grid; gap: 4px; }
+.bdg-progress > span, .bdg-also { color: var(--muted-foreground); font-size: 0.8125rem; margin: 0; }
+.bdg-bar { height: 8px; border-radius: 999px; background: var(--border); overflow: hidden; }
+.bdg-bar > div { height: 100%; border-radius: inherit; background: var(--primary); }
+.bdg-all { min-height: 48px; border-radius: 14px; border: 1px solid var(--border); background: transparent; color: var(--foreground); font-weight: 700; font-size: 0.9375rem; cursor: pointer; }
+.bdg-detail { display: grid; justify-items: center; gap: 14px; text-align: center; }
+.bdg-detail .sheet-facts { justify-items: center; }
+.bdg-detail .bdg-progress { width: 100%; }
+.bdg-back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--raised); color: var(--foreground); font-weight: 700; cursor: pointer; }
+.sheet .bdg-grid { padding-bottom: 4px; }
+/* On the narrowest phones the art sits above the words instead of squeezing them. */
+@media (max-width: 359px) { .nb { grid-template-columns: minmax(0, 1fr); gap: 8px; } .nb-art { width: 84px; height: 84px; } }
+/* ===== end Badges ===== */
+/* ===== 2027 Game Plan goals on the week-6 challenge (components/game-plan-goals.tsx) ===== */
+.gp { display: grid; gap: 10px; }
+.gp-form { display: grid; gap: 10px; }
+.gp-title { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin: 0; font-weight: 700; font-size: 0.9375rem; line-height: 1.35; }
+.gp-field { position: relative; display: grid; gap: 4px; }
+.gp-field label { color: var(--muted-foreground); font-size: 0.8125rem; font-weight: 600; }
+.gp-field input { width: 100%; min-width: 0; min-height: 48px; padding: 0 56px 0 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--raised); color: var(--foreground); font: 500 1rem/1.2 var(--font-inter), sans-serif; }
+.gp-field input:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.gp-field input[aria-invalid="true"] { border-color: var(--coral); }
+.gp-count { position: absolute; right: 12px; bottom: 15px; color: var(--muted-foreground); font-size: 0.6875rem; font-variant-numeric: tabular-nums; pointer-events: none; }
+.gp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.gp-actions .survivor-button { flex: 1 1 11rem; }
+.gp-link { min-height: 44px; padding: 0 6px; border: 0; background: transparent; color: var(--primary); font-weight: 700; font-size: 0.9375rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.gp-link:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; border-radius: 6px; }
+.gp-dot { color: var(--muted-foreground); }
+.gp-saved { display: grid; gap: 6px; }
+.gp-list { display: grid; gap: 6px; margin: 0; padding: 0 0 0 1.5rem; list-style: decimal; font-size: 0.9375rem; line-height: 1.45; }
+.gp-list li { overflow-wrap: anywhere; padding-left: 2px; }
+.gp-status { margin: 0; font-size: 0.875rem; font-weight: 600; color: var(--muted-foreground); }
+.gp-status:empty { display: none; }
+.gp-status[data-tone="good"] { color: var(--primary); }
+.gp-note { margin: 0; color: var(--foreground); font-size: 0.875rem; line-height: 1.45; }
+.gp-private { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--muted-foreground); font-size: 0.8125rem; }
+.gp-form[data-pending] .survivor-button { opacity: 0.6; }
+/* ===== end Game Plan ===== */

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { ShieldCheck, Target } from "lucide-react";
 import { BonusMissionCard } from "./bonus-mission-card";
 import { RecipeHomeCard } from "./recipes/recipe-home-card";
@@ -19,9 +20,11 @@ const weeksAgo = (weeks: number) => (weeks === 1 ? "Last week" : `${weeks} weeks
 const historyLabels = { completed: "core mission met", protected: "protected (holiday or streak saver)", missed: "core mission not met" };
 
 // Connect data only after a server adapter verifies an active linked member.
-export function HomeDashboard({ data, state = "empty" }: {
+export function HomeDashboard({ data, state = "empty", top }: {
   data?: unknown;
   state?: "empty" | "loading" | "error";
+  // Shown right under the greeting (the "New badge" card).
+  top?: ReactNode;
 }) {
   const parsed = data == null ? null : homeDashboardSchema.safeParse(data);
   const unavailable = state === "error" || (parsed !== null && !parsed.success);
@@ -50,6 +53,7 @@ export function HomeDashboard({ data, state = "empty" }: {
       )}
 
       {/* The walkthrough, until it has been watched once or put away (it lives on You afterwards). */}
+      {progress && top}
       {progress && <StartHereCard />}
 
       {progress?.season && <SeasonCard season={progress.season} />}
