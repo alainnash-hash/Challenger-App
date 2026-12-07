@@ -63,3 +63,15 @@ export function readSeen(storage: Store | undefined = phoneStorage()): Seen {
 export function writeSeen(value: "seen" | "dismissed", storage: Store | undefined = phoneStorage()): void {
   try { storage?.setItem(SEEN_KEY, value); } catch { /* storage blocked: the card will show again, which is fine */ }
 }
+
+// Opened by itself once, on the first Home after joining (Nash, 7 Dec: "when fresh or first open and registered or
+// signedup. show the how to and the rules immedietly"). Kept apart from SEEN_KEY: closing it early leaves the Start
+// here card on Home, but it never opens by itself again on this phone. Storage blocked: we can't remember, so it
+// doesn't open by itself at all (the card is still there), rather than every time.
+export const AUTO_KEY = "ahp-how-to-start-auto";
+export function shouldAutoOpen(storage: Store | undefined = phoneStorage()): boolean {
+  try { return !!storage && readSeen(storage) === null && storage.getItem(AUTO_KEY) === null; } catch { return false; }
+}
+export function markAutoOpened(storage: Store | undefined = phoneStorage()): void {
+  try { storage?.setItem(AUTO_KEY, "1"); } catch { /* storage blocked: shouldAutoOpen already said no */ }
+}

@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("first visit of the day", () => {
-  test.use({ storageState: { cookies: [], origins: [] } });
+  // A phone that has been here before (the walkthrough already opened once); a brand-new phone skips the water (below).
+  test.use({ storageState: { cookies: [], origins: [{ origin: "http://127.0.0.1:3100", localStorage: [{ name: "ahp-how-to-start-auto", value: "1" }] }] } });
 
   test("plays the water intro once, then gets out of the way", async ({ page }) => {
     const problems: string[] = [];
@@ -68,5 +69,29 @@ test.describe("first visit of the day", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
     await expect(page.locator(".intro")).toHaveCount(0, { timeout: 3000 });
+  });
+});
+
+// Nash, 7 Dec: "Ship, skip water first time": the very first open goes straight to the app (and the walkthrough).
+test.describe("a brand-new phone", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test("skips the water on its very first open", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Home", exact: true })).toBeVisible();
+    await expect(page.locator(".intro")).toHaveCount(0, { timeout: 3000 });
+    expect(await page.evaluate(() => localStorage.getItem("ahp-intro"))).toBe(await page.evaluate(() => new Date().toDateString()));
+  });
+
+  test("opens the walkthrough straight away on Home, once", async ({ page }) => {
+    await page.goto("/sample");
+    const walkthrough = page.getByRole("dialog", { name: "How Summer Survivor works" });
+    await expect(walkthrough).toBeVisible({ timeout: 2000 });
+    await walkthrough.getByRole("button", { name: "Close" }).click();
+    await expect(page.getByText("Start here", { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.locator(".season-card")).toBeVisible();
+    await page.waitForTimeout(1500);
+    await expect(walkthrough).toHaveCount(0);
   });
 });

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { SCENES, SEEN_KEY } from "@/lib/domain/walkthrough";
+import { AUTO_KEY, SCENES, SEEN_KEY } from "@/lib/domain/walkthrough";
 
 // The water on the season card needs WebGL; the picture around it is what these tests are about.
 vi.mock("../underwater-logo", () => ({ UnderwaterLogo: () => null }));
@@ -19,7 +19,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   window.matchMedia = vi.fn((query: string) => ({ matches: reduced && query.includes("reduce"), media: query, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
 });
-afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); document.documentElement.style.overflow = ""; });
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); document.documentElement.style.overflow = ""; delete document.documentElement.dataset.intro; });
 
 // The card keeps what it was told in memory too, so each test starts from a fresh copy of the module.
 async function load() {
@@ -301,5 +301,55 @@ describe("on You", () => {
     click("How Summer Survivor works");
     expect(screen.getByRole("dialog", { name: "How Summer Survivor works" })).toBeTruthy();
     expect(caption()).toBe(SCENES[0]!.caption);
+  });
+});
+
+// Nash, 7 Dec: "when fresh or first open and registered or signedup. show the how to and the rules immedietly".
+describe("the first Home after joining", () => {
+  const dialog = () => screen.queryByRole("dialog", { name: "How Summer Survivor works" });
+
+  it("opens the walkthrough by itself once the opening water has gone", async () => {
+    const { StartHereCard } = await load();
+    render(<StartHereCard />);
+    expect(dialog()).toBeNull();
+    await act(async () => { document.documentElement.dataset.intro = "seen"; await Promise.resolve(); });
+    expect(dialog()).toBeTruthy();
+    expect(localStorage.getItem(AUTO_KEY)).toBe("1");
+  });
+
+  it("opens straight away when there is no opening water this visit", async () => {
+    document.documentElement.dataset.intro = "seen";
+    const { StartHereCard } = await load();
+    render(<StartHereCard />);
+    expect(dialog()).toBeTruthy();
+  });
+
+  it("never waits on the water for ever", async () => {
+    const { StartHereCard } = await load();
+    render(<StartHereCard />);
+    play(8000);
+    expect(dialog()).toBeTruthy();
+  });
+
+  it("opens by itself only once: closed early, the Start here card stays, but it doesn't pop up again", async () => {
+    document.documentElement.dataset.intro = "seen";
+    let { StartHereCard } = await load();
+    const first = render(<StartHereCard />);
+    click("Close");
+    expect(dialog()).toBeNull();
+    expect(screen.getByText("Start here")).toBeTruthy();
+    first.unmount();
+    ({ StartHereCard } = await load());
+    render(<StartHereCard />);
+    expect(dialog()).toBeNull();
+    expect(screen.getByText("Start here")).toBeTruthy();
+  });
+
+  it("doesn't open by itself for someone who has already watched it or put it away", async () => {
+    document.documentElement.dataset.intro = "seen";
+    localStorage.setItem(SEEN_KEY, "dismissed");
+    const { StartHereCard } = await load();
+    render(<StartHereCard />);
+    expect(dialog()).toBeNull();
   });
 });

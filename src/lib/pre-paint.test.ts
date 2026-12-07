@@ -16,11 +16,25 @@ describe("pre-paint scripts", () => {
     expect(holidayGate).toContain("/^\\d{4}-\\d{2}-\\d{2}$/");
   });
   it("skip the intro once it played today", () => {
+    localStorage.setItem("ahp-intro", new Date(Date.now() - 86_400_000).toDateString());
     run(introGate);
     expect(document.documentElement.dataset.intro).toBeUndefined();
     localStorage.setItem("ahp-intro", new Date().toDateString());
     run(introGate);
     expect(document.documentElement.dataset.intro).toBe("seen");
+  });
+  it("skip the water on a phone's very first open (the walkthrough opens instead), and count today as played", () => {
+    run(introGate);
+    expect(document.documentElement.dataset.intro).toBe("seen");
+    expect(localStorage.getItem("ahp-intro")).toBe(new Date().toDateString());
+  });
+  it("still play the water for someone who has opened or put away the walkthrough before", () => {
+    for (const [key, value] of [["ahp-how-to-start", "dismissed"], ["ahp-how-to-start-auto", "1"]]) {
+      localStorage.clear(); delete document.documentElement.dataset.intro;
+      localStorage.setItem(key!, value!);
+      run(introGate);
+      expect(document.documentElement.dataset.intro, key).toBeUndefined();
+    }
   });
   it("paint the holiday look until the week's last day, and not after", () => {
     localStorage.setItem("ahp-holiday-until", today());

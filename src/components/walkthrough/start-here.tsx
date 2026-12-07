@@ -1,9 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { ChevronRight, Play, X } from "lucide-react";
-import { readSeen, writeSeen, type Seen } from "@/lib/domain/walkthrough";
+import { markAutoOpened, readSeen, shouldAutoOpen, writeSeen, type Seen } from "@/lib/domain/walkthrough";
 // The player and its seven scenes only download when someone opens it (speed pass, 7 Dec).
 const WalkthroughPlayer = dynamic(() => import("./walkthrough-player").then((module) => module.WalkthroughPlayer), { ssr: false });
 
@@ -21,10 +21,30 @@ const subscribe = (notify: () => void) => {
 const shown = () => (readSeen() ?? remembered) === null;
 // The server and the first paint show nothing; the card appears once the phone has been asked.
 const serverShown = () => false;
+// The longest the opening water can stay on screen (intro.tsx: 7 s cap plus the fade), so the walkthrough never waits forever.
+const INTRO_WAIT_MS = 8000;
+
+// The first Home after joining opens the walkthrough by itself (see shouldAutoOpen), once the opening water has
+// gone (intro.tsx marks <html data-intro="seen">), so the two never sit on top of each other.
+function useAutoOpen(open: () => void) {
+  useEffect(() => {
+    if (!shouldAutoOpen()) return;
+    const root = document.documentElement;
+    let done = false;
+    const go = () => { if (done) return; done = true; observer.disconnect(); window.clearTimeout(cap); markAutoOpened(); open(); };
+    const observer = new MutationObserver(() => { if (root.dataset.intro === "seen") go(); });
+    const cap = window.setTimeout(go, INTRO_WAIT_MS);
+    if (root.dataset.intro === "seen") go();
+    else observer.observe(root, { attributes: true, attributeFilter: ["data-intro"] });
+    return () => { done = true; observer.disconnect(); window.clearTimeout(cap); };
+  }, [open]);
+}
 
 export function StartHereCard() {
   const show = useSyncExternalStore(subscribe, shown, serverShown);
   const [open, setOpen] = useState(false);
+  const openPlayer = useCallback(() => setOpen(true), []);
+  useAutoOpen(openPlayer);
 
   function dismiss() {
     remembered = "dismissed";
