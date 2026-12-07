@@ -1,6 +1,6 @@
 {
   "v": 2,
-  "generatedFrom": "20261208040000_singlet_preorder.sql",
+  "generatedFrom": "20261208050000_gym_month_total.sql",
   "report": {
     "grants": [
       "attendance_days|authenticated|select",
@@ -112,6 +112,12 @@
         "rls": true,
         "kind": "table",
         "name": "benchmark_exercises",
+        "securityInvoker": null
+      },
+      {
+        "rls": true,
+        "kind": "table",
+        "name": "community_goal_progress",
         "securityInvoker": null
       },
       {
@@ -361,6 +367,7 @@
       "public.admin_workout_archive(uuid)|definer|search_path=\"\"",
       "public.admin_workout_create(text,text,text,date,integer,jsonb,text[],boolean,text)|definer|search_path=\"\"",
       "public.apply_attendance_days(jsonb)|definer|search_path=\"\"",
+      "public.apply_gym_month_totals(jsonb)|definer|search_path=\"\"",
       "public.apply_membership_changes(jsonb)|definer|search_path=\"\"",
       "public.attendance_days_bonus()|definer|search_path=\"\"",
       "public.award_community_goal()|definer|search_path=\"\"",
@@ -401,6 +408,7 @@
       "public.member_current(uuid)|definer|search_path=\"\"",
       "public.mission_points(public.season_missions,public.seasons)|definer|search_path=\"\"",
       "public.month_checkins(date,uuid)|definer|search_path=\"\"",
+      "public.month_gym_total(date)|definer|search_path=\"\"",
       "public.my_points_balance()|definer|search_path=\"\"",
       "public.my_season_points()|definer|search_path=\"\"",
       "public.own_season_points(public.seasons,uuid)|definer|search_path=\"\"",

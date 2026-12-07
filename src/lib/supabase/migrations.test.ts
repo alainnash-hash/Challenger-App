@@ -416,3 +416,52 @@ describe("singlet pre-order migration", () => {
     expect(text).toContain("update public.season_members set singlet_size = p_size where season_id = v_season.id and member_id = v_member;");
   });
 });
+
+// The gym goal counts every member's check-ins (Nash, 8 Dec). The real behaviour is proved in PGlite outside the
+// repo; these catch a text-level slip at review time.
+describe("gym month total migration", () => {
+  const file = "20261208050000_gym_month_total.sql";
+  const text = readFileSync(path.join(dir, file), "utf8").replace(/\r\n/g, "\n").replace(/--.*$/gm, "").toLowerCase();
+  it("stores one aggregate row per month with no member in it, and nobody can touch the table directly", () => {
+    const table = text.match(/create table public\.community_goal_progress \(([\s\S]*?)\n\);/)![1]!;
+    expect(table).toContain("month date primary key check (extract(day from month) = 1)");
+    expect(table).toContain("member_days int not null check (member_days >= 0)");
+    expect(table).not.toMatch(/member_id|members|clubfit|email/);
+    expect(text).toContain("alter table public.community_goal_progress enable row level security;");
+    expect(text).toContain("revoke all on public.community_goal_progress from public, anon, authenticated, service_role;");
+    expect(text).not.toMatch(/grant[^;]* on public\.community_goal_progress/);
+    expect(text).not.toMatch(/create policy[^;]*community_goal_progress/);
+  });
+  it("the receiver is the server role's only: not callable by visitors or members", () => {
+    expect(text).toContain("revoke all on function public.apply_gym_month_totals(jsonb) from public, anon, authenticated;");
+    expect(text).toContain("grant execute on function public.apply_gym_month_totals(jsonb) to service_role;");
+    expect(text).toContain("revoke all on function public.month_gym_total(date) from public, anon, authenticated, service_role;");
+    expect(text).not.toMatch(/grant execute on function public\.(apply_gym_month_totals|month_gym_total|admin_community_goal|award_community_goal)[^;]* to [^;]*(anon|authenticated|public)/);
+  });
+  it("keeps the newest count by (as_of, event_seq), never adds, and refuses impossible ones", () => {
+    expect(text).toContain("set member_days = excluded.member_days, as_of = excluded.as_of, event_seq = excluded.event_seq");
+    expect(text).toContain("where (excluded.as_of, excluded.event_seq) > (p.as_of, p.event_seq);");
+    expect(text).not.toMatch(/member_days = [a-z_.]*member_days \+/);
+    expect(text).toContain("or v_asof > public.gym_today() + 1 then");
+    expect(text).toContain("extract(day from v_month) <> 1");
+    expect(text).toContain("insert into public.sync_events (event_id) values (e->>'event_id') on conflict do nothing;");
+  });
+  it("the members' goal, staff's goal and the daily settle all use the one total; yours stays the member's own count", () => {
+    expect(text.match(/public\.month_gym_total\(/g)?.length).toBe(5); // its definition, its revoke, and the three functions that call it
+    expect(text).toContain("'current', public.month_gym_total(v_month), 'yours', public.month_checkins(v_month, v_member)");
+    expect(text).toContain("'current', public.month_gym_total(v_month), 'settled'");
+    expect(text).toContain("if public.month_gym_total(g.month) >= g.target then");
+    // Falls back to the linked members' count when no row exists for the month.
+    expect(text).toContain("coalesce((select g.member_days from public.community_goal_progress g where g.month = p_month),\n                  public.month_checkins(p_month, null))");
+    // The per-member reward test is unchanged: each winner needs min_visits of their OWN check-ins.
+    expect(text).toContain("public.month_checkins(g.month, m.id) >= g.min_visits");
+  });
+  it("restates the goal functions' grants as they were, and recreates only these four functions", () => {
+    expect([...text.matchAll(/create or replace function public\.(\w+)/g)].map((match) => match[1])).toEqual(
+      ["apply_gym_month_totals", "month_gym_total", "community_goal", "admin_community_goal", "award_community_goal"]);
+    expect(text).toContain("grant execute on function public.community_goal() to authenticated;");
+    expect(text).toContain("revoke all on function public.community_goal() from public, anon;");
+    expect(text).toContain("grant execute on function public.admin_community_goal(date) to service_role;");
+    expect(text).toContain("grant execute on function public.award_community_goal() to service_role;");
+  });
+});
