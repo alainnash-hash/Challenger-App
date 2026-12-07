@@ -72,12 +72,12 @@ const auth = createServer(async (request, response) => {
     codeIssued = true;
     return json(response, 200, {});
   }
-  // Email code check. The fixture's code is 123456 (6 digits, as the hosted project sends), valid once per request.
+  // Email code check. The fixture's code is 12345678 (8 digits, as the hosted project sends), valid once per request.
   if (request.method === "POST" && url.pathname === "/auth/v1/verify") {
     let text = "";
     for await (const chunk of request) text += chunk;
     const body = JSON.parse(text);
-    if (!codeIssued || body.type !== "email" || body.email !== user.email || body.token !== "123456") {
+    if (!codeIssued || body.type !== "email" || body.email !== user.email || body.token !== "12345678") {
       return json(response, 403, { code: 403, error_code: "otp_expired", msg: "Fixture code is invalid or has expired." });
     }
     codeIssued = false;
