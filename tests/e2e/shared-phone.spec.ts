@@ -7,10 +7,10 @@ test.use({ storageState: { cookies: [], origins: [] } });
 
 test("after sign-out, no previous member's page comes back from the app's cache", async ({ page }) => {
   await page.goto("/join");
+  await page.getByRole("button", { name: "Already joined? Just sign in" }).click();
   await page.getByLabel("Email address").fill("member@example.test");
   await page.getByRole("button", { name: "Email me a code" }).click();
-  await page.getByLabel("Sign-in code").fill("123456");
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByLabel("Digit 1 of 8").fill("12345678");
   await expect(page).toHaveURL("/account");
   await expect(page.getByText("member@example.test")).toBeVisible();
 
@@ -27,5 +27,5 @@ test("after sign-out, no previous member's page comes back from the app's cache"
   await page.getByRole("link", { name: "You", exact: true }).click();
   await page.getByRole("link", { name: "Account and membership" }).click();
   await expect(page.getByText("member@example.test")).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Join Summer Survivor" })).toBeVisible();
 });

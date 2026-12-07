@@ -34,6 +34,7 @@ let codeIssued = false;
 let consumed = true;
 let revoked = false;
 let refreshes = 0;
+let joins = 0;
 const children = [];
 let stopping = false;
 
@@ -47,6 +48,13 @@ const auth = createServer(async (request, response) => {
   if (request.method === "GET" && url.pathname === "/rest/v1/settings") {
     if (request.headers.apikey !== "fixture-secret-not-real") return json(response, 403, { code: "42501" });
     return json(response, 200, { timezone: "Australia/Sydney" });
+  }
+  // Joining Summer Survivor, as the signed-in member (the join screen calls it after the code).
+  if (request.method === "GET" && url.pathname === "/fixture/joins") return json(response, 200, { joins });
+  if (request.method === "POST" && url.pathname === "/rest/v1/rpc/survivor_join") {
+    if (revoked || request.headers.authorization !== `Bearer ${token}`) return json(response, 401, { message: "Fixture session unavailable." });
+    joins++;
+    return json(response, 200, { result: joins === 1 ? "joined" : "already" });
   }
   if (request.method === "POST" && url.pathname === "/rest/v1/rpc/take_rate_limit") {
     if (request.headers.apikey !== "fixture-secret-not-real") return json(response, 403, { code: "42501" });
@@ -64,12 +72,12 @@ const auth = createServer(async (request, response) => {
     codeIssued = true;
     return json(response, 200, {});
   }
-  // Email code check. The fixture's code is 123456, valid once per request.
+  // Email code check. The fixture's code is 12345678 (8 digits, as the hosted project sends), valid once per request.
   if (request.method === "POST" && url.pathname === "/auth/v1/verify") {
     let text = "";
     for await (const chunk of request) text += chunk;
     const body = JSON.parse(text);
-    if (!codeIssued || body.type !== "email" || body.email !== user.email || body.token !== "123456") {
+    if (!codeIssued || body.type !== "email" || body.email !== user.email || body.token !== "12345678") {
       return json(response, 403, { code: 403, error_code: "otp_expired", msg: "Fixture code is invalid or has expired." });
     }
     codeIssued = false;
