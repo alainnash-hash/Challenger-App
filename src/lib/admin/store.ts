@@ -263,6 +263,13 @@ export function adminStore(admin = createAdminClient()) {
     async setCommunityGoal(goal: { month: string; target: number; reward: string; minVisits: number }): Promise<string> {
       return resultOf(check(await admin.rpc("admin_set_community_goal", { p_month: goal.month, p_target: goal.target, p_reward: goal.reward, p_min_visits: goal.minVisits })));
     },
+    // Profile (Nash, 7 Dec). reset | not_found, and removed | none | not_found.
+    async resetDisplayName(memberNumber: string, staffName: string): Promise<string> {
+      return resultOf(check(await admin.rpc("admin_reset_display_name", { p_member_number: memberNumber, p_staff: staffName })));
+    },
+    async removeProfilePhoto(memberNumber: string): Promise<string> {
+      return resultOf(check(await admin.rpc("admin_remove_profile_photo", { p_member_number: memberNumber })));
+    },
     // Staff-ticked challenges (Bring the Fam, 2027 Game Plan). done | already | not_found | not_challenge | invalid,
     // and not_joined | not_current | not_open.
     async challengeComplete(mission: string, memberNumber: string, staffName: string, note: string | null): Promise<string> {

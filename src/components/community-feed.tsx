@@ -6,6 +6,7 @@ import { communitySchema, goalRatio, timeAgo, type CommunityData } from "@/lib/d
 import { ActionForm } from "./action-form";
 import { CommunityComposer } from "./community-composer";
 import { HighFive } from "./high-five";
+import { Face } from "./face";
 import { RemovePhoto } from "./remove-photo";
 
 const numbers = new Intl.NumberFormat("en-AU");
@@ -83,8 +84,8 @@ function NameBadge({ id }: { id?: BadgeId }) {
   return <Image className="community-badge" src={badgeImage(id)} alt={`${badges[id]} badge`} title={badges[id]} width={192} height={192} unoptimized />;
 }
 
-function Avatar({ initials, colour, small = false }: { initials: string; colour: string; small?: boolean }) {
-  return <span className="community-avatar" data-colour={colour} data-small={small || undefined} aria-hidden="true">{initials}</span>;
+function Avatar({ initials, colour, small = false, src }: { initials: string; colour: string; small?: boolean; src?: string }) {
+  return <Face className="community-avatar" initial={initials} colour={colour} small={small} src={src} />;
 }
 
 function Post({ post, now, timeZone, interactive }: { post: CommunityData["posts"][number]; now: number; timeZone: string; interactive: boolean }) {
@@ -93,7 +94,7 @@ function Post({ post, now, timeZone, interactive }: { post: CommunityData["posts
   return (
     <li className="community-post" data-kind={post.kind}>
       <div className="community-post-head">
-        <Avatar initials={post.author.initials} colour={post.author.colour} />
+        <Avatar initials={post.author.initials} colour={post.author.colour} src={post.author.avatar} />
         <p className="community-post-who">
           {post.kind === "milestone"
             ? <span><strong>{post.author.name}</strong><NameBadge id={post.author.badge} /> {post.text}</span>
@@ -151,7 +152,7 @@ function Post({ post, now, timeZone, interactive }: { post: CommunityData["posts
 function Reply({ reply, now, timeZone, interactive }: { reply: CommunityData["posts"][number]["replies"][number]; now: number; timeZone: string; interactive: boolean }) {
   return (
     <li className="community-reply">
-      <Avatar initials={reply.initials} colour={reply.colour} small />
+      <Avatar initials={reply.initials} colour={reply.colour} src={reply.avatar} small />
       <p className="community-reply-bubble">
         <span><strong>{reply.name}</strong><NameBadge id={reply.badge} /> <time className="community-muted" dateTime={reply.postedAt}>{timeAgo(reply.postedAt, now, timeZone)}</time></span>
         <span>{reply.text}</span>

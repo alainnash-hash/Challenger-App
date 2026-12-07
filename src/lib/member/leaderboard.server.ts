@@ -1,5 +1,6 @@
 import "server-only";
 
+import { avatarSrc } from "@/lib/profile/avatar";
 import { weekOf, type LeaderboardSeason } from "@/lib/admin/leaderboard";
 import { localDate } from "@/lib/domain/attendance";
 import { createClient } from "@/lib/supabase/server";
@@ -9,7 +10,7 @@ import { ttlCache } from "@/lib/ttl-cache";
 // leaderboard_week / leaderboard_season return only opted-in members' names
 // (nickname, else first name) plus the member's own row, and no member ids.
 // points: public points (migration 20261206020000 ranks by them); 0 before it.
-export type BoardRow = { rank: number | null; name: string; initial: string; sessions: number; points: number; me: boolean };
+export type BoardRow = { rank: number | null; name: string; initial: string; sessions: number; points: number; me: boolean; avatar?: string };
 export type Board = {
   optedIn: boolean;
   // The season's count runs from week 1 (startsOn) to its last day.
@@ -21,9 +22,10 @@ export type Board = {
 };
 export type BoardLoad = { kind: "signed_out" | "unlinked" | "unavailable" | "no_season" } | { kind: "linked"; board: Board };
 
-type RpcRow = { rank: number | null; name: string; initial: string; sessions: number; points?: number | null; me: boolean };
+type RpcRow = { rank: number | null; name: string; initial: string; sessions: number; points?: number | null; me: boolean; avatar?: string | null };
 const rows = (data: unknown): BoardRow[] => ((data ?? []) as RpcRow[]).map((row) => ({
   rank: row.rank, name: row.name.slice(0, 40), initial: row.initial.slice(0, 2) || "M", sessions: row.sessions, points: typeof row.points === "number" ? row.points : 0, me: row.me,
+  ...(avatarSrc(row.avatar) ? { avatar: avatarSrc(row.avatar) } : {}),
 }));
 
 // The gym's time zone and the running season's dates are the same for every member and change a few times a

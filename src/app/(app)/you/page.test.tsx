@@ -6,6 +6,7 @@ import { profileFromRows } from "@/lib/domain/profile";
 const mocks = vi.hoisted(() => ({ progress: vi.fn(), badges: vi.fn() }));
 vi.mock("@/lib/member/progress.server", () => ({ getMemberProgress: mocks.progress }));
 vi.mock("@/lib/badges/list.server", () => ({ loadBadges: mocks.badges }));
+vi.mock("@/lib/profile/profile.server", () => ({ loadMyProfile: async () => null }));
 vi.mock("@/lib/request-time", () => ({ requestTime: () => Date.parse("2026-12-10T02:00:00Z") }));
 import YouPage from "./page";
 

@@ -54,18 +54,23 @@ const sampleRewards = {
   ],
 };
 
+// ?faces=1: a few sample people with a profile photo (Nash, 7 Dec). A drawn face, never a real person's photo (Jimmy,
+// 7 Dec: no member faces in the repo).
+const FACE = "/sample/face.svg";
+const face = (on: boolean) => (on ? { avatar: FACE } : {});
+
 // The mockup's community examples, timed relative to now.
-function sampleCommunity(now: number) {
+function sampleCommunity(now: number, faces = false) {
   const ago = (hours: number) => new Date(now - hours * 3_600_000).toISOString();
   return {
     goal: { month: "December", current: 812, target: 1000, yours: 9, reward: "a free recovery session", minVisits: 4 },
     posts: [
-      { id: "p1", author: { name: "Jess A.", initials: "JA", colour: "lime", badge: "streak-8" }, postedAt: ago(2), kind: "milestone",
+      { id: "p1", author: { name: "Jess A.", initials: "JA", colour: "lime", badge: "streak-8", ...face(faces) }, postedAt: ago(2), kind: "milestone",
         text: "hit an 8-week streak", detail: "unlocked a free PT session", highFives: 14,
         photo: { src: "/sample/member-photo.jpg", alt: "Jess on the leg press" } },
       { id: "p2", author: { name: "Dana K.", initials: "DK", colour: "orange", badge: "first-post" }, postedAt: ago(5), kind: "question",
         text: "Anyone keen for a Saturday 7am run before the 8am class? Looking for a buddy to keep me honest.", highFives: 6, replies: [
-          { id: "r1", name: "Rico T.", initials: "RT", colour: "orange", badge: "early-bird", postedAt: ago(4), text: "I am in. Meet at the front desk at 6:55?" },
+          { id: "r1", name: "Rico T.", initials: "RT", colour: "orange", badge: "early-bird", ...face(faces), postedAt: ago(4), text: "I am in. Meet at the front desk at 6:55?" },
           { id: "r2", name: "Coach Dan", initials: "DN", colour: "blue", postedAt: ago(3), text: "Love this. I can join the first one and set an easy pace." },
           { id: "r3", name: "Mia P.", initials: "MP", colour: "lime", badge: "summer-survivor", postedAt: ago(1), text: "Count me in for next Saturday!" },
         ] },
@@ -120,9 +125,9 @@ function sampleEvan(week: number, done: boolean) {
 }
 
 // The board with made-up names: ?board=shown puts "you" on it, otherwise you're hidden (14th).
-function sampleBoard(shown: boolean): Board {
+function sampleBoard(shown: boolean, faces = false): Board {
   const names = ["Jess", "Rico", "Mia", "Dana", "Coach Dan", "Priya", "Tom", "Lena", "Sam", "Ollie"];
-  const weekRows = names.map((name, index) => ({ rank: index < 2 ? 1 : index + 1, name, initial: name[0]!, sessions: Math.max(6 - Math.floor(index / 2), 1), points: Math.max(6 - Math.floor(index / 2), 1) * 25, me: false }));
+  const weekRows = names.map((name, index) => ({ rank: index < 2 ? 1 : index + 1, name, initial: name[0]!, sessions: Math.max(6 - Math.floor(index / 2), 1), points: Math.max(6 - Math.floor(index / 2), 1) * 25, me: false, ...face(faces && index % 3 === 0) }));
   const me = { rank: shown ? 4 : 14, name: "Nash", initial: "N", sessions: shown ? 5 : 2, points: shown ? 120 : 45, me: true };
   return {
     optedIn: shown,
@@ -174,7 +179,8 @@ export default async function SamplePage({ searchParams }: { searchParams: Promi
       { id: "early-bird" as const, earned: false, earnedOn: null, seen: true, progress: null },
     ];
     return <><p className="sample-banner" role="note">Sample data for design review. Not real member data.</p>
-      <YouProfile data={profile} name="Sam" badges={<BadgesStrip badges={badges} nextUpIds={["streak-8"]} />} /></>;
+      <YouProfile data={profile} name="Sam" badges={<BadgesStrip badges={badges} nextUpIds={["streak-8"]} />}
+        profile={{ name: "Sam", nickname: params.faces === "1" ? "Sam" : null, avatar: params.faces === "1" ? FACE : null }} /></>;
   }
   if (params.prizes === "1") return <><p className="sample-banner" role="note">Sample data for design review. Not real member data.</p>{rewardsTab}</>;
 
@@ -188,7 +194,7 @@ export default async function SamplePage({ searchParams }: { searchParams: Promi
       <hr className="sample-divider" />
       {rewardsTab}
       <hr className="sample-divider" />
-      <CommunityTabs feed={<CommunityFeed data={sampleCommunity(now)} now={now} />} board={<CommunityBoard board={sampleBoard(params.board === "shown")} />}
+      <CommunityTabs feed={<CommunityFeed data={sampleCommunity(now, params.faces === "1")} now={now} />} board={<CommunityBoard board={sampleBoard(params.board === "shown", params.faces === "1")} />}
         initial={params.tab === "board" ? "board" : "feed"} />
     </>
   );

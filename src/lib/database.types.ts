@@ -1792,6 +1792,7 @@ export type Database = {
       community_feed: {
         Args: { p_limit?: number }
         Returns: {
+          avatar: string | null
           badge: string
           body: string
           high_fived: boolean
@@ -1873,9 +1874,19 @@ export type Database = {
           week_start: string
         }[]
       }
+      admin_remove_profile_photo: { Args: { p_member_number: string }; Returns: Json }
+      admin_reset_display_name: { Args: { p_member_number: string; p_staff: string }; Returns: Json }
+      display_name_problem: { Args: { p_name: string }; Returns: string | null }
+      my_profile: { Args: Record<PropertyKey, never>; Returns: Json }
+      profile_photo_access: { Args: { p_photo: string }; Returns: { path: string }[] }
+      remove_profile_photo: { Args: Record<PropertyKey, never>; Returns: Json }
+      set_display_name: { Args: { p_name: string }; Returns: Json }
+      set_profile_photo: { Args: { p_bytes: number; p_photo_id: string }; Returns: Json }
+      tidy_display_name: { Args: { p_name: string }; Returns: string | null }
       leaderboard_season: {
         Args: Record<PropertyKey, never>
         Returns: {
+          avatar: string | null
           initial: string
           me: boolean
           name: string
@@ -1887,6 +1898,7 @@ export type Database = {
       leaderboard_week: {
         Args: { p_week_start: string }
         Returns: {
+          avatar: string | null
           initial: string
           me: boolean
           name: string

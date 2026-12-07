@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
-import { PHOTO_BUCKET, photoPaths } from "./limits";
+import { PHOTO_BUCKET, photoPaths, profilePhotoPath } from "./limits";
 
 // The ONLY module that talks to the photo bucket (a test fails if another file calls upload, download or
 // remove on it). It uses the server key; members never get a Storage URL or any Storage access.
@@ -17,6 +17,13 @@ export async function uploadPhotoFiles(memberId: string, photoId: string, files:
     return false;
   }
   return true;
+}
+
+// A profile photo: one file, never overwritten in place (a new photo gets a new id; the old file is queued).
+export async function uploadProfilePhotoFile(photoId: string, data: Buffer): Promise<boolean> {
+  const { error } = await createAdminClient().storage.from(PHOTO_BUCKET)
+    .upload(profilePhotoPath(photoId), data, { contentType: "image/jpeg", upsert: false, cacheControl: "3600" });
+  return !error;
 }
 
 export async function downloadPhotoFile(path: string): Promise<ArrayBuffer | null> {

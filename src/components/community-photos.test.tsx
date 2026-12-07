@@ -12,6 +12,7 @@ import { CommunityFeed } from "./community-feed";
 import { feedToCommunity } from "@/lib/member/community.server";
 import { actionEvent } from "./action-form";
 import { PhotoPrepareError } from "@/lib/photos/downscale";
+import { communitySchema } from "@/lib/domain/community";
 
 const now = Date.parse("2026-12-04T04:00:00Z");
 const PHOTO = "6f1c2f6e-4e57-4c43-a3b5-0d2a3f9b7a10";
@@ -218,5 +219,30 @@ describe("a photo in the feed", () => {
     expect(post!.photo).toEqual({ id: PHOTO, src: `/api/community/photo/${PHOTO}`, alt: "Sunrise over the river path", state: "live" });
     expect(feedToCommunity([row({ id: "p2", photo_id: null })]).posts[0]!.photo).toBeUndefined();
     expect(feedToCommunity([row({ photo_alt: " " })]).posts[0]!.photo!.alt).toBe("Photo shared by a member");
+  });
+});
+
+// Profile photos beside names (Nash, 7 Dec): the feed's avatar ids become the app's own address; a face shows them.
+describe("profile photos in the feed", () => {
+  const FACE = "7a6b5c4d-3e2f-4a1b-9c8d-7e6f5a4b3c2d";
+  it("maps the author's and each replier's photo, and leaves off anything that isn't an id", () => {
+    const replies = [{ id: "r1", name: "Lee", initial: "L", posted_at: "2026-12-04T03:30:00Z", body: "Nice", mine: false, avatar: FACE },
+      { id: "r2", name: "Kim", initial: "K", posted_at: "2026-12-04T03:31:00Z", body: "Go", mine: false, avatar: "../../etc" }];
+    const post = feedToCommunity([row({ avatar: FACE, replies, reply_count: 2 })]).posts[0]!;
+    expect(post.author.avatar).toBe(`/api/profile/photo/${FACE}`);
+    expect(post.replies.map((r) => r.avatar)).toEqual([`/api/profile/photo/${FACE}`, undefined]);
+    expect(feedToCommunity([row()]).posts[0]!.author.avatar).toBeUndefined();
+  });
+  it("shows the photo in place of the initial", () => {
+    const { container } = render(<CommunityFeed data={feedToCommunity([row({ avatar: FACE, mine: false })])} now={now} canPost />);
+    const face = container.querySelector(".community-avatar img");
+    expect(face?.getAttribute("src")).toBe(`/api/profile/photo/${FACE}`);
+    expect(face?.getAttribute("alt")).toBe("");
+  });
+  it("takes only the app's photo address or the drawn sample face, never another address", () => {
+    const withFace = (avatar: string) => communitySchema.safeParse({ posts: [{ id: "p", author: { name: "Sam", initials: "S", avatar }, postedAt: "2026-12-04T03:30:00Z", kind: "post", text: "Hi", highFives: 0 }] }).success;
+    expect(withFace(`/api/profile/photo/${FACE}`)).toBe(true);
+    expect(withFace("/sample/face.svg")).toBe(true);
+    for (const bad of ["https://example.test/a.jpg", "/sample/member-photo.jpg", "/sample/../api/x.svg", "/api/profile/photo/x"]) expect(withFace(bad)).toBe(false);
   });
 });

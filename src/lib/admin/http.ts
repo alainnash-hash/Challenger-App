@@ -155,3 +155,5 @@ export const adminWorkoutSchema = z.object({
   assignTo: z.union([z.object({ memberNumbers: z.array(memberNumberSchema).min(1).max(1000) }).strict(), z.object({ all: z.literal(true) }).strict()]),
   ...write,
 }).strict();
+// A staff action on one member by number: reset their display name, remove their profile photo (Nash, 7 Dec).
+export const adminMemberActionSchema = z.object({ memberNumber: memberNumberSchema, ...write }).strict();

@@ -1,7 +1,7 @@
 import "server-only";
 
 import sharp, { type Metadata } from "sharp";
-import { FULL_EDGE, MAX_INPUT_PIXELS, MAX_STORED_BYTES, MAX_UPLOAD_BYTES, THUMB_EDGE } from "./limits";
+import { FULL_EDGE, MAX_INPUT_PIXELS, MAX_STORED_BYTES, MAX_UPLOAD_BYTES, PROFILE_EDGE, THUMB_EDGE } from "./limits";
 
 // The ONE place a member's photo is turned into what we store. It reads the upload into memory,
 // re-encodes it, and drops it: the original is never written anywhere. sharp removes all metadata
@@ -42,7 +42,8 @@ async function render(input: Buffer, edge: number, quality: number) {
     .toBuffer({ resolveWithObject: true });
 }
 
-export async function processPhoto(input: Buffer): Promise<ProcessedPhoto> {
+// The checks every upload passes before any re-encoding: size, real type by its bytes, pixel count, one frame.
+async function checkInput(input: Buffer): Promise<void> {
   if (input.length === 0) throw new PhotoError("corrupt");
   if (input.length > MAX_UPLOAD_BYTES) throw new PhotoError("too_large");
   const kind = sniff(input);
@@ -58,7 +59,10 @@ export async function processPhoto(input: Buffer): Promise<ProcessedPhoto> {
   if (!metadata.width || !metadata.height) throw new PhotoError("corrupt");
   if (metadata.width * metadata.height > MAX_INPUT_PIXELS) throw new PhotoError("too_many_pixels");
   if ((metadata.pages ?? 1) > 1) throw new PhotoError("animated");
+}
 
+export async function processPhoto(input: Buffer): Promise<ProcessedPhoto> {
+  await checkInput(input);
   try {
     let rendered = await render(input, FULL_EDGE, 80);
     // Rare, very detailed photos: lower the quality until it fits the bucket's limit.
@@ -69,6 +73,26 @@ export async function processPhoto(input: Buffer): Promise<ProcessedPhoto> {
     if (rendered.data.length > MAX_STORED_BYTES) throw new PhotoError("too_large");
     const thumb = await render(input, THUMB_EDGE, 75);
     return { full: rendered.data, thumb: thumb.data, width: rendered.info.width, height: rendered.info.height };
+  } catch (error) {
+    if (error instanceof PhotoError) throw error;
+    throw classify(error);
+  }
+}
+
+// A profile photo: the same checks, then one square crop from the middle, PROFILE_EDGE on each side. Metadata goes the
+// same way as above (nothing asks to keep it).
+export async function processAvatar(input: Buffer): Promise<Buffer> {
+  await checkInput(input);
+  try {
+    const { data } = await sharp(input, options)
+      .rotate()
+      .toColourspace("srgb")
+      .flatten({ background: "#ffffff" })
+      .resize({ width: PROFILE_EDGE, height: PROFILE_EDGE, fit: "cover", position: "attention" })
+      .jpeg({ quality: 82, progressive: true })
+      .toBuffer({ resolveWithObject: true });
+    if (data.length > MAX_STORED_BYTES) throw new PhotoError("too_large");
+    return data;
   } catch (error) {
     if (error instanceof PhotoError) throw error;
     throw classify(error);

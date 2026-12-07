@@ -1,5 +1,6 @@
 import "server-only";
 
+import { avatarSrc } from "@/lib/profile/avatar";
 import { badgeSchema } from "@/lib/domain/badges";
 import type { CommunityData } from "@/lib/domain/community";
 import { badgesEnabled } from "@/lib/member/badges-flag.server";
@@ -10,8 +11,8 @@ export type CommunityLoad =
   | { kind: "linked"; data: CommunityData };
 
 // badge: the author's one best badge (migration 20261208060000), shown after their name; null or absent when they have none.
-type FeedReply = { id: string; name: string; initial: string; posted_at: string; body: string; mine: boolean; badge?: string | null };
-type FeedRow = { badge?: string | null; id: string; name: string; initial: string; posted_at: string; body: string; mission_title: string | null; photo_id?: string | null; photo_alt?: string | null; photo_state?: string | null; high_fives: number; mine: boolean; high_fived: boolean; reply_count?: number; replies?: FeedReply[] | null };
+type FeedReply = { id: string; name: string; initial: string; posted_at: string; body: string; mine: boolean; badge?: string | null; avatar?: string | null };
+type FeedRow = { avatar?: string | null; badge?: string | null; id: string; name: string; initial: string; posted_at: string; body: string; mission_title: string | null; photo_id?: string | null; photo_alt?: string | null; photo_state?: string | null; high_fives: number; mine: boolean; high_fived: boolean; reply_count?: number; replies?: FeedReply[] | null };
 
 // The Community feed for the signed-in member, through community_feed() with
 // their own session: other members come back only as a nickname or first name.
@@ -83,6 +84,12 @@ const badgeOfValue = (value: unknown) => {
   return parsed.success ? { badge: parsed.data } : {};
 };
 
+// A profile photo id becomes the app's own address for it; anything else is left off.
+const avatarOf = (id: unknown) => {
+  const src = typeof id === "string" ? avatarSrc(id) : undefined;
+  return src ? { avatar: src } : {};
+};
+
 // badges: false while Badges is dark (the BADGES flag): no badge is mapped onto any post or reply.
 export function feedToCommunity(rows: FeedRow[], { badges = true }: { badges?: boolean } = {}): CommunityData {
   const badgeOf = (value: unknown) => (badges ? badgeOfValue(value) : {});
@@ -90,7 +97,7 @@ export function feedToCommunity(rows: FeedRow[], { badges = true }: { badges?: b
     goal: null,
     posts: rows.map((row) => ({
       id: row.id,
-      author: { name: row.name.slice(0, 40), initials: row.initial.slice(0, 3) || "M", colour: row.mine ? "lime" : "grey", ...badgeOf(row.badge) },
+      author: { name: row.name.slice(0, 40), initials: row.initial.slice(0, 3) || "M", colour: row.mine ? "lime" : "grey", ...badgeOf(row.badge), ...avatarOf(row.avatar) },
       postedAt: new Date(row.posted_at).toISOString(),
       kind: "post",
       text: row.body,
@@ -102,7 +109,7 @@ export function feedToCommunity(rows: FeedRow[], { badges = true }: { badges?: b
       replyCount: row.reply_count ?? 0,
       replies: (row.replies ?? []).map((reply) => ({
         id: reply.id, name: reply.name.slice(0, 40), initials: reply.initial.slice(0, 3) || "M", colour: reply.mine ? "lime" as const : "grey" as const,
-        postedAt: new Date(reply.posted_at).toISOString(), text: reply.body, mine: reply.mine, ...badgeOf(reply.badge),
+        postedAt: new Date(reply.posted_at).toISOString(), text: reply.body, mine: reply.mine, ...badgeOf(reply.badge), ...avatarOf(reply.avatar),
       })),
     })),
   };

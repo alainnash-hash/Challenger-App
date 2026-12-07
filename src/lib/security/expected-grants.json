@@ -1,6 +1,6 @@
 {
   "v": 2,
-  "generatedFrom": "20261208060000_badges.sql",
+  "generatedFrom": "20261208070000_profile_photo_display_name.sql",
   "report": {
     "grants": [
       "attendance_days|authenticated|select",
@@ -10,7 +10,6 @@
       "holiday_weeks|authenticated|select",
       "member_badges|authenticated|select",
       "member_rewards|authenticated|select",
-      "members.nickname|authenticated|update",
       "members.photo_consent|authenticated|update",
       "members.show_on_leaderboard|authenticated|update",
       "members|authenticated|select",
@@ -35,12 +34,18 @@
       "public.community_reply(uuid,text)|authenticated|execute",
       "public.complete_workout(uuid)|authenticated|execute",
       "public.current_member_id()|authenticated|execute",
+      "public.display_name_problem(text)|authenticated|execute",
       "public.last_week_winners()|authenticated|execute",
       "public.leaderboard_season()|authenticated|execute",
       "public.leaderboard_week(date)|authenticated|execute",
       "public.my_badges()|authenticated|execute",
       "public.my_points_balance()|authenticated|execute",
+      "public.my_profile()|authenticated|execute",
       "public.my_season_points()|authenticated|execute",
+      "public.profile_photo_access(uuid)|authenticated|execute",
+      "public.remove_profile_photo()|authenticated|execute",
+      "public.set_display_name(text)|authenticated|execute",
+      "public.set_profile_photo(uuid,integer)|authenticated|execute",
       "public.set_singlet_size(text)|authenticated|execute",
       "public.set_updated_at()|anon|execute",
       "public.set_updated_at()|authenticated|execute",
@@ -53,6 +58,7 @@
       "public.survivor_set_game_plan(text[])|authenticated|execute",
       "public.survivor_set_holiday(boolean)|authenticated|execute",
       "public.survivor_start_workout(text)|authenticated|execute",
+      "public.tidy_display_name(text)|authenticated|execute",
       "recipe_shares.created_at|authenticated|select",
       "recipe_shares.recipe_slug|authenticated|select",
       "recipes.points|authenticated|select",
@@ -150,6 +156,12 @@
       {
         "rls": true,
         "kind": "table",
+        "name": "display_name_changes",
+        "securityInvoker": null
+      },
+      {
+        "rls": true,
+        "kind": "table",
         "name": "game_plan_goals",
         "securityInvoker": null
       },
@@ -199,6 +211,12 @@
         "rls": true,
         "kind": "table",
         "name": "points_ledger",
+        "securityInvoker": null
+      },
+      {
+        "rls": true,
+        "kind": "table",
+        "name": "profile_photos",
         "securityInvoker": null
       },
       {
@@ -366,6 +384,8 @@
       "public.admin_photo_approve(uuid,text)|definer|search_path=\"\"",
       "public.admin_photo_delete(uuid,text)|definer|search_path=\"\"",
       "public.admin_photo_path(uuid)|definer|search_path=\"\"",
+      "public.admin_remove_profile_photo(text)|definer|search_path=\"\"",
+      "public.admin_reset_display_name(text,text)|definer|search_path=\"\"",
       "public.admin_reward_given(uuid,text)|definer|search_path=\"\"",
       "public.admin_season_standings()|definer|search_path=\"\"",
       "public.admin_set_bonus_points(integer[])|definer|search_path=\"\"",
@@ -416,6 +436,7 @@
       "public.community_reply(uuid,text)|definer|search_path=\"\"",
       "public.complete_workout(uuid)|definer|search_path=\"\"",
       "public.current_member_id()|definer|search_path=public",
+      "public.display_name_problem(text)|invoker|search_path=\"\"",
       "public.gym_today()|definer|search_path=\"\"",
       "public.holiday_on(uuid,public.seasons,date)|definer|search_path=\"\"",
       "public.last_week_winners()|definer|search_path=\"\"",
@@ -429,6 +450,7 @@
       "public.month_gym_total(date)|definer|search_path=\"\"",
       "public.my_badges()|definer|search_path=\"\"",
       "public.my_points_balance()|definer|search_path=\"\"",
+      "public.my_profile()|definer|search_path=\"\"",
       "public.my_season_points()|definer|search_path=\"\"",
       "public.own_season_points(public.seasons,uuid)|definer|search_path=\"\"",
       "public.own_season_sessions(public.seasons,uuid)|definer|search_path=\"\"",
@@ -436,12 +458,15 @@
       "public.photo_purge_hidden(integer)|definer|search_path=\"\"",
       "public.photo_purge_mark(text[],boolean,text)|definer|search_path=\"\"",
       "public.photo_purge_pending(integer)|definer|search_path=\"\"",
+      "public.profile_photo_access(uuid)|definer|search_path=\"\"",
+      "public.profile_photo_queue_purge()|definer|search_path=\"\"",
       "public.range_standings(public.seasons,date,date,boolean)|definer|search_path=\"\"",
       "public.reconcile_bonus(uuid,text,date,date,text,integer)|definer|search_path=\"\"",
       "public.reconcile_bonus_missions(uuid,date)|definer|search_path=\"\"",
       "public.record_security_event(text,text,uuid,text,text,text,integer[])|definer|search_path=\"\"",
       "public.record_streak_badges(jsonb)|definer|search_path=\"\"",
       "public.record_streak_rewards(jsonb)|definer|search_path=\"\"",
+      "public.remove_profile_photo()|definer|search_path=\"\"",
       "public.running_season(date)|definer|search_path=\"\"",
       "public.season_mission_week(public.seasons,date)|definer|search_path=\"\"",
       "public.season_opens(public.seasons)|definer|search_path=\"\"",
@@ -451,6 +476,8 @@
       "public.security_grants_report()|definer|search_path=\"\"",
       "public.security_signals(timestamp with time zone,text[],integer)|definer|search_path=\"\"",
       "public.security_try_date(text)|invoker|search_path=\"\"",
+      "public.set_display_name(text)|definer|search_path=\"\"",
+      "public.set_profile_photo(uuid,integer)|definer|search_path=\"\"",
       "public.set_singlet_size(text)|definer|search_path=\"\"",
       "public.set_updated_at()|invoker|",
       "public.survivor_cancel_workout()|definer|search_path=\"\"",
@@ -464,6 +491,7 @@
       "public.survivor_set_holiday(boolean)|definer|search_path=\"\"",
       "public.survivor_start_workout(text)|definer|search_path=\"\"",
       "public.take_rate_limit(text,integer,integer)|definer|search_path=\"\"",
+      "public.tidy_display_name(text)|invoker|search_path=\"\"",
       "public.unlink_member(uuid,uuid)|definer|search_path=\"\"",
       "public.week_standings(public.seasons,date)|definer|search_path=\"\""
     ]

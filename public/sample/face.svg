@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- A drawn sample face for design review (no real person). -->
+  <rect width="128" height="128" fill="#3d6f9e"/>
+  <circle cx="64" cy="52" r="24" fill="#f2c9a0"/>
+  <path d="M40 48c0-16 10-26 24-26s24 10 24 26c-6-8-14-11-24-11s-18 3-24 11z" fill="#4a2f22"/>
+  <circle cx="55" cy="54" r="2.6" fill="#2b2b2b"/>
+  <circle cx="73" cy="54" r="2.6" fill="#2b2b2b"/>
+  <path d="M56 64c4 4 12 4 16 0" stroke="#2b2b2b" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+  <path d="M20 128c2-24 20-38 44-38s42 14 44 38z" fill="#5cbd6a"/>
+</svg>

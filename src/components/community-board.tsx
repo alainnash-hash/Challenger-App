@@ -2,6 +2,7 @@
 
 import { Crown, Trophy } from "lucide-react";
 import type { Board, BoardRow } from "@/lib/member/leaderboard.server";
+import { Face } from "./face";
 import { ActionForm } from "./action-form";
 
 const numbers = new Intl.NumberFormat("en-AU");
@@ -86,7 +87,7 @@ function Rows({ rows, podium: withPodium }: { rows: BoardRow[]; podium: boolean 
         return (
           <li key={`${row.rank}-${row.name}-${index}`} data-me={row.me || undefined} data-gap={gap || undefined}>
             <span className="board-rank" aria-label={row.rank ? place(row.rank) : "No place yet"}>{row.rank ?? "–"}</span>
-            <span className="community-avatar" data-colour={row.me ? "lime" : undefined} aria-hidden="true">{row.initial}</span>
+            <Face className="community-avatar" colour={row.me ? "lime" : undefined} initial={row.initial} src={row.avatar} />
             <span className="board-name">{row.name}{row.me && <span className="board-you"> · You</span>}</span>
             <span className="board-sessions">{numbers.format(row.points)}<small> {row.points === 1 ? "point" : "points"}</small></span>
           </li>
@@ -115,7 +116,7 @@ function Podium({ rows }: { rows: BoardRow[] }) {
         return (
           <li key={`${row.rank}-${row.name}`} data-step={index + 1} data-me={row.me || undefined} style={{ order: [1, 0, 2][index] }}>
             {index === 0 && <Crown className="board-podium-crown" size={30} aria-hidden="true" />}
-            <span className="board-podium-avatar" aria-hidden="true">{row.initial}</span>
+            <Face className="board-podium-avatar" initial={row.initial} src={row.avatar} />
             <span className="board-podium-name">{row.name}{row.me && <span className="board-you"> · You</span>}</span>
             <span className="board-podium-sessions">{numbers.format(row.points)} {row.points === 1 ? "point" : "points"}</span>
             <span className="board-podium-step" aria-label={place(row.rank ?? 0)}><span>{row.rank}</span></span>
