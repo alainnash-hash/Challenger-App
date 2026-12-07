@@ -375,3 +375,35 @@ describe("the season tie-ins", () => {
     expect(await screen.findByRole("dialog", { name: "1,000 m row" })).toBeTruthy();
   });
 });
+
+// Nash, 7 Dec: "transfer the custom benchmark to the account page. but the week 1 benchmark keep it there".
+describe("where the benchmarks live", () => {
+  const season = (week: number, extra = {}) => ({ week, weeks: 6, running: true, joined: true, mission: null, ...extra });
+
+  it("Missions (view row): only the 1,000 m row, its week-1 prompt, no add card, and a way to the rest in Account", async () => {
+    render(<BenchmarksSection view="row" api={fakeApi(defaults())} season={season(1, { mission: { proof: "time", done: false, points: 50 } })} />);
+    await screen.findByText("1,000 m row");
+    expect(screen.getByRole("heading", { name: "Summer benchmark" })).toBeTruthy();
+    for (const name of ["Back squat", "Bench press", "Deadlift", "Max pull-ups", "Max push-ups", "5 km run"]) expect(screen.queryByText(name)).toBeNull();
+    expect(screen.queryByRole("button", { name: /add/i })).toBeNull();
+    expect(screen.getByRole("button", { name: "Log my row" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Your other benchmarks are in your account" }).getAttribute("href")).toBe("/account#bm-heading");
+  });
+
+  it("Missions (view row): the week-6 retest still shows there", async () => {
+    const retest: RetestInfo = { baselineSeconds: 249, baselineSource: "benchmark", week6Open: true, done: false, points: 40 };
+    render(<BenchmarksSection view="row" api={fakeApi(defaults(), {}, retest)} season={season(6)} />);
+    await screen.findByText("1,000 m row");
+    expect(screen.getByRole("button", { name: "Retest now" })).toBeTruthy();
+  });
+
+  it("Account (no season): every exercise and the add card, without the week-1 or retest prompts", async () => {
+    const retest: RetestInfo = { baselineSeconds: 249, baselineSource: "benchmark", week6Open: true, done: false, points: 40 };
+    render(<BenchmarksSection api={fakeApi(defaults(), {}, retest)} />);
+    await ready();
+    for (const name of ["Back squat", "Bench press", "Deadlift", "Max pull-ups", "Max push-ups", "5 km run", "1,000 m row"]) expect(screen.getByText(name)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Retest now" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Log my row" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /other benchmarks/ })).toBeNull();
+  });
+});

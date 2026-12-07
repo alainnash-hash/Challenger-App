@@ -1,14 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
-const mocks = vi.hoisted(() => ({ session: vi.fn(), redirect: vi.fn(), membership: vi.fn(), badges: vi.fn() }));
+const mocks = vi.hoisted(() => ({ session: vi.fn(), redirect: vi.fn(), membership: vi.fn(), badges: vi.fn(), benchmarks: vi.fn() }));
 vi.mock("@/lib/auth/session", () => ({ getAccountSession: mocks.session }));
 vi.mock("@/lib/member/account.server", () => ({ getMembershipStatus: mocks.membership }));
 vi.mock("@/lib/badges/list.server", () => ({ loadBadges: mocks.badges }));
+vi.mock("@/lib/member/benchmarks-flag.server", () => ({ benchmarksEnabled: mocks.benchmarks }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 import AccountPage from "./page";
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
 // Badges are dark unless switched on: the page asks, and "off" means nothing is shown.
-beforeEach(() => { mocks.badges.mockResolvedValue({ kind: "off" }); });
+beforeEach(() => { mocks.badges.mockResolvedValue({ kind: "off" }); mocks.benchmarks.mockResolvedValue(false); });
 const notLinked = { linked: false, linkIssue: null, canLink: false };
 
 describe("private account page", () => {
@@ -113,5 +114,29 @@ describe("private account page", () => {
     mocks.session.mockResolvedValue({ status: "unavailable" });
     render(await AccountPage({ searchParams: Promise.resolve({}) }));
     expect(mocks.membership).not.toHaveBeenCalled();
+  });
+});
+
+// Nash, 7 Dec: every benchmark but the week-1 row moved here from Missions.
+describe("benchmarks on the account page", () => {
+  it("shows them to a linked member when Benchmarks is on", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("offline"); }));
+    mocks.session.mockResolvedValue({ status: "signed_in", email: null });
+    mocks.membership.mockResolvedValue({ linked: true, memberNumber: "X100" });
+    mocks.benchmarks.mockResolvedValue(true);
+    render(await AccountPage({ searchParams: Promise.resolve({}) }));
+    expect(screen.getByRole("heading", { name: "Benchmarks" })).toBeTruthy();
+    vi.unstubAllGlobals();
+  });
+  it("hides them when Benchmarks is off, or the member isn't linked", async () => {
+    mocks.session.mockResolvedValue({ status: "signed_in", email: null });
+    mocks.membership.mockResolvedValue({ linked: true, memberNumber: "X100" });
+    render(await AccountPage({ searchParams: Promise.resolve({}) }));
+    expect(screen.queryByRole("heading", { name: "Benchmarks" })).toBeNull();
+    cleanup();
+    mocks.membership.mockResolvedValue(notLinked);
+    mocks.benchmarks.mockResolvedValue(true);
+    render(await AccountPage({ searchParams: Promise.resolve({}) }));
+    expect(screen.queryByRole("heading", { name: "Benchmarks" })).toBeNull();
   });
 });

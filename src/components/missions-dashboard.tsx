@@ -50,7 +50,7 @@ export function MissionsDashboard({ data, state = "empty", benchmarks = false }:
       {progress?.season && (progress.season.share || progress.season.holiday || !progress.season.joined
         ? <SurvivorMissions season={progress.season} /> : <SeasonStrip season={progress.season} />)}
       {/* Benchmarks sit right under the week's challenge (Nash, 7 Dec). */}
-      {progress && benchmarks && <BenchmarksSection season={progress.season} />}
+      {progress && benchmarks && <BenchmarksSection season={progress.season} view="row" />}
       <MissionsTabs weekly={<>
         <CoachWorkouts workouts={progress?.workouts ?? []} paused={progress?.season?.holiday?.on ?? false} />
         <TiltCard max={4} still={!core} className="missions-core" aria-labelledby="missions-core-heading">

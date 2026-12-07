@@ -8,6 +8,7 @@ import { CommunityTabs } from "@/components/community-tabs";
 import type { Board } from "@/lib/member/leaderboard.server";
 import { HomeDashboard } from "@/components/home-dashboard";
 import { MissionsDashboard } from "@/components/missions-dashboard";
+import { BenchmarksSection } from "@/components/benchmarks/benchmarks-section";
 import { RewardsDashboard } from "@/components/rewards-dashboard";
 import { PrizesView } from "@/components/prizes-view";
 import { homeDashboardSchema } from "@/lib/domain/home";
@@ -155,6 +156,10 @@ export default async function SamplePage({ searchParams }: { searchParams: Promi
   const rewardsSeason = homeDashboardSchema.parse({ ...sample, season }).season;
   const rewardsTab = <RewardsDashboard data={sampleRewards}>{rewardsSeason && <PrizesView season={rewardsSeason} facts={sampleFacts} place={place} />}</RewardsDashboard>;
   // ?prizes=1: the Rewards tab on its own (use with ?evan= for Evan's season).
+  // ?benchmarks=1: the week-1 row on Missions, then every benchmark as on Account (the numbers come from /api/benchmarks).
+  if (params.benchmarks === "1") return <><p className="sample-banner" role="note">Sample data for design review. Not real member data.</p>
+    <MissionsDashboard data={{ core: sample.core, entitlements: sample.entitlements, bonusMissions: sample.bonusMissions, workouts: sampleWorkouts, season }} benchmarks />
+    <hr className="sample-divider" /><div className="account-page"><BenchmarksSection /></div></>;
   if (params.prizes === "1") return <><p className="sample-banner" role="note">Sample data for design review. Not real member data.</p>{rewardsTab}</>;
 
   return (
