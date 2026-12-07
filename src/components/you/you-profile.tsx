@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import type { ProfileData } from "@/lib/domain/profile";
@@ -9,12 +10,15 @@ import { WeeksChart } from "./weeks-chart";
 
 // The member's own "You" screen: this week, the last 12 weeks, the streak
 // calendar and the training log. Only their own data, with neutral words.
-export function YouProfile({ data, name, state = "empty" }: { data?: ProfileData; name?: string; state?: "empty" | "error" }) {
+// badges: the Badges card, near the top (Nash, 7 Dec: out of "Account and membership"); the page loads it.
+export function YouProfile({ data, name, state = "empty", badges }: { data?: ProfileData; name?: string; state?: "empty" | "error"; badges?: ReactNode }) {
   return (
     <div className="you">
       <header className="page-heading">
         <h1>{name ? `You, ${name}` : "You"}</h1>
       </header>
+
+      {badges}
 
       {!data ? (
         <section className="home-intro" aria-labelledby="you-intro-heading">

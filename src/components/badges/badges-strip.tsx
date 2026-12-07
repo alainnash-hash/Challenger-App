@@ -22,7 +22,7 @@ function Progress({ badge }: { badge: BadgeStatus & { progress: NonNullable<Badg
   );
 }
 
-// The badges on the Account page (Nash, 7 Dec): the ones earned, then the one or two closest with how far to go,
+// The badges card on You (Nash, 7 Dec: moved out of Account): the ones earned, then the one or two closest with how far to go,
 // and "See all" for the whole set with the unearned dimmed. Every badge opens a small sheet with how it is earned
 // and when. Everything shown comes from the server.
 export function BadgesStrip({ badges, nextUpIds = [] }: { badges: readonly BadgeStatus[]; nextUpIds?: readonly BadgeId[] }) {

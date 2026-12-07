@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Flag, RotateCw } from "lucide-react";
 import { formatDuration, inWeekOne, isRow, noRetest, retestPrompt, type Exercise, type RetestInfo, type SeasonBits } from "@/lib/domain/benchmark-view";
@@ -15,10 +14,9 @@ type Load = { status: "loading" } | { status: "error"; error: string } | { statu
 
 // Benchmarks (Nash, 7 Dec): a grid of exercise cards, each with the latest number, when it was set and a little
 // history line. Private by default. Week 1 of the season ties in the row; the last week asks for a retest.
-// Where (Nash, 7 Dec: "transfer the custom benchmark to the account page. but the week 1 benchmark keep it there"):
-//   view "row": Missions, the 1,000 m row only, with the week-1 and retest prompts, and a way to the rest.
-//   view "all" (default): Account, every exercise and "Add an exercise". The prompts show only where a season is passed.
-export function BenchmarksSection({ season, today, view = "all", api = benchmarksApi }: { season?: Season; today?: string; view?: "all" | "row"; api?: BenchmarksApi }) {
+// Where: Account only (Nash, 7 Dec: "there are 2 'summer benchmark' fix this"). Missions keeps the week-1 challenge
+// card, which takes the row time itself, and a line to here. The week-1 prompt shows only where a season is passed.
+export function BenchmarksSection({ season, today, api = benchmarksApi }: { season?: Season; today?: string; api?: BenchmarksApi }) {
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [openId, setOpenId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -56,20 +54,18 @@ export function BenchmarksSection({ season, today, view = "all", api = benchmark
   const challengePoints = season?.mission?.proof === "time" ? season.mission.points : undefined;
   // The server knows the week-1 row time whether it came from a benchmark entry or the old time form.
   const hasBaseline = serverRetest.baselineSeconds !== null;
-  const retest = season ? retestPrompt(serverRetest) : null;
+  const retest = retestPrompt(serverRetest);
   const open = exercises.find((exercise) => exercise.id === shownId);
   const set = exercises.filter((exercise) => exercise.entries.length > 0).length;
-  const rowOnly = view === "row";
-  const shown = rowOnly ? exercises.filter(isRow) : exercises;
 
   return (
-    <section className="bm" data-view={view} aria-labelledby="bm-heading">
+    <section className="bm" aria-labelledby="bm-heading">
       <div className="bm-head">
         <div>
-          <h2 id="bm-heading">{rowOnly ? "Summer benchmark" : "Benchmarks"}</h2>
-          <p className="bm-muted">{rowOnly ? "Your 1,000 m row: set it in week 1, beat it in week 6. Private to you." : "Set your numbers now, then beat them after the summer. Private to you."}</p>
+          <h2 id="bm-heading">Benchmarks</h2>
+          <p className="bm-muted">Set your numbers now, then beat them after the summer. Private to you.</p>
         </div>
-        {load.status === "ready" && !rowOnly && <span className="bm-count" aria-label={`${set} of ${exercises.length} set`}>{set}<small>/{exercises.length}</small></span>}
+        {load.status === "ready" && <span className="bm-count" aria-label={`${set} of ${exercises.length} set`}>{set}<small>/{exercises.length}</small></span>}
       </div>
 
       {challengeOpen && row && !hasBaseline && (
@@ -90,7 +86,7 @@ export function BenchmarksSection({ season, today, view = "all", api = benchmark
       )}
 
       {load.status === "loading" && <ul className="bm-grid-cards" aria-busy="true" aria-label="Loading your benchmarks">
-        {Array.from({ length: rowOnly ? 1 : 4 }, (_, index) => <li key={index} className="bm-skeleton" aria-hidden="true" />)}
+        {Array.from({ length: 4 }, (_, index) => <li key={index} className="bm-skeleton" aria-hidden="true" />)}
       </ul>}
       {load.status === "error" && (
         <div className="bm-error-card" role="alert">
@@ -99,16 +95,15 @@ export function BenchmarksSection({ season, today, view = "all", api = benchmark
         </div>
       )}
       {load.status === "ready" && <ul className="bm-grid-cards">
-        {shown.map((exercise) => (
+        {exercises.map((exercise) => (
           <li key={exercise.id}>
             <BenchmarkCard exercise={exercise} today={today}
               tag={challengeOpen && isRow(exercise) && !hasBaseline ? (challengePoints === undefined ? "Week 1" : `Week 1 +${challengePoints}`) : retest?.state === "open" && isRow(exercise) ? `Retest +${retest.points}` : undefined}
               onOpen={() => setOpenId(exercise.id)} />
           </li>
         ))}
-        {!rowOnly && <li><AddCard onOpen={() => setAdding(true)} /></li>}
+        <li><AddCard onOpen={() => setAdding(true)} /></li>
       </ul>}
-      {rowOnly && <Link className="bm-more" href="/account#bm-heading" prefetch={false}>Your other benchmarks are in your account</Link>}
 
       {open && (
         <BenchmarkSheet exercise={open} today={today} api={api} challengePoints={challengePoints}

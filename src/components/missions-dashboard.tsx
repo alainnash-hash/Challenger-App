@@ -1,9 +1,9 @@
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { BonusMissionCard } from "./bonus-mission-card";
 import { eligibleHomeMissions, missionProgressRatio } from "@/lib/domain/home";
 import { progressText } from "@/lib/domain/season-goal";
 import { missionsDashboardSchema, type MissionsDashboardData } from "@/lib/domain/missions";
-import { BenchmarksSection } from "./benchmarks/benchmarks-section";
 import { MissionsTabs } from "./missions-tabs";
 import { SurvivorMissions } from "./survivor-missions";
 import { CoachWorkouts } from "./coach-workouts";
@@ -36,6 +36,14 @@ export function MissionsDashboard({ data, state = "empty", benchmarks = false }:
   const progress = state === "loading" || unavailable ? null : parsed?.data;
   const core = progress?.core;
   const missions = progress ? eligibleHomeMissions(progress) : [];
+  const season = progress?.season;
+  // The full season block (with this week's challenge card) shows unless only the strip is needed.
+  const survivor = season && (season.share || season.holiday || !season.joined);
+  // One Summer Benchmark on Missions: the week-1 challenge card, which takes the row time. The rest live in the profile's
+  // account page (Nash, 7 Dec: "just add the set other benchmarks in your profile"); the line sits under this week's card.
+  const benchLink = progress && benchmarks ? <Link className="bm-more missions-bm-link" href="/account#bm-heading" prefetch={false}>
+    Set your other benchmarks in your profile<ChevronRight size={18} aria-hidden="true" /></Link> : null;
+  const underCard = !!(survivor && season.joined && !season.lapsed && season.mission);
 
   return (
     <div className="missions-dashboard" aria-busy={state === "loading"}>
@@ -47,10 +55,8 @@ export function MissionsDashboard({ data, state = "empty", benchmarks = false }:
           : <p>Your missions and progress will appear once your gym membership is linked.</p>}
         <Link href="/account" prefetch={false}>Open your account</Link>
       </div>}
-      {progress?.season && (progress.season.share || progress.season.holiday || !progress.season.joined
-        ? <SurvivorMissions season={progress.season} /> : <SeasonStrip season={progress.season} />)}
-      {/* Benchmarks sit right under the week's challenge (Nash, 7 Dec). */}
-      {progress && benchmarks && <BenchmarksSection season={progress.season} view="row" />}
+      {season && (survivor ? <SurvivorMissions season={season} afterChallenge={underCard ? benchLink : null} /> : <SeasonStrip season={season} />)}
+      {!underCard && benchLink}
       <MissionsTabs weekly={<>
         <CoachWorkouts workouts={progress?.workouts ?? []} paused={progress?.season?.holiday?.on ?? false} />
         <TiltCard max={4} still={!core} className="missions-core" aria-labelledby="missions-core-heading">

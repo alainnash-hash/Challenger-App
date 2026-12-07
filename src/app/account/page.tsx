@@ -4,11 +4,9 @@ import { AppBar } from "@/components/app-bar";
 import { LinkButton, LinkOutcome } from "@/components/link-membership";
 import { Button } from "@/components/ui/button";
 import { getAccountSession } from "@/lib/auth/session";
-import { BadgesStrip } from "@/components/badges/badges-strip";
 import { BenchmarksSection } from "@/components/benchmarks/benchmarks-section";
 import { benchmarksEnabled } from "@/lib/member/benchmarks-flag.server";
 import { getMembershipStatus, type MembershipStatus } from "@/lib/member/account.server";
-import { loadBadges } from "@/lib/badges/list.server";
 
 export const dynamic = "force-dynamic";
 
@@ -71,7 +69,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   if (session.status === "signed_out") redirect("/join");
   const params = await searchParams;
   const signedIn = session.status === "signed_in";
-  const [membership, badgeLoad, benchmarks] = await Promise.all([signedIn ? getMembershipStatus() : null, signedIn ? loadBadges() : null, signedIn ? benchmarksEnabled() : false]);
+  const [membership, benchmarks] = await Promise.all([signedIn ? getMembershipStatus() : null, signedIn ? benchmarksEnabled() : false]);
   const outcome = typeof params.link === "string" ? params.link : undefined;
   return (
     <div className="app-shell">
@@ -90,8 +88,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           ) : (
             <>
               {membership && <MembershipCard status={membership} outcome={outcome} />}
-              {badgeLoad?.kind === "linked" && <BadgesStrip badges={badgeLoad.data.badges} nextUpIds={badgeLoad.data.nextUp} />}
-              {/* Every benchmark but the week-1 row lives here (Nash, 7 Dec); the row stays on Missions too. Linked members only. */}
+              {/* Badges moved to You (Nash, 7 Dec). Every benchmark lives here; Missions keeps the week-1 challenge card. Linked members only. */}
               {benchmarks && membership?.linked && <BenchmarksSection />}
               {params.error === "sign_out" && <p role="alert" className="auth-error">We couldn’t sign you out. Please try again.</p>}
               <form action="/auth/sign-out" method="post"><Button type="submit" className="auth-button account-sign-out" variant="outline">Sign out</Button></form>

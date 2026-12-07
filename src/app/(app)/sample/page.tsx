@@ -9,6 +9,9 @@ import type { Board } from "@/lib/member/leaderboard.server";
 import { HomeDashboard } from "@/components/home-dashboard";
 import { MissionsDashboard } from "@/components/missions-dashboard";
 import { BenchmarksSection } from "@/components/benchmarks/benchmarks-section";
+import { BadgesStrip } from "@/components/badges/badges-strip";
+import { YouProfile } from "@/components/you/you-profile";
+import { profileFromRows } from "@/lib/domain/profile";
 import { RewardsDashboard } from "@/components/rewards-dashboard";
 import { PrizesView } from "@/components/prizes-view";
 import { homeDashboardSchema } from "@/lib/domain/home";
@@ -156,10 +159,23 @@ export default async function SamplePage({ searchParams }: { searchParams: Promi
   const rewardsSeason = homeDashboardSchema.parse({ ...sample, season }).season;
   const rewardsTab = <RewardsDashboard data={sampleRewards}>{rewardsSeason && <PrizesView season={rewardsSeason} facts={sampleFacts} place={place} />}</RewardsDashboard>;
   // ?prizes=1: the Rewards tab on its own (use with ?evan= for Evan's season).
-  // ?benchmarks=1: the week-1 row on Missions, then every benchmark as on Account (the numbers come from /api/benchmarks).
+  // ?benchmarks=1: Missions with the one line to the benchmarks, then every benchmark as on Account (the numbers come from /api/benchmarks).
   if (params.benchmarks === "1") return <><p className="sample-banner" role="note">Sample data for design review. Not real member data.</p>
     <MissionsDashboard data={{ core: sample.core, entitlements: sample.entitlements, bonusMissions: sample.bonusMissions, workouts: sampleWorkouts, season }} benchmarks />
     <hr className="sample-divider" /><div className="account-page"><BenchmarksSection /></div></>;
+  // ?you=1: the You screen with the Badges card near the top (Nash, 7 Dec).
+  if (params.you === "1") {
+    const days = ["2026-11-23", "2026-11-25", "2026-11-27", "2026-11-30", "2026-12-02", "2026-12-04", "2026-12-07", "2026-12-08"].map((local_date) => ({ local_date, kinds: ["gym"] }));
+    const profile = profileFromRows({ days, away: [], settings: { timezone: "Australia/Sydney", core_checkins_per_week: 3 }, holidayWeeks: [], now });
+    const badges = [
+      { id: "streak-4" as const, earned: true, earnedOn: "2026-12-06", seen: true, progress: null },
+      { id: "first-post" as const, earned: true, earnedOn: "2026-12-03", seen: true, progress: null },
+      { id: "streak-8" as const, earned: false, earnedOn: null, seen: true, progress: { current: 6, target: 8, remaining: 2, unit: "weeks" as const } },
+      { id: "early-bird" as const, earned: false, earnedOn: null, seen: true, progress: null },
+    ];
+    return <><p className="sample-banner" role="note">Sample data for design review. Not real member data.</p>
+      <YouProfile data={profile} name="Sam" badges={<BadgesStrip badges={badges} nextUpIds={["streak-8"]} />} /></>;
+  }
   if (params.prizes === "1") return <><p className="sample-banner" role="note">Sample data for design review. Not real member data.</p>{rewardsTab}</>;
 
   return (

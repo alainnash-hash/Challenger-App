@@ -1756,6 +1756,6 @@ html[data-holiday] .rewards-cta[data-affordable="true"] { background: none; }
 /* ===== end Game Plan ===== */
 
 /* ===== Benchmarks split (Nash, 7 Dec): the week-1 row on Missions, everything on Account ===== */
-.bm[data-view="row"] .bm-grid-cards { grid-template-columns: minmax(0, 1fr); }
+.missions-bm-link { gap: 2px; margin: -4px 0 0 4px; }
 .bm-more { display: inline-flex; align-items: center; min-height: 44px; width: fit-content; color: var(--primary); font-size: 0.875rem; font-weight: 600; }
 .account-page .bm { margin-top: 8px; scroll-margin-top: 80px; }

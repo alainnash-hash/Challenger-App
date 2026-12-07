@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { Check, Palmtree, Share2 } from "lucide-react";
 import type { HomeDashboardData } from "@/lib/domain/home";
@@ -17,8 +18,8 @@ const startDate = new Intl.DateTimeFormat("en-AU", { weekday: "long", day: "nume
 // Summer Survivor on Missions (rules v1, Nash 4 Dec): the season strip, this
 // week's mission and the story tag (+10). Holiday mode is on Home (Nash, 4 Dec);
 // here a note says what it pauses. Buttons act in the background (ActionForm)
-// and still work as plain forms before the page's scripts load.
-export function SurvivorMissions({ season }: { season: Season }) {
+// and still work as plain forms before the page's scripts load. afterChallenge goes right under this week's card.
+export function SurvivorMissions({ season, afterChallenge }: { season: Season; afterChallenge?: ReactNode }) {
   const starts = season.startsOn ? startDate.format(new Date(`${season.startsOn}T00:00:00Z`)) : null;
   return (
     <section className="survivor" aria-labelledby="missions-season-heading">
@@ -40,6 +41,7 @@ export function SurvivorMissions({ season }: { season: Season }) {
       ) : <>
         {season.mission && <MissionCard mission={season.mission} week={season.week} running={season.running} starts={starts} onHoliday={season.holiday?.on ?? false}
           challenge={season.challenges.find((item) => item.id === season.mission?.id)} goals={season.gamePlan} />}
+        {season.mission && afterChallenge}
         {season.challenges.length > 0 && <SeasonChallenges challenges={season.challenges}
           action={season.mission && season.challenges.some((item) => item.id === season.mission?.id && item.status === "this_week")
             ? <ChallengeAction mission={season.mission} running={season.running} onHoliday={season.holiday?.on ?? false} starts={starts} goals={season.gamePlan} /> : null}
