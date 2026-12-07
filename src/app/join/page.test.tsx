@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 // /join is the welcome splash (Nash, 7 Dec): a signed-in member skips straight to Home; everyone else gets the
 // splash with Join and Log in, or the email screen after a failed sign-in link. Its words follow the season.
@@ -55,5 +55,13 @@ describe("join page", () => {
     mocks.now.mockReturnValue(SUMMER);
     render(await JoinPage({ searchParams: Promise.resolve({ status: "signed_out" }) }));
     expect(screen.getAllByRole("status").some((el) => el.textContent?.includes("signed out on this device"))).toBe(true);
+  });
+  it.each(["Join Summer Survivor", "I’m already a member, log in"])("drops the signed-out line once %s is tapped (Nash, 7 Dec)", async (button) => {
+    mocks.session.mockResolvedValue({ status: "signed_out" });
+    mocks.now.mockReturnValue(SUMMER);
+    render(await JoinPage({ searchParams: Promise.resolve({ status: "signed_out" }) }));
+    fireEvent.click(screen.getByRole("button", { name: button }));
+    expect(screen.getByLabelText("Email address")).toBeTruthy();
+    expect(screen.queryByText(/signed out on this device/)).toBeNull();
   });
 });

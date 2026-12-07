@@ -14,7 +14,7 @@ test("code request happy path with delivery mocked in the browser", async ({ pag
   await page.getByLabel("Email address").fill("MEMBER@EXAMPLE.TEST");
   await page.getByRole("button", { name: "Email me a code" }).click();
   await expect(page.getByRole("heading", { name: "Enter your code" })).toBeVisible();
-  await expect(page.getByLabel("Digit 1 of 8")).toBeFocused();
+  await expect(page.getByLabel("Digit 1 of 6")).toBeFocused();
   await expect(page.getByRole("button", { name: /Resend code in 0:5\d|Resend code in 1:00/ })).toBeDisabled();
   expect(deliveries).toBe(1);
   expect(page.url()).not.toContain("example.test");

@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { ChevronRight, Play, X } from "lucide-react";
 import { markAutoOpened, readSeen, shouldAutoOpen, writeSeen, type Seen } from "@/lib/domain/walkthrough";
-// The player and its seven scenes only download when someone opens it (speed pass, 7 Dec).
+// The player and its scenes only download when someone opens it (speed pass, 7 Dec).
 const WalkthroughPlayer = dynamic(() => import("./walkthrough-player").then((module) => module.WalkthroughPlayer), { ssr: false });
 
 // "Start here" at the top of Home: shown until the member has watched the walkthrough once or put the card

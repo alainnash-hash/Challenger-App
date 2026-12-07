@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties } from "react";
-import { Backpack, Check, Crown, Plane, Shirt, Trophy } from "lucide-react";
+import { Backpack, Check, Crown, Droplet, Dumbbell, HeartPulse, Plane, Share2, Shirt, Trophy, UserRoundCheck } from "lucide-react";
 import Image from "next/image";
-import { SAMPLE_BOARD, SLOW, type SceneId } from "@/lib/domain/walkthrough";
+import { POINT_RULES, SAMPLE_BOARD, SLOW, type SceneId } from "@/lib/domain/walkthrough";
 import { UnderwaterLogo } from "../underwater-logo";
 
 // What each scene of the "How to start" walkthrough shows. Every picture is drawn with the app's own
@@ -19,6 +19,7 @@ export function Scene({ id, animate }: { id: SceneId; animate: boolean }) {
     case "season": return <SeasonScene />;
     case "checkin": return <CheckinScene />;
     case "goals": return <GoalsScene />;
+    case "points": return <PointsScene />;
     case "challenge": return <ChallengeScene />;
     case "holiday": return <HolidayScene animate={animate} />;
     case "board": return <BoardScene />;
@@ -118,6 +119,29 @@ function GoalsScene() {
         </div>
         <p className="wt-earn" style={delay(3900)}><Check size={16} />Earned</p>
       </div>
+    </div>
+  );
+}
+
+// How the 600 points come in: one row per way to earn, sliding in one after another, the same icons as the
+// bonus missions on Home.
+const pointIcons = { gym: Dumbbell, recovery: Droplet, coaching: UserRoundCheck, checkup: HeartPulse, challenge: Trophy, share: Share2 } as const;
+
+function PointsScene() {
+  return (
+    <div className="wt-scene" aria-hidden="true">
+      <ul className="wt-earn-list">
+        {POINT_RULES.map((rule, index) => {
+          const Icon = pointIcons[rule.id];
+          return (
+            <li key={rule.id} style={delay(300 + index * 600)}>
+              <span className="wt-visit-icon"><Icon size={16} /></span>
+              <span>{rule.label}<small>{rule.rule}</small></span>
+              <b>+{rule.points}</b>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

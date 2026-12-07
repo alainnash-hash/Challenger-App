@@ -1,7 +1,7 @@
 // "How to start": the animated walkthrough of Summer Survivor (rules from Evan's season, 4 Dec).
 // The scenes, their words and their timing live here, in order; the screen only draws them.
 
-export type SceneId = "season" | "checkin" | "goals" | "challenge" | "holiday" | "board" | "share";
+export type SceneId = "season" | "checkin" | "goals" | "points" | "challenge" | "holiday" | "board" | "share";
 
 export type Scene = {
   id: SceneId;
@@ -23,11 +23,26 @@ export const SCENES: readonly Scene[] = [
   { id: "season", name: "The season", caption: "Summer Survivor: 6 weeks, Mon 7 Dec to Sun 17 Jan.", ms: 7500 },
   { id: "checkin", name: "Join and train", caption: "Join, then just train. Every gym or recovery visit counts automatically.", ms: 7500 },
   { id: "goals", name: "The singlet", caption: "Hit 20 sessions AND 600 points to earn the AHP Survivor singlet.", ms: SINGLET_MS },
+  { id: "points", name: "Earning points", caption: "How you earn points: every visit counts, and some count for more.", ms: 9500 },
   { id: "challenge", name: "Weekly challenge", caption: "One challenge a week, 50 points each.", detail: "Week 1, Summer Benchmark: enter your 1,000 m row time.", ms: 8000 },
   { id: "holiday", name: "Holiday mode", caption: "Away? Switch on holiday mode and log a 20-minute workout.", ms: 8000 },
   { id: "board", name: "The board", caption: "Climb the board. Top 5 at the end win an AHP duffle bag.", ms: 7500 },
   { id: "share", name: "Share it", caption: "Share your progress and tag @assethp #summersurvivor.", detail: "Your singlet is waiting.", ms: 8000 },
 ];
+
+// The ways to earn points, for the points scene (Nash, 7 Dec: after the 600 points, "show how a pt and physio is
+// 50 points and say how social media post are 15"; he then chose to show the live numbers). These are the live
+// settings on 7 Dec (settings: points_checkin, points_recovery, bonus_coaching_points, bonus_checkup_points; the
+// season's share_points; challenges 50). If staff change one, change it here too. The clinic visit is a "check-up",
+// never named, and "just for you" (Jimmy, 4 Dec): the rule is for everyone, nobody's own status is shown.
+export const POINT_RULES = [
+  { id: "gym", label: "Gym visit", rule: "Each day you train", points: 10 },
+  { id: "recovery", label: "Recovery room", rule: "Each day you use it, on top of the visit", points: 15 },
+  { id: "coaching", label: "1:1 coaching session", rule: "Once a week", points: 100 },
+  { id: "checkup", label: "Check-up", rule: "Once a month, just for you", points: 50 },
+  { id: "challenge", label: "Weekly challenge", rule: "One a week", points: 50 },
+  { id: "share", label: "Share your progress", rule: "Tag @assethp, once a week", points: 10 },
+] as const;
 
 export const TOTAL_MS = SCENES.reduce((sum, scene) => sum + scene.ms, 0);
 

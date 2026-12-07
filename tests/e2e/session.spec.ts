@@ -10,11 +10,11 @@ test("email code sign-in, session refresh and sign-out through the real SDK", as
   await expect(page.getByRole("heading", { name: "Enter your code" })).toBeVisible();
 
   // A wrong code is refused (it submits by itself once all 8 boxes are full) and the member can try again.
-  await page.getByLabel("Digit 1 of 8").fill("00000000");
+  await page.getByLabel("Digit 1 of 6").fill("000000");
   await expect(page.getByRole("alert").filter({ hasText: "didn’t work" })).toBeVisible();
-  await expect(page.getByLabel("Digit 1 of 8")).toBeFocused();
+  await expect(page.getByLabel("Digit 1 of 6")).toBeFocused();
   const checked = page.waitForResponse((response) => response.url().endsWith("/api/auth/verify"));
-  await page.getByLabel("Digit 1 of 8").fill("12345678");
+  await page.getByLabel("Digit 1 of 6").fill("123456");
   expect((await checked).headers()["cache-control"]).toContain("no-store");
   await expect(page).toHaveURL("/account");
   await expect(page.getByRole("heading", { name: "Your account" })).toBeVisible();

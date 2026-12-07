@@ -22,11 +22,13 @@ const noSubscribe = () => () => {};
 const useReady = () => useSyncExternalStore(noSubscribe, () => true, () => false);
 const SHORT_MS = 1200;
 
-export function WelcomeSplash({ copy, enabled, initialStep, notice }: {
+export function WelcomeSplash({ copy, enabled, initialStep, notice, startNotice }: {
   copy: WelcomeCopy;
   enabled: boolean;
   initialStep?: "start" | "email";
   notice?: ReactNode;
+  // Shown on the first screen only, gone once Join or Log in is tapped (Nash, 7 Dec: not on the email screen).
+  startNotice?: ReactNode;
 }) {
   const [skipped, setSkipped] = useState(false);
   // The buttons take taps only once they work: a tap before then would do nothing at all.
@@ -68,6 +70,7 @@ export function WelcomeSplash({ copy, enabled, initialStep, notice }: {
         </div>
         <section className="join-glass welcome-bottom" aria-label="Join or log in">
           {notice}
+          {step === "start" && startNotice}
           <SignInForm enabled={enabled} initialStep={initialStep} joinLabel={copy.join} onStep={onStep} />
         </section>
       </div>

@@ -6,7 +6,7 @@ import { landingAfterSignIn, RESEND_SECONDS, SignInForm } from "./sign-in-form";
 // (Evan via Nash, 7 Dec). Synthetic addresses and codes only.
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 
-const CODE = "12345678";
+const CODE = "123456";
 const ok = () => new Response("{}");
 const joinAnswer = (outcome: string) => new Response(JSON.stringify({ outcome }), { headers: { "Content-Type": "application/json" } });
 const boxes = () => screen.getAllByRole("textbox").filter((el) => el.classList.contains("code-box")) as HTMLInputElement[];
@@ -87,13 +87,13 @@ describe("screen 2: email", () => {
 });
 
 describe("screen 3: the code in separate boxes", () => {
-  it("shows one labelled group of 8 boxes; the first offers the phone's one-time code", async () => {
+  it("shows one labelled group of 6 boxes; the first offers the phone's one-time code", async () => {
     await reachCodeStep();
-    const group = screen.getByRole("group", { name: "Sign-in code (8 digits)" });
-    expect(boxes()).toHaveLength(8);
+    const group = screen.getByRole("group", { name: "Sign-in code (6 digits)" });
+    expect(boxes()).toHaveLength(6);
     expect(group.contains(boxes()[0]!)).toBe(true);
     boxes().forEach((box, i) => {
-      expect(box.getAttribute("aria-label")).toBe(`Digit ${i + 1} of 8`);
+      expect(box.getAttribute("aria-label")).toBe(`Digit ${i + 1} of 6`);
       expect(box.getAttribute("inputmode")).toBe("numeric");
       expect(box.getAttribute("autocomplete")).toBe(i === 0 ? "one-time-code" : "off");
     });
@@ -115,7 +115,7 @@ describe("screen 3: the code in separate boxes", () => {
   it("a pasted code fills every box and signs in by itself, once", async () => {
     const fetch = await reachCodeStep(vi.fn().mockResolvedValueOnce(ok()).mockResolvedValueOnce(ok()).mockResolvedValueOnce(joinAnswer("joined")));
     const assign = stubAssign();
-    paste(boxes()[3]!, " 1234 5678 ");
+    paste(boxes()[3]!, " 123 456 ");
     expect(typed()).toBe(CODE);
     await waitFor(() => expect(assign).toHaveBeenCalledWith("/?survivor=joined"));
     expect(fetch.mock.calls[1]?.[0]).toBe("/api/auth/verify");
@@ -149,10 +149,10 @@ describe("screen 3: the code in separate boxes", () => {
     expect(screen.getByRole("group").getAttribute("aria-describedby")).toBe("sign-in-code-error");
     expect(boxes()[0]!.getAttribute("aria-invalid")).toBe("true");
   });
-  it("the Join button needs all 8 digits", async () => {
+  it("the Join button needs all 6 digits", async () => {
     await reachCodeStep();
     expect(screen.getByRole("button", { name: "Join" }).hasAttribute("disabled")).toBe(true);
-    fireEvent.change(boxes()[0]!, { target: { value: "1234567" } });
+    fireEvent.change(boxes()[0]!, { target: { value: "12345" } });
     expect(screen.getByRole("button", { name: "Join" }).hasAttribute("disabled")).toBe(true);
   });
   it("Resend code waits out the cooldown, then sends to the same address", async () => {

@@ -47,7 +47,7 @@ export async function POST(request: Request) {
     }
 
     const client = await createClient();
-    // Supabase creates the code (8 digits on the hosted project) and hands it to the send-email hook
+    // Supabase creates the code (6 digits on the hosted project) and hands it to the send-email hook
     // (src/app/api/auth/hooks/send-email), which delivers it through GHL.
     // Supabase Auth also enforces its own project and per-email limits.
     const { error } = await client.auth.signInWithOtp({

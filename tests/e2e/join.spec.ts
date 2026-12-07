@@ -58,7 +58,7 @@ test.describe("with reduced motion", () => {
 });
 
 // Evan via Nash, 7 Dec: one tap to join, then email, then the code in boxes, then straight in.
-// Loopback fixture only: the code is 12345678 and the join function answers "joined" once.
+// Loopback fixture only: the code is 123456 and the join function answers "joined" once.
 test("one tap to join: email, code boxes, then Home with You're in", async ({ page, request }) => {
   const before = (await (await request.get("http://127.0.0.1:3101/fixture/joins")).json()).joins;
   await page.goto("/join");
@@ -66,16 +66,16 @@ test("one tap to join: email, code boxes, then Home with You're in", async ({ pa
   await expect(page.getByRole("heading", { name: "Your email", exact: true })).toBeFocused();
   await page.getByLabel("Email address").fill("member@example.test");
   await page.getByRole("button", { name: "Email me a code" }).click();
-  await expect(page.getByRole("group", { name: "Sign-in code (8 digits)" })).toBeVisible();
-  await expect(page.locator(".code-box")).toHaveCount(8);
+  await expect(page.getByRole("group", { name: "Sign-in code (6 digits)" })).toBeVisible();
+  await expect(page.locator(".code-box")).toHaveCount(6);
   // Typing moves along the boxes; Backspace on an empty box goes back.
   await page.keyboard.type("12");
-  await expect(page.getByLabel("Digit 3 of 8")).toBeFocused();
+  await expect(page.getByLabel("Digit 3 of 6")).toBeFocused();
   await page.keyboard.press("Backspace");
-  await expect(page.getByLabel("Digit 2 of 8")).toBeFocused();
-  await expect(page.getByLabel("Digit 2 of 8")).toHaveValue("");
+  await expect(page.getByLabel("Digit 2 of 6")).toBeFocused();
+  await expect(page.getByLabel("Digit 2 of 6")).toHaveValue("");
   // The rest typed: the last digit signs in by itself, then joins and lands on Home.
-  await page.keyboard.type("2345678");
+  await page.keyboard.type("23456");
   await expect(page).toHaveURL("/?survivor=joined");
   await expect(page.getByText("You’re in. Welcome to Summer Survivor!")).toBeVisible();
   expect((await (await request.get("http://127.0.0.1:3101/fixture/joins")).json()).joins).toBe(before + 1);
@@ -90,8 +90,8 @@ test("a pasted code fills every box and goes in", async ({ page, context }) => {
   await logInButton(page).click();
   await page.getByLabel("Email address").fill("member@example.test");
   await page.getByRole("button", { name: "Email me a code" }).click();
-  await page.evaluate(() => navigator.clipboard.writeText("1234 5678"));
-  await page.getByLabel("Digit 1 of 8").focus();
+  await page.evaluate(() => navigator.clipboard.writeText("123 456"));
+  await page.getByLabel("Digit 1 of 6").focus();
   await page.keyboard.press("Control+V");
   await expect(page).toHaveURL("/account");
 });
@@ -110,7 +110,7 @@ test("every screen fits a phone without sideways scrolling, and every button wor
   await page.getByLabel("Email address").fill("member@example.test");
   await page.getByRole("button", { name: "Email me a code" }).click();
   await noSideways();
-  const row = await page.getByRole("group", { name: "Sign-in code (8 digits)" }).boundingBox();
+  const row = await page.getByRole("group", { name: "Sign-in code (6 digits)" }).boundingBox();
   expect(row!.height).toBeGreaterThanOrEqual(44);
   // A tap on the gap between boxes still lands in the next empty box.
   await page.mouse.click(row!.x + row!.width / 2, row!.y + 2);

@@ -9,7 +9,7 @@ import { clientAddress, takeRateLimit } from "@/lib/security/rate-limit";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-// A code has at least a million values (8 digits on the hosted project), so guesses are capped hard: five tries
+// A code has at least a million values (6 digits on the hosted project), so guesses are capped hard: five tries
 // per address per 15 minutes stops guessing, and the per-network limit stops
 // one device working through many addresses.
 const WINDOW_SECONDS = 900;

@@ -105,7 +105,7 @@ describe("the player", () => {
     expect(dialog.getAttribute("aria-modal")).toBe("true");
     for (const [index, scene] of SCENES.entries()) {
       expect(caption()).toBe(scene.caption);
-      expect(screen.getByText(`${index + 1} of 7 · ${scene.name}`)).toBeTruthy();
+      expect(screen.getByText(`${index + 1} of ${SCENES.length} · ${scene.name}`)).toBeTruthy();
       if (index === SCENES.length - 1) break;
       play(scene.ms - 1);
       expect(caption()).toBe(scene.caption);
@@ -117,7 +117,7 @@ describe("the player", () => {
     const { WalkthroughPlayer } = await load();
     render(<WalkthroughPlayer onClose={() => {}} />);
     expect(screen.queryByText(/Summer Benchmark: enter your 1,000 m row time/)).toBeNull();
-    click("Next scene"); click("Next scene"); click("Next scene");
+    for (let at = 0; at < SCENES.findIndex((scene) => scene.id === "challenge"); at += 1) click("Next scene");
     expect(screen.getByText("Week 1, Summer Benchmark: enter your 1,000 m row time.")).toBeTruthy();
     expect(caption()).toBe("One challenge a week, 50 points each.");
   });
@@ -271,27 +271,57 @@ describe("with reduced motion", () => {
     const { WalkthroughPlayer } = await load();
     render(<WalkthroughPlayer onClose={() => {}} />);
     expect(document.querySelector(".wt")?.hasAttribute("data-static")).toBe(true);
-    expect(screen.getByText("Step 1 of 7 · The season")).toBeTruthy();
+    expect(screen.getByText(`Step 1 of ${SCENES.length} · The season`)).toBeTruthy();
     play(120_000);
     expect(caption()).toBe(SCENES[0]!.caption);
     expect(screen.queryByRole("button", { name: /Pause|Play/ })).toBeNull();
     for (const [index, scene] of SCENES.entries()) {
       expect(caption()).toBe(scene.caption);
-      expect(screen.getByText(`Step ${index + 1} of 7 · ${scene.name}`)).toBeTruthy();
+      expect(screen.getByText(`Step ${index + 1} of ${SCENES.length} · ${scene.name}`)).toBeTruthy();
       if (index < SCENES.length - 1) fireEvent.click(screen.getByRole("button", { name: "Next scene" }));
     }
     expect(screen.getByRole("button", { name: "Let’s go" })).toBeTruthy();
     click("Previous scene");
-    expect(caption()).toBe(SCENES[5]!.caption);
+    expect(caption()).toBe(SCENES.at(-2)!.caption);
   });
 
   it("shows the finished picture straight away: the timer already reads 20:00", async () => {
     reduced = true;
     const { WalkthroughPlayer } = await load();
     render(<WalkthroughPlayer onClose={() => {}} />);
-    for (let at = 0; at < 4; at += 1) click("Next scene");
-    expect(caption()).toBe(SCENES[4]!.caption);
+    const holiday = SCENES.findIndex((scene) => scene.id === "holiday");
+    for (let at = 0; at < holiday; at += 1) click("Next scene");
+    expect(caption()).toBe(SCENES[holiday]!.caption);
     expect(document.querySelector(".holiday-timer time")?.textContent).toBe("20:00");
+  });
+});
+
+// Nash, 7 Dec: after the 600 points, show how points are earned, with the live numbers ("Show the live numbers").
+describe("the points scene", () => {
+  it("comes straight after the singlet scene", () => {
+    const goals = SCENES.findIndex((scene) => scene.id === "goals");
+    expect(SCENES[goals + 1]?.id).toBe("points");
+    expect(SCENES[goals + 1]?.caption).toBe("How you earn points: every visit counts, and some count for more.");
+  });
+  it("shows each way to earn, with its points", async () => {
+    const { Scene } = await import("./scenes");
+    render(<Scene id="points" animate />);
+    const rows = [...document.querySelectorAll(".wt-earn-list li")].map((row) => row.textContent);
+    expect(rows).toEqual([
+      "Gym visitEach day you train+10",
+      "Recovery roomEach day you use it, on top of the visit+15",
+      "1:1 coaching sessionOnce a week+100",
+      "Check-upOnce a month, just for you+50",
+      "Weekly challengeOne a week+50",
+      "Share your progressTag @assethp, once a week+10",
+    ]);
+  });
+  it("uses the app's private word for the clinic visit, and shows nobody's own status", async () => {
+    const { Scene } = await import("./scenes");
+    render(<Scene id="points" animate />);
+    const text = document.querySelector(".wt-scene")?.textContent ?? "";
+    expect(text).not.toMatch(/physio/i);
+    expect(text).not.toMatch(/done|last one|not yet/i);
   });
 });
 

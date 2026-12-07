@@ -468,9 +468,10 @@ a:focus-visible {
    shows without WebGL; the text side stays in shade so white type is readable. */
 .season-card { overflow: hidden; display: grid; gap: 12px; min-height: 236px; padding: 20px 20px 18px; border-radius: 26px; background: linear-gradient(100deg, var(--season-from) 0%, var(--season-from) 48%, var(--season-to) 78%); color: #FFFFFF; --sheen-color: rgba(255, 255, 255, 0.28); }
 .season-card > * { position: relative; }
-/* Blue lagoon water again on this card (Nash, 7 Dec: "revert back the summer survivor card in home to blue natural
-   looking water"): the colours it had before the muted-green pass. The rest of the app keeps the green. */
-.season-card { --season-from: #124E9C; --season-to: #2FB3E0; --pool-base: #0b7d8a; --pool-deep: #0A5A66; --pool-edge: rgb(0 40 48 / 0.45); }
+/* Blue lagoon water again on the Summer Survivor cards, Home and Missions (Nash, 7 Dec: "revert back the summer
+   survivor card in home to blue natural looking water", then "the summer survivor card under missions is still
+   green"): the colours they had before the muted-green pass. The rest of the app keeps the green. */
+.season-card, .missions-season { --season-from: #124E9C; --season-to: #2FB3E0; --pool-base: #0b7d8a; --pool-deep: #0A5A66; --pool-edge: rgb(0 40 48 / 0.45); }
 .season-card > .season-water { position: absolute; inset: 0; border-radius: inherit; }
 /* Shade on the text side keeps white type readable over the bright water. */
 .season-card > .season-water::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(100deg, rgb(0 42 52 / 0.62) 0%, rgb(0 42 52 / 0.38) 50%, transparent 80%); }
@@ -537,7 +538,8 @@ a:focus-visible {
 .join-glass .join-secondary { color: rgb(242 243 245 / 0.8); font-weight: 500; }
 /* The code, one box per digit. The row is one tap target (any tap focuses the next empty box). */
 .code-boxes-label { margin: 0; color: rgb(242 243 245 / 0.86); font-size: 0.8125rem; font-weight: 500; }
-.code-boxes { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; min-height: 56px; }
+/* As many equal columns as there are boxes (6 since Nash, 7 Dec), across the full width. */
+.code-boxes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; min-height: 56px; }
 .code-boxes .code-box { min-width: 0; width: 100%; min-height: 56px; padding: 0; text-align: center; font: 600 1.5rem/1 var(--font-space-grotesk), sans-serif;
   color: #FFFFFF; caret-color: var(--primary); border: 1px solid rgb(255 255 255 / 0.22); border-radius: 12px; background: rgb(255 255 255 / 0.08); }
 .code-boxes .code-box:focus { outline: 2px solid #FFFFFF; outline-offset: 1px; border-color: transparent; }
@@ -1365,6 +1367,11 @@ button.you-account { width: 100%; color: inherit; font: inherit; font-weight: 60
 .wt-visits li { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--border); font-weight: 600; animation: wt-slide calc(500ms * var(--wt-slow)) var(--ease-out) var(--d, 0ms) backwards; }
 .wt-visits small { display: block; color: var(--muted-foreground); font-size: 0.75rem; font-weight: 400; }
 .wt-visit-icon { display: grid; place-items: center; flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--primary); color: var(--primary-foreground); }
+/* The points scene (Nash, 7 Dec): how points are earned, one row at a time, the points on the right. */
+.wt-earn-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.wt-earn-list li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--border); font-weight: 600; animation: wt-slide calc(500ms * var(--wt-slow)) var(--ease-out) var(--d, 0ms) backwards; }
+.wt-earn-list small { display: block; color: var(--muted-foreground); font-size: 0.75rem; font-weight: 400; }
+.wt-earn-list b { color: var(--primary); font: 700 1.125rem/1 var(--font-space-grotesk), sans-serif; font-variant-numeric: tabular-nums; }
 
 /* Scene 3: two bars, then the singlet */
 .wt-goals { display: grid; gap: 14px; padding: 22px 20px; }
