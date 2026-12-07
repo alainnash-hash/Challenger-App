@@ -39,20 +39,36 @@ describe("reaching the target", () => {
 
 describe("what set_singlet_size answered, in plain words", () => {
   it("maps every result the function can give", () => {
-    expect(singletMessage("size_saved").text).toBe("Size saved.");
-    expect(singletMessage("not_reached", 21).text).toBe("Keep going, you’re not at 21 yet.");
+    expect(singletMessage("saved").text).toBe("Size saved.");
+    expect(singletMessage("locked").text).toBe("Sizes are locked now, the order has gone in. Please ask reception if yours needs changing.");
     expect(singletMessage("invalid").text).toBe("Pick a size from the list.");
     expect(singletMessage("not_current").text).toBe("Your membership isn’t current, so Survivor is paused. Please see reception.");
     expect(singletMessage("not_linked").text).toBe("Link your membership first");
     expect(singletMessage("not_joined").text).toBe("Join Survivor first");
     expect(singletMessage("not_running").tone).toBe("info");
   });
-  it("takes the target from the season, not from the copy", () => {
-    expect(singletMessage("not_reached", 12).text).toBe("Keep going, you’re not at 12 yet.");
+  it("knows exactly the answers the pre-order function gives (and none of the old ones)", () => {
+    expect([...singletOutcomes].sort()).toEqual(["invalid", "limited", "locked", "not_current", "not_joined", "not_linked", "not_running", "saved", "unavailable"]);
+    // 'size_saved' and 'not_reached' are gone: the old word is no longer news, and nobody has to reach a target first.
+    expect(singletMessage("size_saved").text).toBe("That didn’t go through. Please try again.");
+    expect(singletMessage("not_reached").text).toBe("That didn’t go through. Please try again.");
   });
   it("says the save worked as good news and everything else as information", () => {
-    expect(singletMessage("size_saved").tone).toBe("good");
-    expect(singletOutcomes.filter((outcome) => singletMessage(outcome).tone === "good")).toEqual(["size_saved"]);
+    expect(singletMessage("saved").tone).toBe("good");
+    expect(singletOutcomes.filter((outcome) => singletMessage(outcome).tone === "good")).toEqual(["saved"]);
+  });
+  it("answers in the migration are the ones in the messages", () => {
+    const sql = readFileSync("supabase/migrations/20261208040000_singlet_preorder.sql", "utf8").replace(/--.*$/gm, "");
+    const given = [...sql.matchAll(/'result', '(\w+)'/g)].map((match) => match[1]!);
+    const last = sql.match(/then '(\w+)' else '(\w+)'/)!; // the final update: saved, or not_joined if no row was touched
+    given.push(last[1]!, last[2]!);
+    expect(new Set(given)).toEqual(new Set(["not_linked", "not_running", "invalid", "not_joined", "not_current", "locked", "saved"]));
+    for (const result of given) expect(singletOutcomes, result).toContain(result);
+  });
+  it("keeps the same 13 sizes in the pre-order function", () => {
+    const sql = readFileSync("supabase/migrations/20261208040000_singlet_preorder.sql", "utf8");
+    const list = sql.match(/p_size not in \(([^)]*)\)/)![1]!;
+    expect(new Set([...list.matchAll(/'((?:mens|womens)-[a-z0-9]+)'/g)].map((match) => match[1]!))).toEqual(new Set(singletSizeValues));
   });
   it("treats an answer it doesn't know as 'didn't go through', never as saved", () => {
     expect(singletMessage("something_new").text).toBe("That didn’t go through. Please try again.");

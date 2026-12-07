@@ -80,7 +80,7 @@ describe("singlet on the Survivor card", () => {
   });
 
   it("saves the chosen size, then shows it with Change until the season ends", async () => {
-    const fetchMock = answer("size_saved");
+    const fetchMock = answer("saved");
     vi.stubGlobal("fetch", fetchMock);
     render(<HomeDashboard data={home("Saving")} />);
     choose("Women’s M");
@@ -101,7 +101,7 @@ describe("singlet on the Survivor card", () => {
   });
 
   it("shows a size already saved, lets the member change it, and can be cancelled", async () => {
-    vi.stubGlobal("fetch", answer("size_saved"));
+    vi.stubGlobal("fetch", answer("saved"));
     render(<HomeDashboard data={home("Changing", { singletSize: "mens-l" })} />);
     expect(screen.getByText("Men’s L")).toBeTruthy();
     expect(screen.queryByRole("radio")).toBeNull();
@@ -125,7 +125,7 @@ describe("singlet on the Survivor card", () => {
   });
 
   it.each([
-    ["not_reached", "Keep going, you’re not at 21 yet."],
+    ["locked", "Sizes are locked now, the order has gone in. Please ask reception if yours needs changing."],
     ["invalid", "Pick a size from the list."],
     ["not_current", "Your membership isn’t current, so Survivor is paused. Please see reception."],
     ["not_linked", "Link your membership first"],

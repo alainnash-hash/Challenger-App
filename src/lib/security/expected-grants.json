@@ -1,6 +1,6 @@
 {
   "v": 2,
-  "generatedFrom": "20261208020000_everyone_workout.sql",
+  "generatedFrom": "20261208040000_singlet_preorder.sql",
   "report": {
     "grants": [
       "attendance_days|authenticated|select",

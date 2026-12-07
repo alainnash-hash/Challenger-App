@@ -48,7 +48,7 @@ export function SingletPanel({ season, target, endsOn, running, singletSize }: {
 
   function done(outcome: string) {
     setMessage(singletMessage(outcome, target));
-    if (outcome !== "size_saved") return;
+    if (outcome !== "saved") return;
     setSaved(picked);
     setEditing(false);
     setChoice(null);

@@ -37,6 +37,18 @@ describe("Survivor overview for staff", () => {
     expect(done.members[0]).toMatchObject({ sessions: 2, reached: true, singletSize: "womens-m" });
     expect(done.reached).toBe(1);
   });
+  it("the singlet pre-order list: every joined member is listed with their size (or none), reached or not, and the cut-off comes with the season", () => {
+    const rows = { ...base, season: { ...season, singlet_order_cutoff: "2027-01-10" },
+      members: [{ ...base.members[0]!, singletSize: "mens-l" }, { ...base.members[1]! }] };
+    const overview = survivorOverview(rows, "2026-12-11");
+    // Neither has reached 12 sessions: the one who ordered ahead is still on the list with their size.
+    expect(overview.members.map((member) => [member.memberNumber, member.reached, member.singletSize])).toEqual([["T-0001", false, "mens-l"], ["T-0002", false, null]]);
+    expect(overview.season).toMatchObject({ singletOrderCutoff: "2027-01-10" });
+    expect(overview.joined).toBe(2);
+    // No cut-off on a season: the key is simply absent.
+    expect(Object.keys(survivorOverview(base, "2026-12-11").season!)).not.toContain("singletOrderCutoff");
+    expect(Object.keys(survivorOverview({ ...base, season: { ...season, singlet_order_cutoff: null } }, "2026-12-11").season!)).not.toContain("singletOrderCutoff");
+  });
   it("Evan's season: public points shown; reached needs the points target too, checked on the own total (never sent)", () => {
     const rows = { ...base, season: { ...season, target_sessions: 2, target_points: 600 },
       publicPoints: [{ member_id: "a", points: 550 }], ownPoints: [{ member_id: "a", points: 600 }] };
