@@ -6,7 +6,7 @@ import { ChevronLeft, ChevronRight, Pause, Play, X } from "lucide-react";
 import { SCENES, step, writeSeen } from "@/lib/domain/walkthrough";
 import { Scene } from "./scenes";
 
-// The "How to start" player: full screen, about 45 seconds, captions as real text. It moves on by itself;
+// The "How to start" player: full screen, about a minute, captions as real text. It moves on by itself;
 // a tap on the picture skips ahead, and the arrows go back and forward. Pause is always there (anything
 // that moves on its own for over 5 seconds must be stoppable). With reduced motion it is a plain stepper:
 // the same words and pictures, nothing moves and nothing advances until the member does.
@@ -27,10 +27,15 @@ export function WalkthroughPlayer({ onClose, onWatched }: { onClose: () => void;
   const reduced = useReducedMotion();
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(true);
+  // Held while a finger or the mouse is down anywhere on it: touching the screen stops the clock.
+  const [holding, setHolding] = useState(false);
+  const heldAt = useRef(0);
+  // A long press only held the clock: letting go must not also count as a tap that skips ahead.
+  const longPress = useRef(false);
   const dialog = useRef<HTMLDivElement>(null);
   const scene = SCENES[index]!;
   const last = index === SCENES.length - 1;
-  const auto = playing && !reduced && !last;
+  const auto = playing && !reduced && !last && !holding;
   // How much of this scene is left, so a pause and a play carry on where they stopped.
   const remaining = useRef(SCENES[0]!.ms);
 
@@ -46,6 +51,14 @@ export function WalkthroughPlayer({ onClose, onWatched }: { onClose: () => void;
   const watched = useRef(onWatched);
   useEffect(() => { watched.current = onWatched; });
   useEffect(() => { if (last) { writeSeen("seen"); watched.current?.(); } }, [last]);
+
+  useEffect(() => {
+    if (!holding) return;
+    const release = () => { if (Date.now() - heldAt.current >= 350) longPress.current = true; setHolding(false); };
+    window.addEventListener("pointerup", release);
+    window.addEventListener("pointercancel", release);
+    return () => { window.removeEventListener("pointerup", release); window.removeEventListener("pointercancel", release); };
+  }, [holding]);
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
@@ -74,7 +87,7 @@ export function WalkthroughPlayer({ onClose, onWatched }: { onClose: () => void;
   const back = () => setIndex((now) => step(now, -1));
 
   return createPortal(
-    <div ref={dialog} className="wt" role="dialog" aria-modal="true" aria-labelledby="wt-title" tabIndex={-1} onKeyDown={keys}
+    <div ref={dialog} className="wt" role="dialog" aria-modal="true" aria-labelledby="wt-title" tabIndex={-1} onKeyDown={keys} onPointerDown={() => { heldAt.current = Date.now(); longPress.current = false; setHolding(true); }}
       data-static={reduced || undefined} data-playing={auto || undefined} data-last={last || undefined} data-scene={scene.id}>
       <header className="wt-top">
         <h2 id="wt-title">How Summer Survivor works</h2>
@@ -88,7 +101,7 @@ export function WalkthroughPlayer({ onClose, onWatched }: { onClose: () => void;
       </ol>
 
       {/* A tap anywhere on the picture skips ahead. The arrows do the same for a keyboard and a screen reader. */}
-      <div className="wt-stage" onClick={() => { if (!last) next(); }} role="presentation">
+      <div className="wt-stage" onClick={() => { if (longPress.current) { longPress.current = false; return; } if (!last) next(); }} role="presentation">
         <Scene key={scene.id} id={scene.id} animate={!reduced} />
       </div>
 

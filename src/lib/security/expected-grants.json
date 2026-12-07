@@ -1,6 +1,6 @@
 {
   "v": 2,
-  "generatedFrom": "20261208000000_security_events.sql",
+  "generatedFrom": "20261208020000_everyone_workout.sql",
   "report": {
     "grants": [
       "attendance_days|authenticated|select",
@@ -66,6 +66,7 @@
       "workouts.coach_name|authenticated|select",
       "workouts.created_at|authenticated|select",
       "workouts.due_on|authenticated|select",
+      "workouts.for_everyone|authenticated|select",
       "workouts.id|authenticated|select",
       "workouts.note|authenticated|select",
       "workouts.points|authenticated|select",

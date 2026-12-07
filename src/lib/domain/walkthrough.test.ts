@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { SAMPLE_BOARD, SCENES, SEEN_KEY, TOTAL_MS, readSeen, step, writeSeen } from "./walkthrough";
+import { SAMPLE_BOARD, SCENES, SEEN_KEY, SLOW, TOTAL_MS, readSeen, step, writeSeen } from "./walkthrough";
 
 describe("the scenes", () => {
   it("are the seven season rules, in order, in Evan's words", () => {
@@ -16,9 +16,16 @@ describe("the scenes", () => {
     expect(SCENES[3]!.detail).toBe("Week 1, Summer Benchmark: enter your 1,000 m row time.");
   });
 
-  it("run for about 45 seconds in all, each long enough to read", () => {
-    expect(TOTAL_MS).toBe(45_000);
-    for (const scene of SCENES) expect(scene.ms).toBeGreaterThanOrEqual(6000);
+  it("run for just under a minute in all (slowed on Nash's word), each long enough to read, the singlet longest", () => {
+    expect(TOTAL_MS).toBe(56_500);
+    for (const scene of SCENES) expect(scene.ms).toBeGreaterThanOrEqual(7000);
+    expect(SCENES.find((scene) => scene.id === "goals")!.ms).toBe(10_000);
+    expect(Math.max(...SCENES.map((scene) => scene.ms))).toBe(10_000);
+    expect(SLOW).toBe(1.5);
+  });
+
+  it("ends by saying the singlet is waiting", () => {
+    expect(SCENES.at(-1)!.detail).toBe("Your singlet is waiting.");
   });
 
   it("step forward and back, stopping at both ends", () => {

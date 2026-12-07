@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { HomeDashboard } from "./home-dashboard";
 
 afterEach(cleanup);
@@ -37,8 +37,23 @@ describe("Home dashboard presentation", () => {
     expect(screen.getByLabelText("Tuesday: no check-in recorded")).toBeTruthy();
     expect(screen.getByLabelText("2 weeks ago: protected (holiday or streak saver)")).toBeTruthy();
     expect(screen.getByLabelText("Last week: core mission not met")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Try the recovery room/ })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Book a 1:1 coaching session/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Try the recovery room/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Book a 1:1 coaching session/ })).toBeTruthy();
+  });
+  it("no dead clicks: the progress card opens Rewards and the check-in ring opens Missions", () => {
+    render(<HomeDashboard data={fixture} />);
+    expect(screen.getByRole("link", { name: /Open Rewards/ }).getAttribute("href")).toBe("/rewards");
+    expect(screen.getByRole("link", { name: /Open Missions/ }).getAttribute("href")).toBe("/missions");
+  });
+  it("a tap on a bonus mission opens its details, and Escape closes them (Nash, 7 Dec: it didn't click)", () => {
+    render(<HomeDashboard data={fixture} />);
+    fireEvent.click(screen.getByRole("button", { name: /Try the recovery room/ }));
+    const sheet = screen.getByRole("dialog", { name: "Try the recovery room" });
+    expect(sheet.textContent).toContain("Detected automatically when you visit the Recovery Room");
+    expect(sheet.textContent).toMatch(/\+\d+ on a recovery day, on top of your visit points/);
+    expect(sheet.textContent).toContain("Not yet this week.");
+    fireEvent.keyDown(sheet, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
   it("shows how many streak savers are banked, and a kind note only when one was used for last week", () => {
     const { rerender } = render(<HomeDashboard data={{ ...fixture, savers: 2 }} />);

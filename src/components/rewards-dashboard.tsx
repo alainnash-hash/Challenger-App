@@ -4,7 +4,7 @@ import { Check, Gift, Lock } from "lucide-react";
 
 // How many placeholder cards fill the shop before real rewards are added.
 const PLACEHOLDERS = 4;
-import { milestoneStates, rewardsDashboardSchema, shopItemState, streakTrackRatio, weeksToNext, type RewardsDashboardData } from "@/lib/domain/rewards";
+import { STREAK_REWARD, milestoneStates, rewardsDashboardSchema, shopItemState, streakTrackRatio, weeksToNext, type RewardsDashboardData } from "@/lib/domain/rewards";
 import { TiltCard } from "./tilt-card";
 
 const numbers = new Intl.NumberFormat("en-AU");
@@ -111,7 +111,7 @@ function StreakRewards({ rewards }: { rewards: RewardsDashboardData | null }) {
   const summary = `Week ${rewards.weeklyStreak} of ${last}: ` + milestones.map((m, i) => `${m.weeks}-week reward ${stateWords[states[i]!]}`).join(", ");
 
   return (
-    <TiltCard max={4} className="rewards-streak" aria-labelledby="rewards-streak-heading">
+    <TiltCard still className="rewards-streak" aria-labelledby="rewards-streak-heading">
       <div className="rewards-streak-top">
         <h2 id="rewards-streak-heading"><span className="rewards-streak-number">{numbers.format(rewards.weeklyStreak)}</span> week streak</h2>
         <span className="rewards-badge">Guaranteed rewards</span>
@@ -134,7 +134,7 @@ function StreakRewards({ rewards }: { rewards: RewardsDashboardData | null }) {
       {next && (
         <div className="rewards-next">
           <span className="rewards-next-icon"><Gift size={24} aria-hidden="true" /></span>
-          <p className="rewards-next-copy"><span className="rewards-muted">Next reward</span><strong>{next.reward}</strong></p>
+          <p className="rewards-next-copy"><span className="rewards-muted">Next reward</span><strong>{next.reward === STREAK_REWARD ? `${next.at}-week streak` : next.reward}</strong></p>
           <p className="rewards-next-weeks"><strong>{numbers.format(next.weeks)}</strong><span className="rewards-muted">{next.weeks === 1 ? "week" : "weeks"}</span></p>
         </div>
       )}

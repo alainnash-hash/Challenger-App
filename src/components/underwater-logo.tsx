@@ -53,14 +53,22 @@ export function UnderwaterLogo({ className, anchorId, interactive = false, logo 
   const [ripples, setRipples] = useState<Ripple[]>([]);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
+    const start = () => {
       // Some browsers (and test runners) have no matchMedia: then motion stays on.
       setCalm(typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
       setWater(getComputedStyle(document.documentElement).getPropertyValue("--pool-base").trim() || WATER_COLOUR);
       setMode(supportsWebGl2() ? "water" : "still");
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, []);
+    };
+    // The logo versions (intro, sign-in) are the page, so they start at once. Water behind a card waits until the
+    // page has drawn and settled (the card is already pool-coloured), so the shader's download and first frames
+    // don't compete with hydration and the first taps.
+    if (logo || typeof window.requestIdleCallback !== "function") {
+      const timer = window.setTimeout(start, logo ? 0 : 300);
+      return () => window.clearTimeout(timer);
+    }
+    const idle = window.requestIdleCallback(start, { timeout: 1500 });
+    return () => window.cancelIdleCallback(idle);
+  }, [logo]);
 
   // Measure where the logo should go, and keep it there as the page resizes.
   // Water on its own fills its box, so there is nothing to measure.

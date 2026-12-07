@@ -1,5 +1,6 @@
+import type { HomeDashboardData } from "@/lib/domain/home";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
@@ -16,6 +17,7 @@ afterEach(cleanup);
 
 // Synthetic season data, as survivorProgress builds it.
 const season = {
+  challenges: [] as NonNullable<HomeDashboardData["season"]>["challenges"],
   label: "Summer season", name: "Summer Survivor", week: 2, weeks: 7, sessions: 3, target: 21, reward: null,
   joined: true, running: true, startsOn: "2026-12-07", lapsed: false,
   mission: { id: "0b7a6c1e-3f2d-4e5a-9c8b-7d6e5f4a3b21", title: "A summer recipe", body: "Share a summer recipe.", place: "app" as const, points: 40, done: false },
@@ -169,6 +171,57 @@ describe("Summer Survivor on Missions", () => {
   describe("Evan's challenges", () => {
     const challenge = (proof: "time" | "scan" | "honour" | "staff" | "goals", extra = {}) =>
       ({ ...season, targetPoints: 600, points: 340, target: 20, reward: "singlet", mission: { ...season.mission, place: "challenge" as const, proof, points: 50, ...extra } });
+    describe("the season list and full rules (Nash, 7 Dec: list them, clickable; the PDF's rules)", () => {
+      const id = season.mission.id;
+      const list = [
+        { id: "c1", week: 1, title: "Summer Benchmark", body: "Row 1,000 m for time.", points: 50, proof: "time" as const, from: "2026-12-07", to: "2026-12-13", status: "done" as const, resultSeconds: 245 },
+        { id, week: 2, title: "Christmas Countdown 25", body: "12 exercises × 25 reps.", points: 50, proof: "scan" as const, from: "2026-12-14", to: "2026-12-20", status: "this_week" as const },
+        { id: "c4", week: 4, title: "The Summer K", body: "10,000 steps every day for 7 days.", points: 50, proof: "honour" as const, from: "2026-12-28", to: "2027-01-03", status: "upcoming" as const },
+        { id: "c6", week: 6, title: "2027 Game Plan", body: "Set 3 goals.", points: 50, proof: "goals" as const, from: "2027-01-11", to: "2027-01-17", status: "upcoming" as const },
+      ];
+      const withList = () => ({ ...challenge("scan", { title: "Christmas Countdown 25" }), challenges: list });
+      it("every row and the side quest are buttons that open a sheet", () => {
+        render(<SurvivorMissions season={withList()} />);
+        const rows = screen.getAllByRole("button", { name: /Open the rules$/ });
+        expect(rows).toHaveLength(5);
+        expect(screen.getByRole("button", { name: /^Week 4, 28 Dec – 3 Jan: The Summer K, 50 points, Opens Mon 28 Dec/ })).toBeTruthy();
+        expect(screen.getByRole("button", { name: /Week 1, 7–13 Dec: Summer Benchmark, 50 points, Done/ })).toBeTruthy();
+      });
+      it("this week's sheet has the hype, the 12 exercises, proof, points, the computed deadline and the action", () => {
+        render(<SurvivorMissions season={withList()} />);
+        fireEvent.click(screen.getByRole("button", { name: /Christmas Countdown 25, 50 points, This week/ }));
+        const sheet = screen.getByRole("dialog", { name: "Christmas Countdown 25" });
+        expect(sheet.textContent).toContain("12 exercises. 25 reps. Count it down.");
+        expect(sheet.querySelectorAll(".challenge-exercises li")).toHaveLength(12);
+        expect(sheet.textContent).toContain("Santa Sled Push: 25 m");
+        expect(sheet.textContent).toContain("A gym scan the same day");
+        expect(sheet.textContent).toContain("Sunday 20 December, 11:59pm");
+        expect(within(sheet).getByRole("button", { name: "Mark as done" }).closest("form")?.getAttribute("action")).toBe("/api/survivor/challenge");
+      });
+      it("a future week can be read but not done", () => {
+        render(<SurvivorMissions season={withList()} />);
+        fireEvent.click(screen.getByRole("button", { name: /The Summer K/ }));
+        const sheet = screen.getByRole("dialog", { name: "The Summer K" });
+        expect(sheet.textContent).toContain("Hit 10,000 steps every day for all 7 days.");
+        expect(sheet.textContent).toContain("Sunday 3 January, 11:59pm");
+        expect((within(sheet).getByRole("button", { name: /^Opens Monday 28 December$/ }) as HTMLButtonElement).disabled).toBe(true);
+        expect(within(sheet).queryByRole("button", { name: "Mark as done" })).toBeNull();
+      });
+      it("the side quest shows its rules, marked Coming with Benchmarks, with nothing to press", () => {
+        render(<SurvivorMissions season={withList()} />);
+        fireEvent.click(screen.getByRole("button", { name: /Side quest: Beat Your Benchmark/ }));
+        const sheet = screen.getByRole("dialog", { name: "Beat Your Benchmark" });
+        expect(sheet.textContent).toContain("retest the 1,000 m row in week 6");
+        expect(sheet.textContent).toContain("Sunday 17 January, 11:59pm");
+        expect(sheet.textContent).toContain("Coming with Benchmarks");
+        expect(within(sheet).getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual(["Close"]);
+      });
+      it("this week's big card opens the same rules from Full rules", () => {
+        render(<SurvivorMissions season={withList()} />);
+        fireEvent.click(screen.getByRole("button", { name: "Full rules" }));
+        expect(screen.getByRole("dialog", { name: "Christmas Countdown 25" }).textContent).toContain("Pec the Halls (pec deck)");
+      });
+    });
     it("week 1: enter your row time in minutes and seconds", () => {
       render(<SurvivorMissions season={challenge("time")} />);
       expect(screen.getByText(/WEEK 2 CHALLENGE · ENTER YOUR TIME/)).toBeTruthy();

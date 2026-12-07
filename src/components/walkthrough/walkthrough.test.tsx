@@ -5,6 +5,11 @@ import { SCENES, SEEN_KEY } from "@/lib/domain/walkthrough";
 
 // The water on the season card needs WebGL; the picture around it is what these tests are about.
 vi.mock("../underwater-logo", () => ({ UnderwaterLogo: () => null }));
+// The player is loaded on demand in the app; the tests want it there straight away.
+vi.mock("next/dynamic", async () => {
+  const { WalkthroughPlayer } = await import("./walkthrough-player");
+  return { default: () => WalkthroughPlayer };
+});
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {}, push: () => {} }) }));
 
 let reduced = false;
@@ -32,7 +37,7 @@ describe("Start here on Home", () => {
     const { StartHereCard } = await load();
     render(<StartHereCard />);
     expect(screen.getByText("Start here")).toBeTruthy();
-    expect(screen.getByText("How Summer Survivor works · 45 seconds")).toBeTruthy();
+    expect(screen.getByText("How Summer Survivor works · about a minute")).toBeTruthy();
     click(/^Start here/);
     expect(screen.getByRole("dialog", { name: "How Summer Survivor works" })).toBeTruthy();
   });
@@ -117,6 +122,60 @@ describe("the player", () => {
     expect(caption()).toBe("One challenge a week, 50 points each.");
   });
 
+  it("stops the clock while a finger is down, and carries on when it lifts", async () => {
+    const { WalkthroughPlayer } = await load();
+    render(<WalkthroughPlayer onClose={() => {}} />);
+    const dialog = screen.getByRole("dialog");
+    play(3000);
+    fireEvent.pointerDown(dialog);
+    expect(dialog.hasAttribute("data-playing")).toBe(false);
+    play(60_000);
+    expect(caption()).toBe(SCENES[0]!.caption);
+    fireEvent.pointerUp(window);
+    expect(dialog.hasAttribute("data-playing")).toBe(true);
+    play(SCENES[0]!.ms - 3000 - 1);
+    expect(caption()).toBe(SCENES[0]!.caption);
+    play(1);
+    expect(caption()).toBe(SCENES[1]!.caption);
+  });
+
+  it("doesn't skip ahead when a long press lets go on the picture, but a quick tap does", async () => {
+    const { WalkthroughPlayer } = await load();
+    render(<WalkthroughPlayer onClose={() => {}} />);
+    const stage = document.querySelector(".wt-stage")!;
+    fireEvent.pointerDown(screen.getByRole("dialog"));
+    play(800);
+    fireEvent.pointerUp(window);
+    fireEvent.click(stage);
+    expect(caption()).toBe(SCENES[0]!.caption);
+    fireEvent.pointerDown(screen.getByRole("dialog"));
+    fireEvent.pointerUp(window);
+    fireEvent.click(stage);
+    expect(caption()).toBe(SCENES[1]!.caption);
+  });
+
+  it("puts the singlet first in its scene, with a stand-in if the photo is missing", async () => {
+    const { WalkthroughPlayer } = await load();
+    render(<WalkthroughPlayer onClose={() => {}} />);
+    click("Next scene"); click("Next scene");
+    expect(caption()).toBe(SCENES[2]!.caption);
+    const hero = document.querySelector(".wt-hero")!;
+    expect(hero).toBeTruthy();
+    const photo = hero.querySelector("img.wt-hero-photo")!;
+    expect(photo.getAttribute("src")).toContain("singlet.webp");
+    fireEvent.error(photo);
+    expect(hero.querySelector("img")).toBeNull();
+    expect(hero.querySelector(".wt-hero-fallback")).toBeTruthy();
+    expect(hero.textContent).toContain("AHP Survivor singlet");
+  });
+
+  it("mentions the waiting singlet on the last scene", async () => {
+    const { WalkthroughPlayer } = await load();
+    render(<WalkthroughPlayer onClose={() => {}} />);
+    for (let at = 0; at < SCENES.length - 1; at += 1) click("Next scene");
+    expect(screen.getByText("Your singlet is waiting.")).toBeTruthy();
+  });
+
   it("skips on a tap, and goes back and forward with the arrows", async () => {
     const { WalkthroughPlayer } = await load();
     render(<WalkthroughPlayer onClose={() => {}} />);
@@ -141,7 +200,7 @@ describe("the player", () => {
     play(60_000);
     expect(caption()).toBe(SCENES[0]!.caption);
     click("Play");
-    play(1900);
+    play(SCENES[0]!.ms - 4000 - 100);
     expect(caption()).toBe(SCENES[0]!.caption);
     play(200);
     expect(caption()).toBe(SCENES[1]!.caption);

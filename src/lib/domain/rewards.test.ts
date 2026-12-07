@@ -38,8 +38,8 @@ describe("streak rewards", () => {
     expect(streakTrackRatio(3, [])).toBe(0);
   });
   it("counts the weeks to the next reward, never below zero", () => {
-    expect(weeksToNext(6, milestones)).toEqual({ reward: "Free PT session", weeks: 2 });
-    expect(weeksToNext(9, milestones)).toEqual({ reward: "Free PT session", weeks: 0 });
+    expect(weeksToNext(6, milestones)).toEqual({ reward: "Free PT session", at: 8, weeks: 2 });
+    expect(weeksToNext(9, milestones)).toEqual({ reward: "Free PT session", at: 8, weeks: 0 });
     expect(weeksToNext(13, milestones.map((m) => ({ ...m, claimed: true })))).toBeNull();
   });
 });

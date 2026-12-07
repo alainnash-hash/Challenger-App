@@ -69,6 +69,19 @@ export const homeDashboardSchema = z.object({
       proof: z.enum(["time", "scan", "honour", "staff", "goals"]).optional(),
       resultSeconds: z.number().int().min(30).max(7200).optional(),
     }).strict().nullable().default(null),
+    // Every week's challenge (survivorProgress); the body is the short database line, the full rules are content.
+    challenges: z.array(z.object({
+      id: z.string().min(1).max(64),
+      week: z.number().int().positive().max(52),
+      title: z.string().trim().min(1).max(80),
+      body: z.string().trim().min(1).max(500),
+      points: count,
+      proof: z.enum(["time", "scan", "honour", "staff", "goals"]).optional(),
+      from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      status: z.enum(["this_week", "done", "upcoming", "missed"]),
+      resultSeconds: z.number().int().min(30).max(7200).optional(),
+    }).strict()).max(52).default([]),
     share: z.object({ points: count, claimed: z.boolean() }).strict().optional(),
     holiday: z.object({
       on: z.boolean(), weeksUsed: count, weeksMax: count, awayThisWeek: count, awayMax: count, loggedToday: z.boolean(),

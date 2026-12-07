@@ -7,13 +7,13 @@ test("Missions tabs support pointer and keyboard navigation without sample data"
   const weekly = page.getByRole("tab", { name: "This week", exact: true });
   const challenges = page.getByRole("tab", { name: "Challenges", exact: true });
   await expect(weekly).toHaveAttribute("aria-selected", "true");
-  // The lime pill is one element that slides to the selected tab.
+  // The green pill is one element that slides to the selected tab.
   const pill = page.locator(".missions-tab-indicator");
   const under = async (tab: typeof weekly) => {
     const [a, b] = [await pill.boundingBox(), await tab.boundingBox()];
     return !!a && !!b && Math.abs(a.x - b.x) < 2 && Math.abs(a.width - b.width) < 2;
   };
-  await expect(pill).toHaveCSS("background-color", "rgb(200, 240, 75)");
+  await expect(pill).toHaveCSS("background-color", "rgb(93, 187, 106)");
   await expect.poll(() => under(weekly)).toBe(true);
   await expect(page.getByLabel("Weekly check-in count unavailable")).toHaveText("—");
   await expect(page.getByRole("progressbar")).toHaveCount(0);

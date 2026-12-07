@@ -34,3 +34,29 @@ export function BonusMissionPoints({ mission, className }: { mission: Mission; c
     ? <span className={className} data-done="" aria-label="Done"><Check size={18} aria-hidden="true" /></span>
     : <span className={className}>+{mission.points}</span>;
 }
+
+// What the detail sheet says for each bonus mission: what to do, how it's
+// counted, the points and where it's at. Nothing is pressed in the app: each
+// one is picked up from the gym's own records.
+export function bonusMissionDetails(mission: Mission) {
+  const status = mission.doneOn
+    ? (mission.kind === "checkup" ? `Done ${shortDay.format(at(mission.doneOn))}` : `Done ${weekday.format(at(mission.doneOn))}`)
+    : mission.kind === "checkup" ? (mission.lastOn ? `Not yet this month. Last one ${shortDay.format(at(mission.lastOn))}.` : "Not yet this month.") : "Not yet this week.";
+  switch (mission.kind) {
+    case "recovery": return {
+      what: "Use the Recovery Room this week.",
+      how: "Detected automatically when you visit the Recovery Room. There’s nothing to press here.",
+      points: `+${mission.points} on a recovery day, on top of your visit points.`, status,
+    };
+    case "coaching": return {
+      what: "Book a 1:1 session with one of our coaches.",
+      how: "Counted automatically once you've attended. Once a week.",
+      points: `+${mission.points}, once a week.`, status,
+    };
+    case "checkup": return {
+      what: "Book your regular check-up.",
+      how: "Counted automatically once you've attended. Once a month. Just for you: nobody else sees it, and it isn't on the board.",
+      points: `+${mission.points}, once a month. Counts for you, not on the board.`, status,
+    };
+  }
+}

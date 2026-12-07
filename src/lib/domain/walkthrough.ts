@@ -14,14 +14,19 @@ export type Scene = {
   ms: number;
 };
 
+// Slowed down on Nash's word (7 Dec: "too fast"): about 7 to 8 seconds a scene, the singlet scene longest, and
+// everything inside a scene moves 1.5 times slower than at first. SLOW is the same number as --wt-slow in globals.css.
+export const SLOW = 1.5;
+const SINGLET_MS = 10_000;
+
 export const SCENES: readonly Scene[] = [
-  { id: "season", name: "The season", caption: "Summer Survivor: 6 weeks, Mon 7 Dec to Sun 17 Jan.", ms: 6000 },
-  { id: "checkin", name: "Join and train", caption: "Join, then just train. Every gym or recovery visit counts automatically.", ms: 6000 },
-  { id: "goals", name: "The singlet", caption: "Hit 20 sessions AND 600 points to earn the AHP Survivor singlet.", ms: 6500 },
-  { id: "challenge", name: "Weekly challenge", caption: "One challenge a week, 50 points each.", detail: "Week 1, Summer Benchmark: enter your 1,000 m row time.", ms: 6500 },
-  { id: "holiday", name: "Holiday mode", caption: "Away? Switch on holiday mode and log a 20-minute workout.", ms: 6500 },
-  { id: "board", name: "The board", caption: "Climb the board. Top 5 at the end win an AHP duffle bag.", ms: 6500 },
-  { id: "share", name: "Share it", caption: "Share your progress and tag @assethp #summersurvivor.", ms: 7000 },
+  { id: "season", name: "The season", caption: "Summer Survivor: 6 weeks, Mon 7 Dec to Sun 17 Jan.", ms: 7500 },
+  { id: "checkin", name: "Join and train", caption: "Join, then just train. Every gym or recovery visit counts automatically.", ms: 7500 },
+  { id: "goals", name: "The singlet", caption: "Hit 20 sessions AND 600 points to earn the AHP Survivor singlet.", ms: SINGLET_MS },
+  { id: "challenge", name: "Weekly challenge", caption: "One challenge a week, 50 points each.", detail: "Week 1, Summer Benchmark: enter your 1,000 m row time.", ms: 8000 },
+  { id: "holiday", name: "Holiday mode", caption: "Away? Switch on holiday mode and log a 20-minute workout.", ms: 8000 },
+  { id: "board", name: "The board", caption: "Climb the board. Top 5 at the end win an AHP duffle bag.", ms: 7500 },
+  { id: "share", name: "Share it", caption: "Share your progress and tag @assethp #summersurvivor.", detail: "Your singlet is waiting.", ms: 8000 },
 ];
 
 export const TOTAL_MS = SCENES.reduce((sum, scene) => sum + scene.ms, 0);

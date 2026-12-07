@@ -1,4 +1,4 @@
-import { addDays, attendanceKinds, localDate, summariseWeeks, weekStart, type AttendanceKind } from "./attendance";
+import { addDays, attendanceKinds, localDate, summariseWeeks, weekStart, type AttendanceKind } from "./attendance-core";
 
 // What the "You" screen shows, from the member's own rows (already read for
 // Home: attendance_days, away_workouts, holiday_weeks and the gym's settings).

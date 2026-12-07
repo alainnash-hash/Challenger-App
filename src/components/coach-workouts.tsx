@@ -15,7 +15,7 @@ const due = new Intl.DateTimeFormat("en-AU", { weekday: "short", day: "numeric",
 export function CoachWorkouts({ workouts, paused = false }: { workouts: Workout[]; paused?: boolean }) {
   if (workouts.length === 0) {
     return (
-      <TiltCard max={4} className="missions-card" aria-labelledby="missions-workout-heading">
+      <TiltCard still className="missions-card" aria-labelledby="missions-workout-heading">
         <p className="missions-eyebrow">FROM YOUR COACH</p>
         <h2 id="missions-workout-heading">Your next workout</h2>
         <p className="missions-muted">Your coach’s workouts will show here once they’re set.</p>
@@ -33,7 +33,7 @@ export function CoachWorkouts({ workouts, paused = false }: { workouts: Workout[
 function WorkoutCard({ workout, paused }: { workout: Workout; paused: boolean }) {
   const headingId = `workout-${workout.id}`;
   return (
-    <TiltCard max={4} className="missions-card" aria-labelledby={headingId}>
+    <TiltCard max={4} still={workout.done || paused} className="missions-card" aria-labelledby={headingId}>
       <div className="survivor-card-top">
         <p className="missions-eyebrow">FROM {workout.coach.toUpperCase()} · DUE {due.format(new Date(`${workout.dueOn}T00:00:00Z`)).toUpperCase()}</p>
         {workout.points > 0 && <span className="missions-points">+{workout.points}</span>}

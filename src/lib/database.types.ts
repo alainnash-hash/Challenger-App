@@ -1371,6 +1371,7 @@ export type Database = {
           created_at: string
           created_by: string
           due_on: string
+          for_everyone: boolean
           id: string
           note: string | null
           points: number
@@ -1383,6 +1384,7 @@ export type Database = {
           created_at?: string
           created_by: string
           due_on: string
+          for_everyone?: boolean
           id?: string
           note?: string | null
           points: number
@@ -1394,6 +1396,7 @@ export type Database = {
           created_at?: string
           created_by?: string
           due_on?: string
+          for_everyone?: boolean
           id?: string
           note?: string | null
           points?: number

@@ -2,8 +2,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { buildCsp } from "@/lib/security/csp";
 import { updateSession } from "@/lib/supabase/proxy";
 
-// Pages that read the signed-in member get their session refreshed first.
-const sessionPath = /^\/(?:|missions|join|account|you|recipes(?:\/.*)?|auth(?:\/.*)?)$/;
+// Pages that read the signed-in member get their session refreshed first. Rewards and Community were missing from
+// this list, so a member opening them with an expired token had it refreshed over the network inside the page, on every visit.
+const sessionPath = /^\/(?:|missions|rewards|community|prizes|join|account|you|recipes(?:\/.*)?|auth(?:\/.*)?)$/;
 
 export async function proxy(request: NextRequest) {
   // A fresh nonce per request; Next.js reads it from the forwarded policy and
