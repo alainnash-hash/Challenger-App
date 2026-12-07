@@ -136,6 +136,31 @@ export type Database = {
           },
         ]
       }
+      community_goal_progress: {
+        Row: {
+          as_of: string
+          event_seq: number
+          member_days: number
+          month: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          as_of: string
+          event_seq?: number
+          member_days: number
+          month: string
+          updated_at?: string
+        }
+        Update: {
+          as_of?: string
+          event_seq?: number
+          member_days?: number
+          month?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       community_goals: {
         Row: {
           awarded_at: string | null
@@ -1555,6 +1580,7 @@ export type Database = {
         Returns: Json
       }
       apply_attendance_days: { Args: { p_events: Json }; Returns: Json }
+      apply_gym_month_totals: { Args: { p_events: Json }; Returns: Json }
       apply_membership_changes: { Args: { p_events: Json }; Returns: Json }
       award_community_goal: { Args: Record<PropertyKey, never>; Returns: Json }
       award_season_prizes: { Args: Record<PropertyKey, never>; Returns: Json }
@@ -1713,6 +1739,7 @@ export type Database = {
         Args: { p_member: string; p_month: string }
         Returns: number
       }
+      month_gym_total: { Args: { p_month: string }; Returns: number }
       my_points_balance: { Args: Record<PropertyKey, never>; Returns: number }
       my_season_points: { Args: Record<PropertyKey, never>; Returns: number }
       own_season_points: {

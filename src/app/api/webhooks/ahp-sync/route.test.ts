@@ -68,6 +68,59 @@ describe("membership changes on the same webhook", () => {
   });
 });
 
+// The gym's month total: aggregate only, in a request of its own.
+const total = { event_id: "gym.month_total:2026-12-01:2026-12-08", type: "gym.month_total", month: "2026-12-01", memberDays: 812, asOf: "2026-12-08" };
+describe("gym month total on the same webhook", () => {
+  beforeEach(() => {
+    mocks.rpc.mockResolvedValue({ data: { applied: 1, duplicate: 0, stale: 0, rejected: 0 }, error: null });
+  });
+  it("stores the count through apply_gym_month_totals with the suffix as its order, and asks nothing else", async () => {
+    const response = await POST(signed(JSON.stringify({ events: [total] })));
+    expect([response.status, await response.json()]).toEqual([200, { accepted: 1, retry: [] }]);
+    expect(mocks.rpc).toHaveBeenCalledTimes(1);
+    expect(mocks.rpc).toHaveBeenCalledWith("apply_gym_month_totals", { p_events: [{
+      event_id: total.event_id, month: "2026-12-01", as_of: "2026-12-08", member_days: 812, seq: 1,
+    }] });
+    expect(mocks.single).not.toHaveBeenCalled();
+  });
+  it("sends a re-send's suffix as its seq, and several events in one call", async () => {
+    mocks.rpc.mockResolvedValueOnce({ data: { applied: 2, duplicate: 0, stale: 0, rejected: 0 }, error: null });
+    const resend = { ...total, event_id: `${total.event_id}:3`, memberDays: 830 };
+    const final = { event_id: "gym.month_total:2026-11-01:2026-11-30", type: "gym.month_total", month: "2026-11-01", memberDays: 1900, asOf: "2026-11-30" };
+    const response = await POST(signed(JSON.stringify({ events: [resend, final] })));
+    expect(await response.json()).toEqual({ accepted: 2, retry: [] });
+    const sent = (mocks.rpc.mock.calls[0]![1] as { p_events: { seq: number; member_days: number }[] }).p_events;
+    expect(sent.map((item) => [item.seq, item.member_days])).toEqual([[3, 830], [1, 1900]]);
+  });
+  it("counts held and older counts as accepted (nothing to retry: there is no member to be unknown)", async () => {
+    mocks.rpc.mockResolvedValueOnce({ data: { applied: 0, duplicate: 1, stale: 1, rejected: 0 }, error: null });
+    expect(await (await POST(signed(JSON.stringify({ events: [total, { ...total, event_id: "gym.month_total:2026-12-01:2026-12-08:2" }] })))).json()).toEqual({ accepted: 2, retry: [] });
+  });
+  it("answers 400 when the database refuses a count as impossible (a day after tomorrow), without retrying it", async () => {
+    mocks.rpc.mockResolvedValueOnce({ data: { applied: 0, duplicate: 0, stale: 0, rejected: 1 }, error: null });
+    const response = await POST(signed(JSON.stringify({ events: [total] })));
+    expect([response.status, await response.json()]).toEqual([400, { error: "invalid" }]);
+  });
+  it("answers 503 (the row stays queued and is retried) when the database is down or answers nonsense", async () => {
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: { message: "down" } });
+    expect((await POST(signed(JSON.stringify({ events: [total] })))).status).toBe(503);
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: null });
+    expect((await POST(signed(JSON.stringify({ events: [total] })))).status).toBe(503);
+  });
+  it("refuses a malformed total (400) without touching the database: a member, a wrong month, a mismatching id, a bad count", async () => {
+    for (const bad of [{ ...total, member: "ASSE0001" }, { ...total, month: "2026-12-02" }, { ...total, event_id: "gym.month_total:2026-12-01:2026-12-09" },
+      { ...total, memberDays: -5 }, { ...total, memberDays: 1.5 }, { ...total, asOf: "2027-01-02" }, { ...total, type: "gym.month_totals" }]) {
+      expect((await POST(signed(JSON.stringify({ events: [bad] })))).status).toBe(400);
+    }
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+  it("needs the signature like every other event", async () => {
+    const unsigned = new Request("https://rewards.example.test/api/webhooks/ahp-sync", { method: "POST", body: JSON.stringify({ events: [total] }), headers: { "content-type": "application/json" } });
+    expect((await POST(unsigned)).status).toBe(401);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+});
+
 describe("ahp-sync check-in webhook", () => {
   it("counts held events as accepted and hands back events for members it doesn't know", async () => {
     mocks.rpc.mockResolvedValueOnce({ data: { applied: 1, duplicate: 1, stale: 1, unknown: 1, unknown_ids: ["att:9999:2026-12-10:aa"] }, error: null });
