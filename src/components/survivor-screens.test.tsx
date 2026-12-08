@@ -71,7 +71,8 @@ describe("Holiday mode on Home", () => {
     home({ on: true, weeksUsed: 1, awayThisWeek: 1 });
     expect(screen.getByRole("img", { name: "1 of 3 away workouts this week" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Start workout" }).closest("form")?.getAttribute("action")).toBe("/api/survivor/workout-start");
-    expect(screen.getByText(/Mon,? 7 Dec/)).toBeTruthy();
+    // Scoped to the pass: the walkthrough can show the same date elsewhere on Home (QA, 8 Dec: flaky in full runs).
+    expect(document.querySelector(".holiday-pass")?.textContent).toMatch(/Mon,? 7 Dec/);
     // Even with an away workout logged, it can be ended; the week stays used.
     expect(screen.getByRole("switch", { name: "Holiday mode, on. Turn off" }).getAttribute("aria-checked")).toBe("true");
     expect(screen.getByText(/This week stays one of your holiday weeks/)).toBeTruthy();
