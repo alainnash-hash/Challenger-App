@@ -16,7 +16,7 @@ import type { WelcomeCopy } from "@/config/welcome";
 export const WELCOME_SEEN_KEY = "ahp_welcome_seen";
 // Before first paint: a phone that has seen the splash gets the short version, with no flash of the long one.
 export const welcomeGate = `try{if(localStorage.getItem("${WELCOME_SEEN_KEY}")!==null)document.documentElement.dataset.welcome="short"}catch(e){}`;
-const FULL_MS = 3400;
+const FULL_MS = 1200;
 // False in the server HTML and until the page's scripts have taken over, then true.
 const noSubscribe = () => () => {};
 const useReady = () => useSyncExternalStore(noSubscribe, () => true, () => false);

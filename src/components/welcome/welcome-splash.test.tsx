@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { welcomeCopy } from "@/config/welcome";
@@ -49,8 +50,19 @@ describe("the welcome splash", () => {
 
   it("puts focus on Join once the buttons are in, unless the member already moved it", () => {
     render(<WelcomeSplash copy={summer} enabled />);
-    act(() => { vi.advanceTimersByTime(3400); });
+    act(() => { vi.advanceTimersByTime(1200); });
     expect(document.activeElement?.textContent).toBe("Join Summer Survivor");
+  });
+
+  // QA, 8 Dec: on a first visit Join and Log in waited 2.45 s / 2.55 s for the logo (5.1 s to usable on a slow phone).
+  // The buttons now come in straight away while the branding keeps animating.
+  it("brings the buttons in straight away on a first visit, not after the logo", () => {
+    const css = readFileSync("src/app/globals.css", "utf8");
+    for (const cls of ["join-cta", "join-secondary", "welcome-terms"]) {
+      const rule = css.match(new RegExp(`(?:\\.welcome(?: \\.welcome-actions)? )?\\.${cls} \\{[^}]*animation: welcome-slide [^;]*`))![0];
+      const delay = Number(rule.match(/ ([0-9.]+)s both/)![1]);
+      expect(delay, cls).toBeLessThanOrEqual(0.3);
+    }
   });
 
   it("follows the screen the form is on, and the opening never replays after Back", () => {

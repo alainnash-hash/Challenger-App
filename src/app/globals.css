@@ -1768,7 +1768,7 @@ html[data-holiday] .rewards-cta[data-affordable="true"] { background: none; }
 /* ---------- Welcome splash (Nash, 7 Dec): the front door for anyone signed out ----------
    Nash, 7 Dec: the glow comes up, the logo appears near the middle and glides up, the buttons slide up, then the
    two lines type in. Only transform, opacity and filter move; everything is in place from the first paint.
-   Full: about 4.6 s (buttons ready at 3.4 s). :root[data-welcome="short"]: 1.2 s. A tap ([data-skipped]) jumps to the end. Reduced motion: a 300 ms fade. */
+   Full: about 4.6 s, but the buttons are in at once (QA, 8 Dec: they waited 2.45 s for the logo). :root[data-welcome="short"]: 1.2 s. A tap ([data-skipped]) jumps to the end. Reduced motion: a 300 ms fade. */
 .welcome { --welcome-ease: cubic-bezier(0.22, 1, 0.36, 1); --welcome-glide: cubic-bezier(0.7, 0, 0.2, 1); --welcome-green: #06E10B; --type-start: 3s; --type-step: 32ms; position: relative; min-height: 100dvh; overflow: hidden; background: #0E0F12; color: #F2F3F5; outline: none; }
 .welcome-glow { position: absolute; top: -32dvh; left: 50%; width: min(150vw, 980px); height: 82dvh; margin-left: calc(min(150vw, 980px) / -2); border-radius: 50%;
   background: radial-gradient(closest-side, rgb(6 225 11 / 0.34), rgb(6 225 11 / 0.12) 55%, rgb(6 225 11 / 0)); pointer-events: none;
@@ -1792,11 +1792,11 @@ html[data-holiday] .rewards-cta[data-affordable="true"] { background: none; }
 .welcome-actions { gap: 10px; }
 /* Until the page's scripts run, a tap on a button would do nothing, so the buttons take no taps yet. */
 .welcome:not([data-ready]) .welcome-bottom { pointer-events: none; }
-.welcome .welcome-actions .join-cta { min-height: 52px; background: var(--welcome-green); color: #000000; font-weight: 700; animation: welcome-slide 750ms var(--welcome-ease) 2.45s both; }
+.welcome .welcome-actions .join-cta { min-height: 52px; background: var(--welcome-green); color: #000000; font-weight: 700; animation: welcome-slide 750ms var(--welcome-ease) 0.1s both; }
 .welcome .welcome-actions .join-cta:hover { background: #2BEA30; }
-.welcome .welcome-actions .join-secondary { min-height: 52px; border: 1px solid rgb(255 255 255 / 0.22); background: transparent; color: #FFFFFF; font-weight: 600; animation: welcome-slide 750ms var(--welcome-ease) 2.55s both; }
+.welcome .welcome-actions .join-secondary { min-height: 52px; border: 1px solid rgb(255 255 255 / 0.22); background: transparent; color: #FFFFFF; font-weight: 600; animation: welcome-slide 750ms var(--welcome-ease) 0.18s both; }
 .welcome .welcome-actions :is(.join-cta, .join-secondary):focus-visible { outline: 2px solid #FFFFFF; outline-offset: 3px; }
-.welcome-terms { margin: 4px 0 0; color: rgb(242 243 245 / 0.5); font-size: 0.75rem; line-height: 1.5; text-align: center; animation: welcome-slide 750ms var(--welcome-ease) 2.65s both; }
+.welcome-terms { margin: 4px 0 0; color: rgb(242 243 245 / 0.5); font-size: 0.75rem; line-height: 1.5; text-align: center; animation: welcome-slide 750ms var(--welcome-ease) 0.26s both; }
 
 /* Later visits: everything already in place, a quick fade. */
 :root[data-welcome="short"] .welcome-logo { animation: none; }
