@@ -82,6 +82,11 @@ test("a rate-limited refresh keeps the member signed in, and the next visit refr
     await page.goto("/account");
     await expect(page).not.toHaveURL(/\/join/);
     expect((await context.cookies()).some((c) => c.name.endsWith("-auth-token"))).toBe(true);
+    // Home says it couldn't load and to try again, never the welcome screen or a 0 (Jimmy, 8 Dec).
+    await page.goto("/");
+    await expect(page).toHaveURL("/");
+    await expect(page.getByRole("alert").filter({ hasText: "We couldn’t load your progress. Please try again." })).toBeVisible();
+    await expect(page.getByLabel("Points unavailable")).toBeVisible();
   } finally { await request.post("http://127.0.0.1:3101/fixture/refresh-limit?on=0"); }
   const before = (await (await request.get("http://127.0.0.1:3101/fixture/stats")).json()).refreshes;
   await page.goto("/account");

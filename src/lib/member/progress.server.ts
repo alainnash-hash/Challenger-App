@@ -12,6 +12,7 @@ import { supabaseLinkStore } from "./store";
 import type { LinkIssue } from "./link";
 import type { AwayWorkout } from "@/lib/domain/survivor";
 import { isCoach } from "./coach";
+import { sessionEnded } from "@/lib/auth/session";
 import { homeFromRows, type MemberProgress, type SeasonRows } from "./progress";
 
 // Reads only the signed-in member's own rows, with their session: row level
@@ -24,10 +25,8 @@ export async function getMemberProgress(now: number): Promise<MemberProgress> {
     const client = await createClient();
     const { data: auth, error: authError } = await client.auth.getClaims();
     const userId = auth?.claims?.sub;
-    if (authError || !userId) {
-      const status = (authError as { status?: number } | null)?.status ?? 0;
-      return status >= 500 ? { kind: "unavailable" } : { kind: "signed_out" };
-    }
+    if (authError && !sessionEnded(authError)) return { kind: "unavailable" };
+    if (authError || !userId) return { kind: "signed_out" };
 
     const [memberRow, settings, days, balance, seasonRow, joined, away, completions, holiday, shares, workouts, ledger, workoutStart, seasonPoints, gamePlan, competes] = await Promise.all([
       client.from("members").select("id, first_name, nickname, status, link_issue, entitlements, clubfit_member_id, backfilled_at").eq("auth_user_id", userId).maybeSingle(),

@@ -4,6 +4,7 @@ import { avatarSrc } from "@/lib/profile/avatar";
 import { badgeSchema } from "@/lib/domain/badges";
 import type { CommunityData } from "@/lib/domain/community";
 import { badgesEnabled } from "@/lib/member/badges-flag.server";
+import { sessionEnded } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
 export type CommunityLoad =
@@ -23,6 +24,7 @@ export async function getCommunity(): Promise<CommunityLoad> {
     // The feed returns nothing to anyone who isn't a linked member anyway.
     const { data: auth, error: authError } = await client.auth.getClaims();
     const userId = auth?.claims?.sub;
+    if (authError && !sessionEnded(authError)) return { kind: "unavailable" };
     if (authError || !userId) return { kind: "signed_out" };
     const [memberRow, feed, goal] = await Promise.all([
       client.from("members").select("status").eq("auth_user_id", userId).maybeSingle(),

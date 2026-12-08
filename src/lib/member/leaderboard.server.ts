@@ -5,6 +5,7 @@ import { isCoach } from "./coach";
 import { weekOf, type LeaderboardSeason } from "@/lib/admin/leaderboard";
 import { localDate } from "@/lib/domain/attendance";
 import { createClient } from "@/lib/supabase/server";
+import { sessionEnded } from "@/lib/auth/session";
 import { ttlCache } from "@/lib/ttl-cache";
 
 // The Summer Survivor board for the signed-in member, with their own session:
@@ -43,6 +44,7 @@ export async function getBoard(now: number): Promise<BoardLoad> {
     const client = await createClient();
     const { data: auth, error: authError } = await client.auth.getClaims();
     const userId = auth?.claims?.sub;
+    if (authError && !sessionEnded(authError)) return { kind: "unavailable" };
     if (authError || !userId) return { kind: "signed_out" };
     // The remembered season counts only while it is still the running one (a day of slack for time zones).
     const day = new Date(now - 86_400_000).toISOString().slice(0, 10);
