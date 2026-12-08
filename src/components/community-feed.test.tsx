@@ -11,7 +11,7 @@ const fixture = {
   goal: { month: "December", current: 812, target: 1000, yours: 9, reward: "a free recovery session" },
   posts: [
     { id: "p1", author: { name: "Jess A.", initials: "JA", colour: "lime" }, postedAt: "2026-12-03T06:00:00Z", kind: "milestone",
-      text: "hit an 8-week streak", detail: "unlocked a free PT session", highFives: 14, photo: { src: "/sample/member-photo.jpg", alt: "Jess on the leg press" } },
+      text: "hit an 8-week streak", detail: "unlocked a free PT session", highFives: 14, photo: { src: "/fixture/post.jpg", alt: "Jess after leg day" } },
     { id: "p2", author: { name: "Dana K.", initials: "DK", colour: "orange" }, postedAt: "2026-12-03T03:00:00Z", kind: "question",
       text: "Anyone keen for a Saturday 7am run?", highFives: 6, replies: [
         { id: "r1", name: "Rico T.", initials: "RT", colour: "orange", postedAt: "2026-12-03T04:00:00Z", text: "I'm in." },
@@ -41,7 +41,7 @@ describe("Community presentation", () => {
     expect(screen.queryByText(/free recovery session|wins/)).toBeNull();
     expect(screen.getByText("hit an 8-week streak")).toBeTruthy();
     expect(screen.getByText("2h ago")).toBeTruthy();
-    expect(screen.getByRole("img", { name: "Jess on the leg press" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Jess after leg day" })).toBeTruthy();
     expect(screen.getByLabelText("14 high-fives")).toBeTruthy();
   });
   it("shows every comment right in the feed", () => {

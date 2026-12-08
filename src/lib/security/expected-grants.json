@@ -1,6 +1,6 @@
 {
   "v": 2,
-  "generatedFrom": "20261208080000_staff_never_compete.sql",
+  "generatedFrom": "20261208090000_coach_singlet_size.sql",
   "report": {
     "grants": [
       "attendance_days|authenticated|select",

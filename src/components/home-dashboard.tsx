@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ShieldCheck, Target } from "lucide-react";
+import { Flame, Shield, ShieldCheck } from "lucide-react";
 import { BonusMissionCard } from "./bonus-mission-card";
 import { RecipeHomeCard } from "./recipes/recipe-home-card";
 import { HolidayPass } from "./holiday-pass";
@@ -15,7 +15,8 @@ import { eligibleHomeMissions, homeDashboardSchema, missionProgressRatio } from 
 
 const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const numbers = new Intl.NumberFormat("en-AU");
-const pointsDate = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", timeZone: "UTC" });
+// The fire's colour climbs with the streak, at the streak badge steps (4, 8, 12 weeks): none, warm, hot, hotter, blue.
+export const streakHeat = (weeks: number) => (weeks >= 12 ? "blue" : weeks >= 8 ? "hotter" : weeks >= 4 ? "hot" : weeks >= 1 ? "warm" : "cold");
 const weeksAgo = (weeks: number) => (weeks === 1 ? "Last week" : `${weeks} weeks ago`);
 const historyLabels = { completed: "core mission met", protected: "protected (holiday or streak saver)", missed: "core mission not met" };
 
@@ -47,7 +48,7 @@ export function HomeDashboard({ data, state = "empty", top }: {
           <h2 id="home-intro-heading">Your progress, in one place</h2>
           {unavailable ? <p role="alert">We couldn’t load your progress. Please try again.</p>
             : state === "loading" ? <p role="status">Loading your progress…</p>
-            : <p>Link your gym membership to see your check-ins, streak and points. Your past visits count towards your streak too.</p>}
+            : <p>Link your gym membership to see your check-ins, streak and points.</p>}
           <Link href="/account" prefetch={false}>Open your account</Link>
         </section>
       )}
@@ -67,10 +68,11 @@ export function HomeDashboard({ data, state = "empty", top }: {
         {progress && <Link className="card-hit" href="/rewards" aria-label="Open Rewards: your streak rewards and points" />}
         <dl className="home-stats">
           <div>
-            <dt>Weekly streak</dt>
+            {/* Nash, 8 Dec: "just add a fire before the number that changes color instead of adding descriptions". */}
+            <dt className="sr-only">Weekly streak</dt>
             <dd className="home-streak">
-              <span className="home-streak-number" role={progress ? undefined : "img"} aria-label={progress ? undefined : "Weekly streak unavailable"}>{progress ? numbers.format(progress.weeklyStreak) : "—"}</span>
-              <span>{progress ? (progress.weeklyStreak === 1 ? "week in a row" : "weeks in a row") : "Not available yet"}</span>
+              <Flame className="home-streak-fire" data-heat={progress ? streakHeat(progress.weeklyStreak) : "cold"} size={30} aria-hidden="true" />
+              <span className="home-streak-number" role="img" data-empty={progress ? undefined : ""} aria-label={progress ? `${progress.weeklyStreak}-week streak` : "Weekly streak unavailable"}>{progress ? numbers.format(progress.weeklyStreak) : "—"}</span>
             </dd>
           </div>
           <div className="home-points">
@@ -78,17 +80,15 @@ export function HomeDashboard({ data, state = "empty", top }: {
             <dd aria-label={progress ? undefined : "Points unavailable"}>{progress ? numbers.format(progress.points) : "—"}</dd>
           </div>
         </dl>
-        {progress?.pointsFrom && <p className="home-muted home-points-note">Points count from {pointsDate.format(new Date(`${progress.pointsFrom}T00:00:00Z`))}. Your streak includes earlier visits.</p>}
         {progress && progress.history.length > 0 ? (
           <ol className="home-history" aria-label="Recent weekly streak history">
             {progress.history.map((status, index) => <li key={index} data-status={status} aria-label={`${weeksAgo(progress.history.length - index)}: ${historyLabels[status]}`} />)}
           </ol>
-        ) : progress && <p className="home-muted">Your weekly streak history will appear here.</p>}
-        {progress && <p className="home-savers">{`Savers: ${numbers.format(progress.savers)}`}</p>}
+        ) : null}
+        {progress && <p className="home-savers"><Shield size={16} aria-hidden="true" /><span role="img" aria-label={`${progress.savers} streak savers`}>{numbers.format(progress.savers)}</span></p>}
         {progress?.savedLastWeek && (
           <div className="home-streak-note home-saver-note" role="status"><ShieldCheck size={20} aria-hidden="true" /><p>We used a streak saver for last week</p></div>
         )}
-        <div className="home-streak-note"><Target size={20} aria-hidden="true" /><p>Keep checking in to build your weekly streak.</p></div>
       </TiltCard>
 
       <TiltCard max={4} still={!core} className="home-card home-core" aria-labelledby="home-core-heading">

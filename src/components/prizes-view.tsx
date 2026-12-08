@@ -36,8 +36,9 @@ export function PrizesView({ season, facts, place = null }: { season: Season; fa
         {/* Nash's photo (public/prizes/singlet.webp); the 4:5 frame crops any replacement to fit. */}
         <Image className="prizes-singlet-photo" src="/prizes/singlet.webp" alt="AHP Survivor singlet" width={752} height={940} sizes="(max-width: 520px) 60vw, 280px" priority />
         <h2 id="prizes-singlet">{season.reward ? `The ${season.reward}` : "The Survivor reward"}</h2>
-        <p className="prizes-muted">Hit {goalText(season)}{ends ? ` by ${ends}` : " by the end of the season"}. Everyone who makes it gets one.</p>
-        {season.joined && <div className="prizes-bars">
+        {!season.coach && <p className="prizes-muted">Hit {goalText(season)}{ends ? ` by ${ends}` : " by the end of the season"}. Everyone who makes it gets one.</p>}
+        {/* A coach picks a size with no target to hit (Nash, 8 Dec: "just let them pick"). */}
+        {season.joined && !season.coach && <div className="prizes-bars">
           <p><strong>{numbers.format(season.sessions)} of {numbers.format(season.target)} sessions</strong></p>
           <div className="season-bar" role="progressbar" aria-label="Your sessions" aria-valuemin={0} aria-valuemax={season.target}
             aria-valuenow={Math.min(season.sessions, season.target)} aria-valuetext={`${season.sessions} of ${season.target} sessions`}>
@@ -52,11 +53,8 @@ export function PrizesView({ season, facts, place = null }: { season: Season; fa
           </>}
         </div>}
         {/* The reveal at the target; the size itself is the pre-order below, open to anyone who has joined. */}
-        {/* Staff use the app but never win (Nash, 8 Dec: "use app, never compete"). */}
-        {season.coach ? <p className="prizes-muted">Coaches don’t get the singlet. Your sessions and points still count for you.</p> : <>
-          {reached && <SingletPanel season={season.name} target={season.target} endsOn={season.endsOn} running={season.running} singletSize={season.singletSize ?? null} pick={false} />}
-          <SingletLock season={season} />
-        </>}
+        {reached && !season.coach && <SingletPanel season={season.name} target={season.target} endsOn={season.endsOn} running={season.running} singletSize={season.singletSize ?? null} pick={false} />}
+        <SingletLock season={season} />
 
         <h3 className="prizes-subheading">How to earn it</h3>
         <ul className="prizes-earn">
@@ -83,7 +81,6 @@ export function PrizesView({ season, facts, place = null }: { season: Season; fa
         </section>
       )}
 
-      <p className="prizes-note">The board counts your visit, challenge and sharing points. Private bonuses and clinic visits count only for you.</p>
     </div>
   );
 }

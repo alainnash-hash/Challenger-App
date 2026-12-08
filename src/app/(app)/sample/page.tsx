@@ -69,8 +69,7 @@ function sampleCommunity(now: number, faces = false) {
       { id: "p0", author: { name: "Coach Dan", initials: "DN", colour: "blue", coach: true }, postedAt: ago(1), kind: "post",
         text: "Big week, team. Remember to book your recovery session after the heavy days.", highFives: 9 },
       { id: "p1", author: { name: "Jess A.", initials: "JA", colour: "lime", badge: "streak-8", ...face(faces) }, postedAt: ago(2), kind: "milestone",
-        text: "hit an 8-week streak", detail: "unlocked a free PT session", highFives: 14,
-        photo: { src: "/sample/member-photo.jpg", alt: "Jess on the leg press" } },
+        text: "hit an 8-week streak", detail: "unlocked a free PT session", highFives: 14 },
       { id: "p2", author: { name: "Dana K.", initials: "DK", colour: "orange", badge: "first-post" }, postedAt: ago(5), kind: "question",
         text: "Anyone keen for a Saturday 7am run before the 8am class? Looking for a buddy to keep me honest.", highFives: 6, replies: [
           { id: "r1", name: "Rico T.", initials: "RT", colour: "orange", badge: "early-bird", ...face(faces), postedAt: ago(4), text: "I am in. Meet at the front desk at 6:55?" },

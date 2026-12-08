@@ -34,6 +34,8 @@ describe("Community board", () => {
     expect(within(week).getByLabelText("3rd")).toBeTruthy();
     expect(within(week).getByLabelText("14th")).toBeTruthy();
     expect(within(week).getByText("The top 3 this week win bonus points.")).toBeTruthy();
+    // One short line on what the board leaves out (Nash, 8 Dec: "lessen the descriptions").
+    expect(screen.getByText("Private bonuses and clinic visits don’t show here.")).toBeTruthy();
   });
   it("in the pre-season, this week is practice and the season hasn't started", () => {
     render(<CommunityBoard board={{ ...board(false), week: { start: "2026-12-04", end: "2026-12-06", preseason: true }, seasonRows: [] }} />);

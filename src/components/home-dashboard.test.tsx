@@ -19,7 +19,7 @@ describe("Home dashboard presentation", () => {
     expect(screen.getByRole("heading", { name: "Home" })).toBeTruthy();
     expect(screen.getByLabelText("Points unavailable").textContent).toBe("—");
     expect(screen.getByLabelText("Weekly streak unavailable").textContent).toBe("—");
-    expect(screen.getByText(/Link your gym membership to see your check-ins/)).toBeTruthy();
+    expect(screen.getByText("Link your gym membership to see your check-ins, streak and points.")).toBeTruthy();
     expect(screen.queryByText("1,240")).toBeNull();
     expect(screen.queryByText("Summer Survivor")).toBeNull();
     expect(screen.queryByText(/free PT/)).toBeNull();
@@ -57,17 +57,32 @@ describe("Home dashboard presentation", () => {
   });
   it("shows how many streak savers are banked, and a kind note only when one was used for last week", () => {
     const { rerender } = render(<HomeDashboard data={{ ...fixture, savers: 2 }} />);
-    expect(screen.getByText("Savers: 2")).toBeTruthy();
+    expect(screen.getByLabelText("2 streak savers").textContent).toBe("2");
     expect(screen.queryByText("We used a streak saver for last week")).toBeNull();
     rerender(<HomeDashboard data={{ ...fixture, savers: 0, savedLastWeek: true }} />);
-    expect(screen.getByText("Savers: 0")).toBeTruthy();
+    expect(screen.getByLabelText("0 streak savers").textContent).toBe("0");
     const note = screen.getByText("We used a streak saver for last week");
     expect(note.closest("[role='status']")).toBeTruthy();
   });
   it("shows no savers line when there is no progress to show", () => {
     render(<HomeDashboard />);
-    expect(screen.queryByText(/^Savers:/)).toBeNull();
+    expect(screen.queryByLabelText(/streak savers$/)).toBeNull();
     expect(screen.queryByText(/streak saver/)).toBeNull();
+  });
+  // Nash, 8 Dec: "lessen the descriptions ... just add a fire before the number that changes color".
+  it("shows the streak as a fire and a number, the fire hotter as the streak grows, with no extra lines", () => {
+    const fire = (weeks: number) => {
+      cleanup();
+      const { container } = render(<HomeDashboard data={{ ...fixture, weeklyStreak: weeks }} />);
+      return container.querySelector(".home-streak-fire")?.getAttribute("data-heat");
+    };
+    expect([0, 1, 3, 4, 7, 8, 11, 12, 30].map(fire)).toEqual(["cold", "warm", "warm", "hot", "hot", "hotter", "hotter", "blue", "blue"]);
+    cleanup();
+    render(<HomeDashboard data={{ ...fixture, weeklyStreak: 6, pointsFrom: "2026-12-07" }} />);
+    expect(screen.getByLabelText("6-week streak").textContent).toBe("6");
+    expect(screen.queryByText(/weeks? in a row/)).toBeNull();
+    expect(screen.queryByText("Keep checking in to build your weekly streak.")).toBeNull();
+    expect(screen.queryByText(/Points count from/)).toBeNull();
   });
   it("labels a protected week as holiday or saver", () => {
     render(<HomeDashboard data={fixture} />);
@@ -75,7 +90,7 @@ describe("Home dashboard presentation", () => {
   });
   it("keeps zero distinct from unavailable and preserves ledger totals", () => {
     render(<HomeDashboard data={{ ...fixture, weeklyStreak: 0, points: -40 }} />);
-    expect(screen.getByText("0")).toBeTruthy();
+    expect(screen.getByLabelText("0-week streak").textContent).toBe("0");
     expect(screen.getByText("-40")).toBeTruthy();
     expect(screen.queryByLabelText("Points unavailable")).toBeNull();
   });

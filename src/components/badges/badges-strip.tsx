@@ -51,7 +51,7 @@ export function BadgesStrip({ badges, nextUpIds = [] }: { badges: readonly Badge
             </li>
           ))}
         </ul>
-      ) : <p className="account-help">No badges yet. You’ll earn them for streaks, challenges and more, and they show after your name in Community.</p>}
+      ) : <p className="account-help">No badges yet.</p>}
 
       {next.length > 0 && <>
         <h3 className="bdg-sub">Next up</h3>

@@ -51,6 +51,8 @@ describe("Rewards tab: the singlet and the goodies", () => {
     cleanup();
     rewardsTab({ optedIn: false, rank: null });
     expect(screen.getByRole("link", { name: "Show me on the board to compete" }).getAttribute("href")).toBe("/community?tab=board");
+    // The board explains what it leaves out; Rewards doesn't repeat it (Nash, 8 Dec: "if no need dont add").
+    expect(screen.queryByText(/count only for you/)).toBeNull();
   });
   it("shows nothing to collect at reception, even if a gym goal reward is passed (Nash, 7 Dec: not in the PDF)", () => {
     rewardsTab(null, { ...fixture, ready: [{ reward: "a free recovery session", why: "November gym goal" }] });
@@ -100,14 +102,19 @@ describe("Rewards tab: the singlet size pre-order", () => {
   });
 });
 
-// Staff "use app, never compete" (Nash, 8 Dec): no singlet, no goodies, nothing to pick or press for them.
+// Staff "use app, never compete" (Nash, 8 Dec), but they pick a singlet size like anyone joined
+// (Nash, 8 Dec: "just let them pick we just remove them from the dashboard list for just members").
 describe("a coach on the Rewards tab", () => {
-  it("says coaches don't get the singlet or rank for the goodies, with no size picker and no board button", () => {
+  it("picks a singlet size with no target to hit, and never ranks for the goodies", () => {
     render(<RewardsDashboard data={fixture}><PrizesView season={{ ...season, coach: true }} facts={facts} place={{ optedIn: false, rank: null }} /></RewardsDashboard>);
-    expect(screen.getByText("Coaches don’t get the singlet. Your sessions and points still count for you.")).toBeTruthy();
+    expect(screen.getAllByRole("radio").length).toBe(13);
+    expect(screen.getByRole("button", { name: "Lock in my size" })).toBeTruthy();
+    expect(screen.queryByText(/Hit .* by |Everyone who makes it|Earn it by/)).toBeNull();
+    expect(screen.getByText(/You can change it until/)).toBeTruthy();
+    expect(screen.queryByRole("progressbar", { name: "Your sessions" })).toBeNull();
+    expect(screen.queryByText(/don’t get the singlet/)).toBeNull();
+    expect(screen.queryByText(/you made it/i)).toBeNull();
     expect(screen.getByText("Coaches don’t rank for the goodies.")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Show me on the board to compete" })).toBeNull();
-    expect(screen.queryByRole("radio")).toBeNull();
-    expect(screen.queryByRole("button", { name: /Lock in my size|Save new size/ })).toBeNull();
   });
 });

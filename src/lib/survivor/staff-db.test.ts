@@ -111,14 +111,17 @@ describe("boards and awards", () => {
 });
 
 describe("the singlet and the gym goal", () => {
-  it("a staff member can't order a singlet; a customer can", async () => {
+  // Nash, 8 Dec (via Jimmy): "just let them pick we just remove them from the dashboard list for just members".
+  it("a coach picks and changes a singlet size like anyone joined, and the size is kept", async () => {
     const running = (await one<{ id: string }>("select id from public.seasons where slug = 'summer-survivor-2026'")).id;
     const staff = await member("staff");
     const customer = await member();
     for (const m of [staff, customer]) await db.query("insert into public.season_members (season_id, member_id) values ($1, $2)", [running, m.id]);
     const order = (m: Member) => as("authenticated", m.auth, () => one<{ r: { result: string } }>("select public.set_singlet_size('mens-m') as r")).then((x) => x.r.result);
-    expect(await order(staff)).toBe("staff");
+    expect(await order(staff)).toBe("saved");
     expect(await order(customer)).toBe("saved");
+    expect((await as("authenticated", staff.auth, () => one<{ r: { result: string } }>("select public.set_singlet_size('womens-l') as r"))).r.result).toBe("saved");
+    expect((await one<{ s: string }>("select singlet_size as s from public.season_members where member_id = $1", [staff.id])).s).toBe("womens-l");
   });
   it("the month's gym-goal reward goes to members with enough visits, never staff", async () => {
     const staff = await member("staff");

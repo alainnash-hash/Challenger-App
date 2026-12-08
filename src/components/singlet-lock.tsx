@@ -13,7 +13,7 @@ import { singletDay, singletPhase, singletSaved } from "@/lib/domain/singlet-pre
 // first pick after the cut-off is still taken). It sits on the singlet card on the Rewards tab, so nobody has to
 // reach the target first. The server decides everything (set_singlet_size); this only asks and shows what it said.
 type Props = {
-  season: SeasonGoal & { joined: boolean; singletSize?: string | null; singletOrderBy?: string | null; singletLocked?: boolean };
+  season: SeasonGoal & { joined: boolean; singletSize?: string | null; singletOrderBy?: string | null; singletLocked?: boolean; coach?: boolean };
 };
 
 export function SingletLock({ season }: Props) {
@@ -85,7 +85,7 @@ export function SingletLock({ season }: Props) {
           <p className="slk-note">
             {locked
               ? `Size changes have closed${until ? ` (${until})` : ""}. Once you save, your size can't be changed.`
-              : `${until ? `You can change it until ${until}.` : "You can change it until the order cut-off."} Earn it by hitting ${goalText(season)}.`}
+              : `${until ? `You can change it until ${until}.` : "You can change it until the order cut-off."}${season.coach ? "" : ` Earn it by hitting ${goalText(season)}.`}`}
           </p>
           <p className="slk-message" role="status" data-tone={message?.tone}>{message?.text}</p>
         </ActionForm>

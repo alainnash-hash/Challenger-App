@@ -36,7 +36,6 @@ function SeasonScene() {
         <UnderwaterLogo className="season-water" logo={false} />
         <p className="season-label">Summer season · Week 1 of 6</p>
         <h2>Summer Survivor</h2>
-        <p className="season-copy">Your check-ins and missions count automatically.</p>
         <div className="season-progress">
           <p><strong>4 of 20 sessions</strong><span>16 sessions to your AHP Survivor singlet</span></p>
           <div className="season-bar"><div style={{ width: "20%" }} /></div>

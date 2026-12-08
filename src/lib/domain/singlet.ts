@@ -31,8 +31,6 @@ export const singletReached = (season: { joined: boolean; week: number; sessions
 // they can change it until the season's order cut-off, after which 'locked' (a first pick still goes through).
 export const singletMessages: Record<string, { text: string; tone: "good" | "info" }> = {
   saved: { text: "Size saved.", tone: "good" },
-  // Staff use the app but never win the singlet (Nash, 8 Dec: "use app, never compete").
-  staff: { text: "Coaches don’t get the singlet.", tone: "info" },
   locked: { text: "Sizes are locked now, the order has gone in. Please ask reception if yours needs changing.", tone: "info" },
   not_current: { text: "Your membership isn’t current, so Survivor is paused. Please see reception.", tone: "info" },
   not_linked: { text: "Link your membership first", tone: "info" },

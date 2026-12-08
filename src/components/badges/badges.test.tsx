@@ -86,7 +86,7 @@ describe("the badges strip on Account", () => {
   it("with no badges yet, says so kindly, and still shows what's next", () => {
     render(<BadgesStrip badges={[badge("streak-4", { progress: prog(1, 4) })]} />);
     expect(screen.getByLabelText("0 of 11 earned")).toBeTruthy();
-    expect(screen.getByText(/No badges yet/)).toBeTruthy();
+    expect(screen.getByText("No badges yet.")).toBeTruthy();
     expect(screen.getByText("3 more weeks")).toBeTruthy();
   });
 

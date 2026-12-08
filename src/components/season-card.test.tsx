@@ -24,6 +24,12 @@ describe("season card", () => {
     expect(bar.getAttribute("aria-valuenow")).toBe("5");
     expect(bar.getAttribute("aria-valuemax")).toBe("21");
   });
+  // Nash, 8 Dec: "lessen the descriptions. if no need dont add".
+  it("adds no line when nothing needs explaining", () => {
+    const { container } = render(<HomeDashboard data={base} />);
+    expect(container.querySelector(".season-copy")).toBeNull();
+    expect(screen.queryByText(/count automatically/)).toBeNull();
+  });
   it("keeps the real count past the target while the bar stays full", () => {
     render(<HomeDashboard data={{ ...base, season: { ...base.season, sessions: 23 } }} />);
     expect(screen.getByText("23 of 21 sessions")).toBeTruthy();
@@ -58,12 +64,17 @@ describe("design-review sample page", () => {
   });
 });
 
-// Staff "use app, never compete" (Nash, 8 Dec): a coach's card keeps their progress but never offers the singlet.
+// Staff "use app, never compete" (Nash, 8 Dec): a coach's card keeps their progress, never says the singlet is
+// earned, and points them to pick a size (Nash, 8 Dec: "just let them pick").
 describe("a coach's season card", () => {
-  it("shows their sessions, says coaches don't get the singlet, and has no size panel even at the target", () => {
+  it("shows their sessions, asks for a size until they have one, and never says the singlet is earned", () => {
     render(<HomeDashboard data={{ ...base, season: { ...base.season, sessions: 21, coach: true } }} />);
     expect(screen.getByText("21 of 21 sessions")).toBeTruthy();
-    expect(screen.getByText("Coaches don’t get the singlet")).toBeTruthy();
+    expect(screen.getByText("Pick your singlet size")).toBeTruthy();
+    expect(screen.queryByText(/don’t get the singlet/)).toBeNull();
+    cleanup();
+    render(<HomeDashboard data={{ ...base, season: { ...base.season, sessions: 21, coach: true, singletSize: "mens-m" } }} />);
+    expect(screen.queryByText("Pick your singlet size")).toBeNull();
     expect(screen.queryByText(/is earned/)).toBeNull();
     expect(screen.queryByRole("radio")).toBeNull();
   });
