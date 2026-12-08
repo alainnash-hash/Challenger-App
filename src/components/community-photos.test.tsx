@@ -235,7 +235,7 @@ describe("profile photos in the feed", () => {
   });
   it("shows the photo in place of the initial", () => {
     const { container } = render(<CommunityFeed data={feedToCommunity([row({ avatar: FACE, mine: false })])} now={now} canPost />);
-    const face = container.querySelector(".community-avatar img");
+    const face = container.querySelector(".community-posts .community-avatar img");
     expect(face?.getAttribute("src")).toBe(`/api/profile/photo/${FACE}`);
     expect(face?.getAttribute("alt")).toBe("");
   });

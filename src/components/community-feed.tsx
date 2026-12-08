@@ -7,6 +7,7 @@ import { ActionForm } from "./action-form";
 import { CommunityComposer } from "./community-composer";
 import { HighFive } from "./high-five";
 import { Face } from "./face";
+import { GymAnnouncements } from "./gym-announcements";
 import { RemovePhoto } from "./remove-photo";
 
 const numbers = new Intl.NumberFormat("en-AU");
@@ -51,6 +52,8 @@ export function CommunityFeed({ data, state = "empty", now, timeZone = "Australi
       )}
 
       {community?.goal ? <GymGoal goal={community.goal} /> : null}
+
+      <GymAnnouncements now={now} />
 
       {community && community.posts.length > 0 ? (
         <ul className="community-posts">

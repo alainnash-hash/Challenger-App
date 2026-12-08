@@ -66,6 +66,21 @@ export function SeasonChallenges({ challenges, action, sideQuestFrom, sideQuestT
 }) {
   const [open, setOpen] = useState<string | null>(null);
   const shown = challenges.find((challenge) => challenge.id === open);
+  // Like a game (Nash, 8 Dec): next week's challenge shows, the weeks after it stay a secret until they come round:
+  // a plain row with the date it opens, nothing to tap ("if they click the secret challenge dont do anything").
+  const secret = (challenge: Challenge) => challenge.status === "upcoming" && challenge.week > week + 1;
+  const rowCopy = (challenge: Challenge, title: string) => <>
+    <span className="challenge-row-copy">
+      <span className="challenge-row-meta">Wk {challenge.week} · {weekDates(challenge.from, challenge.to)}</span>
+      <span className="challenge-row-title">{title}</span>
+      <span className="challenge-row-status">
+        {challenge.status === "done" && <Check size={14} aria-hidden="true" />}
+        {challenge.status === "upcoming" && <Lock size={13} aria-hidden="true" />}
+        {statusText(challenge)}
+      </span>
+    </span>
+    <span className="challenge-row-points">+{numbers.format(challenge.points)}</span>
+  </>;
   const quest = week < 6 ? "upcoming" : week === 6 ? "this_week" : "missed";
   const questText = quest === "this_week" ? "This week" : quest === "missed" ? "Closed" : sideQuestFrom ? `Opens ${opensOn(sideQuestFrom)}` : "Opens in week 6";
   return (
@@ -74,19 +89,11 @@ export function SeasonChallenges({ challenges, action, sideQuestFrom, sideQuestT
       <ul className="challenge-list">
         {challenges.map((challenge) => (
           <li key={challenge.id}>
-            <button type="button" className="challenge-row" data-status={challenge.status} aria-haspopup="dialog" onClick={() => setOpen(challenge.id)}
-              aria-label={`Week ${challenge.week}, ${weekDates(challenge.from, challenge.to)}: ${challenge.title}, ${numbers.format(challenge.points)} points, ${statusText(challenge)}. Open the rules`}>
-              <span className="challenge-row-copy">
-                <span className="challenge-row-meta">Wk {challenge.week} · {weekDates(challenge.from, challenge.to)}</span>
-                <span className="challenge-row-title">{challenge.title}</span>
-                <span className="challenge-row-status">
-                  {challenge.status === "done" && <Check size={14} aria-hidden="true" />}
-                  {challenge.status === "upcoming" && <Lock size={13} aria-hidden="true" />}
-                  {statusText(challenge)}
-                </span>
-              </span>
-              <span className="challenge-row-points">+{numbers.format(challenge.points)}</span>
-            </button>
+            {secret(challenge) ? <div className="challenge-row" data-status={challenge.status} data-secret="">{rowCopy(challenge, "Secret challenge")}</div>
+              : <button type="button" className="challenge-row" data-status={challenge.status} aria-haspopup="dialog" onClick={() => setOpen(challenge.id)}
+                aria-label={`Week ${challenge.week}, ${weekDates(challenge.from, challenge.to)}: ${challenge.title}, ${numbers.format(challenge.points)} points, ${statusText(challenge)}. Open the rules`}>
+                {rowCopy(challenge, challenge.title)}
+              </button>}
           </li>
         ))}
         <li>

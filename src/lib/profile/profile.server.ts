@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import type { MyProfile } from "@/components/you/profile-header";
@@ -9,7 +10,8 @@ import { avatarSrc } from "./avatar";
 // null when not linked or when it can't be read (You then shows the plain heading).
 const profileSchema = z.object({ name: z.string().min(1).max(40), nickname: z.string().max(40).nullable(), avatar: z.uuid().nullable() });
 
-export async function loadMyProfile(): Promise<MyProfile | null> {
+// cache: the top bar's face and You's heading share one read per request.
+export const loadMyProfile = cache(async (): Promise<MyProfile | null> => {
   try {
     const client = await createClient();
     const { data, error } = await client.rpc("my_profile");
@@ -20,4 +22,4 @@ export async function loadMyProfile(): Promise<MyProfile | null> {
   } catch {
     return null;
   }
-}
+});

@@ -195,7 +195,8 @@ export default async function SamplePage({ searchParams }: { searchParams: Promi
     <>
       <p className="sample-banner" role="note">Sample data for design review. Not real member data.</p>
       <ActionNotice />
-      <HomeDashboard data={{ ...sample, season }} />
+      {/* ?history=0: a new member with no finished weeks yet (the empty streak bars). */}
+      <HomeDashboard data={{ ...sample, season, ...(params.history === "0" ? { history: [], weeklyStreak: 0 } : {}) }} />
       <hr className="sample-divider" />
       <MissionsDashboard data={{ core: sample.core, entitlements: sample.entitlements, bonusMissions: sample.bonusMissions, workouts: sampleWorkouts, season }} />
       <hr className="sample-divider" />

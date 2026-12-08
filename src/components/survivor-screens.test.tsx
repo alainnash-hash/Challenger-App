@@ -181,10 +181,10 @@ describe("Summer Survivor on Missions", () => {
         { id: "c6", week: 6, title: "2027 Game Plan", body: "Set 3 goals.", points: 50, proof: "goals" as const, from: "2027-01-11", to: "2027-01-17", status: "upcoming" as const },
       ];
       const withList = () => ({ ...challenge("scan", { title: "Christmas Countdown 25" }), challenges: list });
-      it("every row and the side quest are buttons that open a sheet", () => {
-        render(<SurvivorMissions season={withList()} />);
+      it("every row but the secret ones, and the side quest, are buttons that open a sheet", () => {
+        render(<SurvivorMissions season={{ ...withList(), week: 3 }} />);
         const rows = screen.getAllByRole("button", { name: /Open the rules$/ });
-        expect(rows).toHaveLength(5);
+        expect(rows).toHaveLength(4); // week 6 is still a secret in week 3
         expect(screen.getByRole("button", { name: /^Week 4, 28 Dec – 3 Jan: The Summer K, 50 points, Opens Mon 28 Dec/ })).toBeTruthy();
         expect(screen.getByRole("button", { name: /Week 1, 7–13 Dec: Summer Benchmark, 50 points, Done/ })).toBeTruthy();
       });
@@ -199,14 +199,31 @@ describe("Summer Survivor on Missions", () => {
         expect(sheet.textContent).toContain("Sunday 20 December, 11:59pm");
         expect(within(sheet).getByRole("button", { name: "Mark as done" }).closest("form")?.getAttribute("action")).toBe("/api/survivor/challenge");
       });
-      it("a future week can be read but not done", () => {
-        render(<SurvivorMissions season={withList()} />);
+      it("next week can be read but not done", () => {
+        render(<SurvivorMissions season={{ ...withList(), week: 3 }} />);
         fireEvent.click(screen.getByRole("button", { name: /The Summer K/ }));
         const sheet = screen.getByRole("dialog", { name: "The Summer K" });
         expect(sheet.textContent).toContain("Hit 10,000 steps every day for all 7 days.");
         expect(sheet.textContent).toContain("Sunday 3 January, 11:59pm");
         expect((within(sheet).getByRole("button", { name: /^Opens Monday 28 December$/ }) as HTMLButtonElement).disabled).toBe(true);
         expect(within(sheet).queryByRole("button", { name: "Mark as done" })).toBeNull();
+      });
+      // Nash, 8 Dec: "like a game when its not yet the current week its a sceret like greyed out. but just show whats next".
+      // Nash, 8 Dec: "if they click the secret challenge dont do anything. theres a date already": a plain row, not a button.
+      it("weeks after next stay secret: no title, no rules, nothing to tap, just the date it opens", () => {
+        render(<SurvivorMissions season={withList()} />);
+        const list = document.querySelector(".challenge-list")!;
+        const row = list.querySelector("[data-secret]")!;
+        expect(row.tagName).not.toBe("BUTTON");
+        expect(row.textContent).toContain("Secret challenge");
+        expect(row.textContent).toContain("Opens Mon 28 Dec");
+        expect(list.querySelectorAll("[data-secret]")).toHaveLength(2);
+        expect(screen.queryByRole("button", { name: /Secret challenge|The Summer K|2027 Game Plan/ })).toBeNull();
+        expect(list.textContent).not.toContain("The Summer K");
+        expect(list.textContent).not.toContain("2027 Game Plan");
+        fireEvent.click(row);
+        expect(screen.queryByRole("dialog")).toBeNull();
+        expect(screen.getByRole("button", { name: /Christmas Countdown 25, 50 points, This week/ }).hasAttribute("data-secret")).toBe(false);
       });
       // Benchmarks are live, so the side quest shows its real state (Jimmy, 7 Dec): opens in week 6 with its date,
       // then the retest in Benchmarks on the profile.

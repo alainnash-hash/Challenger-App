@@ -27,6 +27,19 @@ describe("Home dashboard presentation", () => {
     expect(screen.getByRole("link", { name: "Open your account" }).getAttribute("href")).toBe("/account");
     expect(screen.getByRole("img", { name: "Weekly streak unavailable" })).toBeTruthy();
   });
+  // Nash, 8 Dec: "can you just have like a empty one so it doesnt look empty".
+  it("always shows 8 week bars, empty ones for weeks with no history yet", () => {
+    const { container, unmount } = render(<HomeDashboard data={{ ...fixture, history: [] }} />);
+    const bars = () => [...container.querySelectorAll(".home-history li")];
+    expect(bars()).toHaveLength(8);
+    expect(bars().every((bar) => !bar.hasAttribute("data-status"))).toBe(true);
+    unmount();
+    const again = render(<HomeDashboard data={fixture} />);
+    const filled = [...again.container.querySelectorAll(".home-history li")];
+    expect(filled).toHaveLength(8);
+    expect(filled.slice(5).map((bar) => bar.getAttribute("data-status"))).toEqual(["completed", "protected", "missed"]);
+    expect(filled.slice(0, 5).every((bar) => !bar.hasAttribute("data-status"))).toBe(true);
+  });
   it("renders supplied values, local attendance and eligible missions", () => {
     render(<HomeDashboard data={fixture} />);
     expect(screen.getByRole("heading", { name: "Hi, Member One" })).toBeTruthy();

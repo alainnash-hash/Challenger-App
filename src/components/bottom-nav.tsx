@@ -27,9 +27,10 @@ export function BottomNav() {
           <Link
             key={href}
             href={href}
-            // Default prefetch: each tab's shell and loading screen come in advance, its member data on the tap.
-            // Full prefetch (Nash, 4 Dec: "can it be more faster") loaded all four tabs' data on every page view:
-            // 85 Supabase requests per Home view in the e2e fixture, 32 now (Nash, 8 Dec: "improve speed").
+            // Load each tab, data and all, in advance, so a tap opens it at once (Nash, 4 Dec: "can it be more faster";
+            // 8 Dec: "switching tabs and opening. how do we make it instant"). Default prefetch saved Supabase reads
+            // (85 -> 32 per Home view in the e2e fixture) but made every tap wait for the server. Any action refreshes it.
+            prefetch
             className="bottom-nav-link"
             aria-current={pathname === href ? "page" : undefined}
           >

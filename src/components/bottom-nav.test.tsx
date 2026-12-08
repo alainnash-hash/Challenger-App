@@ -12,13 +12,11 @@ import { BottomNav } from "./bottom-nav";
 afterEach(cleanup);
 
 describe("bottom navigation", () => {
-  // Nash, 8 Dec: "improve speed". Full prefetch loaded every tab's member data on every page view; the default
-  // prefetch loads only up to each tab's loading screen.
-  it("prefetches the tabs without their member data", () => {
+  // Nash, 8 Dec: "switching tabs and opening. how do we make it instant". Each tab comes in advance with its data.
+  it("prefetches every tab with its member data", () => {
     links.prefetch.length = 0;
     render(<BottomNav />);
-    expect(links.prefetch).toHaveLength(4);
-    expect(links.prefetch.every((value) => value === undefined || value === null)).toBe(true);
+    expect(links.prefetch).toEqual([true, true, true, true]);
   });
   it.each([
     ["/", "Home"],

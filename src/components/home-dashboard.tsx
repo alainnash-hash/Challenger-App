@@ -18,7 +18,8 @@ const numbers = new Intl.NumberFormat("en-AU");
 // The fire's colour climbs with the streak, at the streak badge steps (4, 8, 12 weeks): none, warm, hot, hotter, blue.
 export const streakHeat = (weeks: number) => (weeks >= 12 ? "blue" : weeks >= 8 ? "hotter" : weeks >= 4 ? "hot" : weeks >= 1 ? "warm" : "cold");
 const weeksAgo = (weeks: number) => (weeks === 1 ? "Last week" : `${weeks} weeks ago`);
-const historyLabels = { completed: "core mission met", protected: "protected (holiday or streak saver)", missed: "core mission not met" };
+const historyWeeks = 8; // summariseWeeks sends at most 8 finished weeks
+const historyLabels ={ completed: "core mission met", protected: "protected (holiday or streak saver)", missed: "core mission not met" };
 
 // Connect data only after a server adapter verifies an active linked member.
 export function HomeDashboard({ data, state = "empty", top }: {
@@ -80,11 +81,13 @@ export function HomeDashboard({ data, state = "empty", top }: {
             <dd aria-label={progress ? undefined : "Points unavailable"}>{progress ? numbers.format(progress.points) : "—"}</dd>
           </div>
         </dl>
-        {progress && progress.history.length > 0 ? (
+        {/* Always 8 bars: weeks with no history yet stay empty, so a new member's card isn't bare (Nash, 8 Dec). */}
+        {progress && (
           <ol className="home-history" aria-label="Recent weekly streak history">
+            {Array.from({ length: Math.max(0, historyWeeks - progress.history.length) }, (_, index) => <li key={`empty-${index}`} aria-hidden="true" />)}
             {progress.history.map((status, index) => <li key={index} data-status={status} aria-label={`${weeksAgo(progress.history.length - index)}: ${historyLabels[status]}`} />)}
           </ol>
-        ) : null}
+        )}
         {progress && <p className="home-savers"><Shield size={16} aria-hidden="true" /><span role="img" aria-label={`${progress.savers} streak savers`}>{numbers.format(progress.savers)}</span></p>}
         {progress?.savedLastWeek && (
           <div className="home-streak-note home-saver-note" role="status"><ShieldCheck size={20} aria-hidden="true" /><p>We used a streak saver for last week</p></div>
