@@ -48,7 +48,8 @@ test("email code sign-in, session refresh and sign-out through the real SDK", as
 });
 
 // The bottom nav loads Home and Missions with their member data in advance, Rewards and Community without
-// (Nash, 8 Dec: "lets do 2 first"): about 50 requests to Supabase in this fixture for one Home view (86 with all four).
+// (Nash, 8 Dec: "lets do 2 first"), and Home and Missions read in one call (my_home): 18 requests to Supabase in this
+// fixture for one Home view (about 50 with separate reads, 86 with all four tabs).
 // This keeps it from growing unnoticed.
 test("a Home view stays within its Supabase request budget", async ({ page, request }) => {
   await page.goto("/join");
@@ -62,7 +63,7 @@ test("a Home view stays within its Supabase request budget", async ({ page, requ
   await page.waitForLoadState("networkidle");
   await page.waitForTimeout(1500);
   const after = await (await request.get("http://127.0.0.1:3101/fixture/stats")).json();
-  expect(after.requests - before.requests).toBeLessThanOrEqual(60);
+  expect(after.requests - before.requests).toBeLessThanOrEqual(25);
 });
 
 // Supabase counts refreshes per address, and every member's refresh comes from our server, so at launch a busy

@@ -1887,6 +1887,10 @@ export type Database = {
       i_compete: { Args: Record<PropertyKey, never>; Returns: boolean }
       admin_reset_display_name: { Args: { p_member_number: string; p_staff: string }; Returns: Json }
       display_name_problem: { Args: { p_name: string }; Returns: string | null }
+      my_home: {
+        Args: { p_ledger_since: string; p_ledger_sources: string[]; p_season_from: string }
+        Returns: Json
+      }
       my_profile: { Args: Record<PropertyKey, never>; Returns: Json }
       profile_photo_access: { Args: { p_photo: string }; Returns: { path: string }[] }
       remove_profile_photo: { Args: Record<PropertyKey, never>; Returns: Json }

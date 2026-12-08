@@ -1,6 +1,6 @@
 {
   "v": 2,
-  "generatedFrom": "20261208090000_coach_singlet_size.sql",
+  "generatedFrom": "20261208100000_my_home.sql",
   "report": {
     "grants": [
       "attendance_days|authenticated|select",
@@ -40,6 +40,7 @@
       "public.leaderboard_season()|authenticated|execute",
       "public.leaderboard_week(date)|authenticated|execute",
       "public.my_badges()|authenticated|execute",
+      "public.my_home(date,timestamp with time zone,text[])|authenticated|execute",
       "public.my_points_balance()|authenticated|execute",
       "public.my_profile()|authenticated|execute",
       "public.my_season_points()|authenticated|execute",
@@ -459,6 +460,7 @@
       "public.month_checkins(date,uuid)|definer|search_path=\"\"",
       "public.month_gym_total(date)|definer|search_path=\"\"",
       "public.my_badges()|definer|search_path=\"\"",
+      "public.my_home(date,timestamp with time zone,text[])|invoker|search_path=\"\"",
       "public.my_points_balance()|definer|search_path=\"\"",
       "public.my_profile()|definer|search_path=\"\"",
       "public.my_season_points()|definer|search_path=\"\"",

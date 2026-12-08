@@ -7,6 +7,7 @@ import { recapLedgerSources } from "@/lib/domain/recap";
 import { getServerEnv } from "@/lib/env.server";
 import { takeRateLimit } from "@/lib/security/rate-limit";
 import { createClient } from "@/lib/supabase/server";
+import type { Database } from "@/lib/database.types";
 import { backfill } from "./link";
 import { supabaseLinkStore } from "./store";
 import type { LinkIssue } from "./link";
@@ -19,7 +20,10 @@ import { homeFromRows, type MemberProgress, type SeasonRows } from "./progress";
 // security limits every query to them, so no member id is passed around.
 // Speed (Nash, 4 Dec: "should be less than 1 sec"): the session is checked
 // locally (getClaims verifies the token's signature with the project's public
-// key, no network call), then every read goes out at once, in one round.
+// key, no network call), then everything comes back in one database call,
+// my_home (migration 20261208100000; live load test, 8 Dec: 16 separate reads per
+// page queued a crowd opening the app at once). It runs as the member, so row
+// level security still limits every row to them.
 export async function getMemberProgress(now: number): Promise<MemberProgress> {
   try {
     const client = await createClient();
@@ -28,40 +32,23 @@ export async function getMemberProgress(now: number): Promise<MemberProgress> {
     if (authError && !sessionEnded(authError)) return { kind: "unavailable" };
     if (authError || !userId) return { kind: "signed_out" };
 
-    const [memberRow, settings, days, balance, seasonRow, joined, away, completions, holiday, shares, workouts, ledger, workoutStart, seasonPoints, gamePlan, competes] = await Promise.all([
-      client.from("members").select("id, first_name, nickname, status, link_issue, entitlements, clubfit_member_id, backfilled_at").eq("auth_user_id", userId).maybeSingle(),
-      // "*": the bonus points arrive with migration 20261206010000; this read works before and after it.
-      client.from("settings").select("*").single(),
-      // Newest first; about two and a half years of visits is plenty for a streak.
-      client.from("attendance_days").select("local_date, kinds").order("local_date", { ascending: false }).limit(1000),
-      client.rpc("my_points_balance"),
-      // The season still running or coming up (a day of slack for time zones;
-      // survivorProgress works out whether it is running today), with its live
-      // missions (members can't read archived ones).
-      // "*": singlet_order_cutoff (the singlet pre-order cut-off) arrives with its migration; this read works before and after it.
-      client.from("seasons").select("*, season_missions(id, week, title, body, place, alt_title, alt_body, unlocks_on, points, proof)")
-        .gte("ends_on", new Date(now - 86_400_000).toISOString().slice(0, 10)).order("starts_on").limit(1).maybeSingle(),
-      // The member's own Survivor rows, for every season; matched to the season below.
-      client.from("season_members").select("season_id, singlet_size"),
-      client.from("away_workouts").select("local_date").order("local_date", { ascending: false }).limit(400),
-      client.from("mission_completions").select("mission_id, completed_on, result_seconds"),
-      // "*": ended_at arrives with migration 20261205150000; this read works before and after it.
-      client.from("holiday_weeks").select("*"),
-      client.from("share_claims").select("week_start").order("week_start", { ascending: false }).limit(100),
-      memberWorkouts(client),
-      // The "Last week" card's non-visit points. The gym's time zone isn't known yet in
-      // this round, so take every such row from the last 15 days (more than any week
-      // plus the last one can span in any time zone) and let weeklyRecap pick the week.
-      client.from("points_ledger").select("amount, source_type, created_at").in("source_type", [...recapLedgerSources])
-        .gte("created_at", new Date(now - 15 * 86_400_000).toISOString()).limit(500),
-      openWorkout(client, now),
-      // The member's own season points (Evan's season: 20 sessions AND 600 points).
-      client.rpc("my_season_points"),
-      // The member's own Game Plan goals (RLS: only theirs); unreadable just means none.
-      client.from("game_plan_goals").select("season_id, goals"),
-      // Staff and the not-competing list (Nash, 8 Dec: "use app, never compete"); unreadable: shown as usual.
-      client.rpc("i_compete"),
-    ]);
+    const { data: answer, error: answerError } = await client.rpc("my_home", {
+      // The season still running or coming up (a day of slack for time zones; survivorProgress works out whether it is
+      // running today). The "Last week" card's non-visit points: every such row from the last 15 days (more than any
+      // week plus the last one can span in any time zone); weeklyRecap picks the week.
+      p_season_from: new Date(now - 86_400_000).toISOString().slice(0, 10),
+      p_ledger_since: new Date(now - 15 * 86_400_000).toISOString(),
+      p_ledger_sources: [...recapLedgerSources],
+    });
+    if (answerError || !answer) return { kind: "unavailable" };
+    const h = answer as unknown as HomeAnswer;
+    // Each part in the shape the separate reads had, so everything below reads it the same way.
+    const ok = <T>(data: T) => ({ data, error: null });
+    const [memberRow, settings, days, balance, seasonRow, joined, away, completions, holiday, shares, ledger, seasonPoints, gamePlan, competes] = [
+      ok(h.member), ok(h.settings), ok(h.days), ok(h.balance), ok(h.season), ok(h.joined), ok(h.away), ok(h.completions), ok(h.holiday),
+      ok(h.shares), ok(h.ledger), ok(h.season_points), ok(h.game_plan), ok(h.competes)] as const;
+    const workouts = memberWorkouts(h.assigned ?? [], h.everyone ?? []);
+    const workoutStart = openWorkout(h.workout_start, now);
     if (memberRow.error) return { kind: "unavailable" };
     const member = memberRow.data;
     if (!member || member.status !== "active") {
@@ -113,17 +100,35 @@ export async function getMemberProgress(now: number): Promise<MemberProgress> {
   }
 }
 
-type Client = Awaited<ReturnType<typeof createClient>>;
+type Rows = Database["public"]["Tables"];
+type Row<T extends keyof Rows> = Rows[T]["Row"];
+// my_home's answer: the same columns the separate reads selected.
+type HomeAnswer = {
+  member: Pick<Row<"members">, "id" | "first_name" | "nickname" | "status" | "link_issue" | "entitlements" | "clubfit_member_id" | "backfilled_at"> | null;
+  settings: Row<"settings"> | null;
+  days: Pick<Row<"attendance_days">, "local_date" | "kinds">[];
+  balance: number;
+  season: (Row<"seasons"> & { season_missions: Pick<Row<"season_missions">, "id" | "week" | "title" | "body" | "place" | "alt_title" | "alt_body" | "unlocks_on" | "points" | "proof">[] }) | null;
+  joined: Pick<Row<"season_members">, "season_id" | "singlet_size">[];
+  away: Pick<Row<"away_workouts">, "local_date">[];
+  completions: Pick<Row<"mission_completions">, "mission_id" | "completed_on" | "result_seconds">[];
+  holiday: Row<"holiday_weeks">[];
+  shares: Pick<Row<"share_claims">, "week_start">[];
+  assigned: { completed_at: string | null; workouts: WorkoutRow }[] | null;
+  everyone: WorkoutRow[] | null;
+  ledger: Pick<Row<"points_ledger">, "amount" | "source_type" | "created_at">[];
+  workout_start: { workout: string; started_at: string } | null;
+  season_points: number | null;
+  game_plan: Pick<Row<"game_plan_goals">, "season_id" | "goals">[];
+  competes: boolean | null;
+};
 
 // The member's timed away workout, if one is running (migration 20261205200000).
-// The start time is the server's. Over 4 hours it has expired. Unreadable (or
-// before the migration) means none, never an error on Home.
+// The start time is the server's. Over 4 hours it has expired. None or unreadable means none, never an error on Home.
 const awayKinds = new Set(["run", "walk", "swim", "ride", "home", "other"]);
-async function openWorkout(client: Client, now: number): Promise<{ workout: AwayWorkout; startedAt: string } | null> {
+function openWorkout(data: HomeAnswer["workout_start"], now: number): { workout: AwayWorkout; startedAt: string } | null {
   try {
-    const from = client.from.bind(client) as unknown as (table: string) => { select: (columns: string) => { maybeSingle: () => PromiseLike<{ data: { workout: string; started_at: string } | null; error: unknown }> } };
-    const { data, error } = await from("workout_starts").select("workout, started_at").maybeSingle();
-    if (error || !data || !awayKinds.has(data.workout)) return null;
+    if (!data || !awayKinds.has(data.workout)) return null;
     const started = Date.parse(data.started_at);
     if (!Number.isFinite(started) || now - started >= 4 * 3_600_000) return null;
     return { workout: data.workout as AwayWorkout, startedAt: new Date(started).toISOString() };
@@ -138,21 +143,14 @@ async function openWorkout(client: Client, now: number): Promise<{ workout: Away
 // Can't be read: shown as none.
 type WorkoutRow = { id: string; title: string; coach_name: string; note: string | null; due_on: string; points: number;
   workout_exercises: { position: number; name: string; detail: string | null }[] | null };
-const workoutColumns = "id, title, coach_name, note, due_on, points, workout_exercises(position, name, detail)";
-async function memberWorkouts(client: Client) {
-  const [assigned, everyone] = await Promise.all([
-    client.from("workout_assignments").select(`completed_at, workouts!inner(${workoutColumns})`).limit(50),
-    client.from("workouts").select(workoutColumns).eq("for_everyone", true).limit(10),
-  ]);
-  if (assigned.error || !assigned.data) return [];
+function memberWorkouts(assigned: { completed_at: string | null; workouts: WorkoutRow }[], everyone: WorkoutRow[]) {
   const view = (workout: WorkoutRow, done: boolean) => ({
     id: workout.id, title: workout.title, coach: workout.coach_name, note: workout.note, dueOn: workout.due_on, points: workout.points, done,
     exercises: [...(workout.workout_exercises ?? [])].sort((a, b) => a.position - b.position).map(({ name, detail }) => ({ name, detail })),
   });
-  const mine = assigned.data.map((row) => view(row.workouts as unknown as WorkoutRow, row.completed_at !== null));
+  const mine = assigned.map((row) => view(row.workouts, row.completed_at !== null));
   const seen = new Set(mine.map((workout) => workout.id));
-  // A failed read of the shared ones still shows the member's own.
-  const open = everyone.error ? [] : ((everyone.data ?? []) as unknown as WorkoutRow[]).filter((workout) => !seen.has(workout.id)).map((workout) => view(workout, false));
+  const open = everyone.filter((workout) => !seen.has(workout.id)).map((workout) => view(workout, false));
   return [...mine, ...open].sort((a, b) => Number(a.done) - Number(b.done) || a.dueOn.localeCompare(b.dueOn));
 }
 
