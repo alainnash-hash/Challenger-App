@@ -34,7 +34,7 @@ describe("Benchmarks on Missions ships dark", () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 
-  it("in the season, the line sits right under the week's Summer Benchmark card, above the season list", () => {
+  it("in the season, the line sits right under the week's Summer Benchmark card; the season list is in the Challenges tab", () => {
     vi.stubGlobal("fetch", vi.fn());
     const season = {
       label: "Summer season", name: "Summer Survivor", week: 1, weeks: 6, sessions: 3, target: 20, reward: "singlet", targetPoints: 600, points: 95,
@@ -49,7 +49,7 @@ describe("Benchmarks on Missions ships dark", () => {
     const link = screen.getByRole("link", { name: "Set your other benchmarks in your profile" });
     expect(screen.getAllByRole("link", { name: /other benchmarks/ })).toHaveLength(1);
     expect(card.nextElementSibling).toBe(link);
-    expect(link.compareDocumentPosition(screen.getByRole("heading", { name: "Season challenges" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Season challenges" })).toBeNull(); // in the Challenges tab (Nash, 8 Dec)
   });
 
   it("when off, there is no line to the benchmarks either", () => {

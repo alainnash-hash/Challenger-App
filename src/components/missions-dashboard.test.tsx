@@ -1,5 +1,8 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+
+// The Summer Survivor buttons refresh the page after they act.
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 import { MissionsDashboard } from "./missions-dashboard";
 
 afterEach(cleanup);
@@ -67,11 +70,55 @@ describe("Missions presentation", () => {
     const challenges = screen.getByRole("tab", { name: "Challenges" });
     fireEvent.click(challenges);
     await waitFor(() => expect(challenges.getAttribute("aria-selected")).toBe("true"));
-    expect(screen.getByRole("tabpanel", { name: "Challenges" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Monthly challenge" })).toBeTruthy();
+    const panel = screen.getByRole("tabpanel", { name: "Challenges" });
+    expect(panel.textContent).toBe("Your challenges will appear once your membership is linked.");
+    // The two never-built placeholders are gone (Nash, 8 Dec: the tab looked empty).
+    expect(screen.queryByText(/Monthly challenge|Explore what’s included|explorer path/i)).toBeNull();
     expect(screen.queryByRole("heading", { name: "Your next workout" })).toBeNull();
     expect(screen.queryByText(/free gym merch|free smoothie|earned|12 visits/i)).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: "This week" }));
     await waitFor(() => expect(screen.getByRole("heading", { name: "Your next workout" })).toBeTruthy());
+  });
+
+  // Nash, 8 Dec ("thats good"): the season's week-by-week list lives in the Challenges tab; this week's card stays on top.
+  describe("the Challenges tab holds the season list", () => {
+    const challenges = [
+      { id: "c1", week: 1, title: "Summer Benchmark", body: "Row 1,000 m for time.", points: 50, proof: "time" as const, from: "2026-12-07", to: "2026-12-13", status: "done" as const, resultSeconds: 245 },
+      { id: "c2", week: 2, title: "Christmas Countdown 25", body: "12 exercises × 25 reps.", points: 50, proof: "scan" as const, from: "2026-12-14", to: "2026-12-20", status: "this_week" as const },
+      { id: "c4", week: 4, title: "The Summer K", body: "10,000 steps every day for 7 days.", points: 50, proof: "honour" as const, from: "2026-12-28", to: "2027-01-03", status: "upcoming" as const },
+    ];
+    const season = {
+      label: "Summer season", name: "Summer Survivor", week: 2, weeks: 6, sessions: 3, target: 20, reward: null, startsOn: "2026-12-07",
+      mission: { id: "c2", title: "Christmas Countdown 25", body: "12 exercises × 25 reps.", place: "challenge" as const, proof: "scan" as const, points: 50, done: false },
+      share: { points: 10, claimed: false }, challenges,
+    };
+    const openChallenges = async () => {
+      const tab = screen.getByRole("tab", { name: "Challenges" });
+      fireEvent.click(tab);
+      await waitFor(() => expect(tab.getAttribute("aria-selected")).toBe("true"));
+      return screen.getByRole("tabpanel", { name: "Challenges" });
+    };
+
+    it("the list is in the tab, not above it, and this week's card stays at the top", async () => {
+      render(<MissionsDashboard data={{ ...fixture, season }} />);
+      expect(document.querySelector(".challenge-list")).toBeNull();
+      expect(document.querySelector(".survivor")!.textContent).toContain("Christmas Countdown 25");
+      const panel = await openChallenges();
+      const list = panel.querySelector(".challenge-list")!;
+      expect(list.textContent).toContain("Summer Benchmark");
+      expect(list.querySelectorAll("[data-secret]")).toHaveLength(1);
+      expect(within(panel).getByRole("button", { name: /Christmas Countdown 25, 50 points, This week/ })).toBeTruthy();
+    });
+    it("a member who hasn't joined is asked to join first, and a lapsed one is told why", async () => {
+      const { unmount } = render(<MissionsDashboard data={{ ...fixture, season: { ...season, joined: false } }} />);
+      expect((await openChallenges()).textContent).toBe("Join Summer Survivor to see the season’s challenges.");
+      unmount();
+      render(<MissionsDashboard data={{ ...fixture, season: { ...season, lapsed: true } }} />);
+      expect((await openChallenges()).textContent).toBe("Your membership isn’t current, so challenges are paused. Please see reception.");
+    });
+    it("between seasons it says when they come back", async () => {
+      render(<MissionsDashboard data={fixture} />);
+      expect((await openChallenges()).textContent).toBe("Challenges will appear here when the next season starts.");
+    });
   });
 });

@@ -19,7 +19,9 @@ test("Missions tabs support pointer and keyboard navigation without sample data"
   await challenges.click();
   await expect.poll(() => under(challenges)).toBe(true);
   await expect(page.getByRole("tabpanel", { name: "Challenges" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Monthly challenge" })).toBeVisible();
+  // No membership linked here, so the tab says so (the season list lives here for a member in the season, Nash 8 Dec).
+  await expect(page.getByRole("tabpanel", { name: "Challenges" })).toHaveText("Your challenges will appear once your membership is linked.");
+  await expect(page.getByText("Monthly challenge")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Your next workout" })).toHaveCount(0);
   await expect(page.getByText("Free gym merch item")).toHaveCount(0);
   await challenges.focus();

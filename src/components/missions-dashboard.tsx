@@ -5,7 +5,7 @@ import { eligibleHomeMissions, missionProgressRatio } from "@/lib/domain/home";
 import { progressText } from "@/lib/domain/season-goal";
 import { missionsDashboardSchema, type MissionsDashboardData } from "@/lib/domain/missions";
 import { MissionsTabs } from "./missions-tabs";
-import { SurvivorMissions } from "./survivor-missions";
+import { SurvivorChallenges, SurvivorMissions } from "./survivor-missions";
 import { CoachWorkouts } from "./coach-workouts";
 import { TiltCard } from "./tilt-card";
 import { UnderwaterLogo } from "./underwater-logo";
@@ -55,7 +55,7 @@ export function MissionsDashboard({ data, state = "empty", benchmarks = false }:
           : <p>Your missions and progress will appear once your gym membership is linked.</p>}
         <Link href="/account" prefetch={false}>Open your account</Link>
       </div>}
-      {season && (survivor ? <SurvivorMissions season={season} afterChallenge={underCard ? benchLink : null} retest={benchmarks} /> : <SeasonStrip season={season} />)}
+      {season && (survivor ? <SurvivorMissions season={season} afterChallenge={underCard ? benchLink : null} /> : <SeasonStrip season={season} />)}
       {!underCard && benchLink}
       <MissionsTabs weekly={<>
         <CoachWorkouts workouts={progress?.workouts ?? []} paused={progress?.season?.holiday?.on ?? false} />
@@ -77,17 +77,13 @@ export function MissionsDashboard({ data, state = "empty", benchmarks = false }:
           {missions.length === 0 ? <div className="missions-card"><p className="missions-muted">{progress ? "New missions are on the way." : "Missions included in your membership will appear here."}</p></div> :
             <ul className="missions-list">{missions.map((mission) => <li key={mission.kind}><BonusMissionCard mission={mission} look="missions" /></li>)}</ul>}
         </section>
-      </>} challenges={<>
-        <TiltCard still className="missions-card" aria-labelledby="missions-monthly-heading">
-          <h2 id="missions-monthly-heading">Monthly challenge</h2>
-          <p className="missions-muted">Your monthly challenge and progress will appear here.</p>
-        </TiltCard>
-        <TiltCard still className="missions-card" aria-labelledby="missions-explorer-heading">
-          <p className="missions-eyebrow">EXPLORER PATH</p>
-          <h2 id="missions-explorer-heading">Explore what’s included</h2>
-          <p className="missions-muted">{progress ? "Your explorer path is on the way." : "Your explorer path will appear once your membership is linked."}</p>
-        </TiltCard>
-      </>} />
+      </>} challenges={season && season.joined && !season.lapsed && season.challenges.length > 0
+        ? <SurvivorChallenges season={season} retest={benchmarks} />
+        : <div className="missions-card"><p className="missions-muted">{
+          !progress ? "Your challenges will appear once your membership is linked."
+            : season && !season.joined ? `Join ${season.name} to see the season’s challenges.`
+            : season?.lapsed ? "Your membership isn’t current, so challenges are paused. Please see reception."
+            : "Challenges will appear here when the next season starts."}</p></div>} />
     </div>
   );
 }

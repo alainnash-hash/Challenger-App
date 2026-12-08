@@ -19,8 +19,8 @@ const startDate = new Intl.DateTimeFormat("en-AU", { weekday: "long", day: "nume
 // week's mission and the story tag (+10). Holiday mode is on Home (Nash, 4 Dec);
 // here a note says what it pauses. Buttons act in the background (ActionForm)
 // and still work as plain forms before the page's scripts load. afterChallenge goes right under this week's card.
-// retest: Benchmarks is on, so week 6's side quest can link to the retest on the profile.
-export function SurvivorMissions({ season, afterChallenge, retest = false }: { season: Season; afterChallenge?: ReactNode; retest?: boolean }) {
+// The season list (with the retest link) is SurvivorChallenges, in the Challenges tab.
+export function SurvivorMissions({ season, afterChallenge }: { season: Season; afterChallenge?: ReactNode }) {
   const starts = season.startsOn ? startDate.format(new Date(`${season.startsOn}T00:00:00Z`)) : null;
   return (
     <section className="survivor" aria-labelledby="missions-season-heading">
@@ -43,10 +43,6 @@ export function SurvivorMissions({ season, afterChallenge, retest = false }: { s
         {season.mission && <MissionCard mission={season.mission} week={season.week} running={season.running} starts={starts} onHoliday={season.holiday?.on ?? false}
           challenge={season.challenges.find((item) => item.id === season.mission?.id)} goals={season.gamePlan} />}
         {season.mission && afterChallenge}
-        {season.challenges.length > 0 && <SeasonChallenges challenges={season.challenges}
-          action={season.mission && season.challenges.some((item) => item.id === season.mission?.id && item.status === "this_week")
-            ? <ChallengeAction mission={season.mission} running={season.running} onHoliday={season.holiday?.on ?? false} starts={starts} goals={season.gamePlan} /> : null}
-          {...sideQuestWeek(season.challenges)} week={season.week} retest={retest} />}
         {season.running && season.share && (
           <TiltCard max={4} className="missions-card" aria-labelledby="survivor-share-heading">
             <div className="survivor-card-top"><Share2 size={20} aria-hidden="true" /><span className="missions-points">+{numbers.format(season.share.points)} weekly</span></div>
@@ -71,6 +67,17 @@ type Mission = NonNullable<Season["mission"]>;
 type Challenge = Season["challenges"][number];
 
 // The side quest runs in week 6 (Evan's roadmap): that week's dates, when the season has one.
+// The season's week-by-week list, in the Missions page's Challenges tab (Nash, 8 Dec: the tab was empty; this week's
+// card stays at the top). Null when the member can't take part yet: the tab then says why.
+export function SurvivorChallenges({ season, retest = false }: { season: Season; retest?: boolean }) {
+  if (!season.joined || season.lapsed || season.challenges.length === 0) return null;
+  const starts = season.startsOn ? startDate.format(new Date(`${season.startsOn}T00:00:00Z`)) : null;
+  return <SeasonChallenges challenges={season.challenges}
+    action={season.mission && season.challenges.some((item) => item.id === season.mission?.id && item.status === "this_week")
+      ? <ChallengeAction mission={season.mission} running={season.running} onHoliday={season.holiday?.on ?? false} starts={starts} goals={season.gamePlan} /> : null}
+    {...sideQuestWeek(season.challenges)} week={season.week} retest={retest} />;
+}
+
 function sideQuestWeek(challenges: Challenge[]) {
   const six = challenges.find((item) => item.week === 6);
   return { sideQuestFrom: six?.from ?? null, sideQuestTo: six?.to ?? null };

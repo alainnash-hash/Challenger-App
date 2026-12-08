@@ -6,7 +6,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({}) }));
 import { HomeDashboard } from "./home-dashboard";
-import { SurvivorMissions } from "./survivor-missions";
+import { SurvivorChallenges, SurvivorMissions } from "./survivor-missions";
 import { CommunityFeed } from "./community-feed";
 import { ActionNotice } from "./action-notice";
 import { ActionForm, actionEvent } from "./action-form";
@@ -14,6 +14,11 @@ import { CoachWorkouts } from "./coach-workouts";
 import { feedToCommunity } from "@/lib/member/community.server";
 
 afterEach(cleanup);
+
+// Missions shows the season block on top and the week-by-week list in its Challenges tab (Nash, 8 Dec); these tests
+// read both together, as a member sees them across the page.
+const MissionsPage = ({ retest, ...props }: Parameters<typeof SurvivorMissions>[0] & { retest?: boolean }) =>
+  <><SurvivorMissions {...props} /><SurvivorChallenges season={props.season} retest={retest} /></>;
 
 // Synthetic season data, as survivorProgress builds it.
 const season = {
@@ -132,24 +137,24 @@ describe("Summer Survivor pre-season", () => {
 
 describe("Summer Survivor on Missions", () => {
   it("sends an app mission to Community, tagged with the mission", () => {
-    render(<SurvivorMissions season={season} />);
+    render(<MissionsPage season={season} />);
     expect(screen.getByRole("link", { name: "Post in Community" }).getAttribute("href")).toBe(`/community?mission=${season.mission.id}`);
     expect(screen.getByText("+40")).toBeTruthy();
   });
   it("marks a gym mission done with a form, and shows when it's done", () => {
-    render(<SurvivorMissions season={{ ...season, mission: { ...season.mission, place: "gym" } }} />);
+    render(<MissionsPage season={{ ...season, mission: { ...season.mission, place: "gym" } }} />);
     const button = screen.getByRole("button", { name: "Mark as done" });
     expect(button.closest("form")?.getAttribute("action")).toBe("/api/survivor/gym-mission");
     cleanup();
-    render(<SurvivorMissions season={{ ...season, mission: { ...season.mission, done: true } }} />);
+    render(<MissionsPage season={{ ...season, mission: { ...season.mission, done: true } }} />);
     expect(screen.getByText("Done this week")).toBeTruthy();
   });
   it("holiday mode is on Home now; Missions only says what's paused", () => {
-    render(<SurvivorMissions season={season} />);
+    render(<MissionsPage season={season} />);
     expect(screen.queryByRole("switch")).toBeNull();
     cleanup();
     const on = { ...season, mission: { ...season.mission, place: "gym" as const }, holiday: { ...season.holiday, on: true, from: "2026-12-07", to: "2026-12-13" } };
-    render(<SurvivorMissions season={on} />);
+    render(<MissionsPage season={on} />);
     expect(screen.queryByRole("button", { name: "Mark as done" })).toBeNull();
     expect(screen.getByText("Paused while you’re on holiday.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Back to the gym on Home" }).getAttribute("href")).toBe("/");
@@ -163,10 +168,10 @@ describe("Summer Survivor on Missions", () => {
     expect(screen.getByRole("button", { name: "Mark as done" }).closest("form")?.getAttribute("action")).toBe("/api/survivor/workout");
   });
   it("offers share with its points, and says when it's claimed", () => {
-    render(<SurvivorMissions season={season} />);
+    render(<MissionsPage season={season} />);
     expect(screen.getByRole("button", { name: "Done, I tagged @assethp" })).toBeTruthy();
     cleanup();
-    render(<SurvivorMissions season={{ ...season, share: { points: 10, claimed: true } }} />);
+    render(<MissionsPage season={{ ...season, share: { points: 10, claimed: true } }} />);
     expect(screen.getByText(/Done this week. Thanks/)).toBeTruthy();
   });
   describe("Evan's challenges", () => {
@@ -182,14 +187,14 @@ describe("Summer Survivor on Missions", () => {
       ];
       const withList = () => ({ ...challenge("scan", { title: "Christmas Countdown 25" }), challenges: list });
       it("every row but the secret ones, and the side quest, are buttons that open a sheet", () => {
-        render(<SurvivorMissions season={{ ...withList(), week: 3 }} />);
+        render(<MissionsPage season={{ ...withList(), week: 3 }} />);
         const rows = screen.getAllByRole("button", { name: /Open the rules$/ });
         expect(rows).toHaveLength(4); // week 6 is still a secret in week 3
         expect(screen.getByRole("button", { name: /^Week 4, 28 Dec – 3 Jan: The Summer K, 50 points, Opens Mon 28 Dec/ })).toBeTruthy();
         expect(screen.getByRole("button", { name: /Week 1, 7–13 Dec: Summer Benchmark, 50 points, Done/ })).toBeTruthy();
       });
       it("this week's sheet has the hype, the 12 exercises, proof, points, the computed deadline and the action", () => {
-        render(<SurvivorMissions season={withList()} />);
+        render(<MissionsPage season={withList()} />);
         fireEvent.click(screen.getByRole("button", { name: /Christmas Countdown 25, 50 points, This week/ }));
         const sheet = screen.getByRole("dialog", { name: "Christmas Countdown 25" });
         expect(sheet.textContent).toContain("12 exercises. 25 reps. Count it down.");
@@ -200,7 +205,7 @@ describe("Summer Survivor on Missions", () => {
         expect(within(sheet).getByRole("button", { name: "Mark as done" }).closest("form")?.getAttribute("action")).toBe("/api/survivor/challenge");
       });
       it("next week can be read but not done", () => {
-        render(<SurvivorMissions season={{ ...withList(), week: 3 }} />);
+        render(<MissionsPage season={{ ...withList(), week: 3 }} />);
         fireEvent.click(screen.getByRole("button", { name: /The Summer K/ }));
         const sheet = screen.getByRole("dialog", { name: "The Summer K" });
         expect(sheet.textContent).toContain("Hit 10,000 steps every day for all 7 days.");
@@ -211,7 +216,7 @@ describe("Summer Survivor on Missions", () => {
       // Nash, 8 Dec: "like a game when its not yet the current week its a sceret like greyed out. but just show whats next".
       // Nash, 8 Dec: "if they click the secret challenge dont do anything. theres a date already": a plain row, not a button.
       it("weeks after next stay secret: no title, no rules, nothing to tap, just the date it opens", () => {
-        render(<SurvivorMissions season={withList()} />);
+        render(<MissionsPage season={withList()} />);
         const list = document.querySelector(".challenge-list")!;
         const row = list.querySelector("[data-secret]")!;
         expect(row.tagName).not.toBe("BUTTON");
@@ -229,7 +234,7 @@ describe("Summer Survivor on Missions", () => {
       // then the retest in Benchmarks on the profile.
       const sideQuest = () => screen.getByRole("dialog", { name: "Beat Your Benchmark" });
       it("before week 6, the side quest says when it opens, with its rules and nothing to press yet", () => {
-        render(<SurvivorMissions season={withList()} retest />);
+        render(<MissionsPage season={withList()} retest />);
         const row = screen.getByRole("button", { name: /^Side quest: Beat Your Benchmark, 50 points, Opens Mon 11 Jan. Open the rules$/ });
         expect(row.textContent).toContain("Opens Mon 11 Jan");
         fireEvent.click(row);
@@ -240,66 +245,66 @@ describe("Summer Survivor on Missions", () => {
         expect(document.body.textContent).not.toContain("Coming with Benchmarks");
       });
       it("in week 6, the side quest is open and goes to the retest in Benchmarks on the profile", () => {
-        render(<SurvivorMissions season={{ ...withList(), week: 6 }} retest />);
+        render(<MissionsPage season={{ ...withList(), week: 6 }} retest />);
         fireEvent.click(screen.getByRole("button", { name: /^Side quest: Beat Your Benchmark, 50 points, This week. Open the rules$/ }));
         expect(within(sideQuest()).getByRole("link", { name: "Enter your retest time" }).getAttribute("href")).toBe("/account#bm-heading");
       });
       it("with Benchmarks off, week 6 links nowhere that isn't there", () => {
-        render(<SurvivorMissions season={{ ...withList(), week: 6 }} />);
+        render(<MissionsPage season={{ ...withList(), week: 6 }} />);
         fireEvent.click(screen.getByRole("button", { name: /^Side quest: Beat Your Benchmark, 50 points, This week/ }));
         expect(within(sideQuest()).queryAllByRole("link")).toHaveLength(0);
       });
       it("after week 6, the side quest has closed", () => {
-        render(<SurvivorMissions season={{ ...withList(), week: 7 }} retest />);
+        render(<MissionsPage season={{ ...withList(), week: 7 }} retest />);
         fireEvent.click(screen.getByRole("button", { name: /^Side quest: Beat Your Benchmark, 50 points, Closed. Open the rules$/ }));
         expect(sideQuest().textContent).toContain("This side quest has closed.");
         expect(within(sideQuest()).queryAllByRole("link")).toHaveLength(0);
       });
       it("this week's big card opens the same rules from Full rules", () => {
-        render(<SurvivorMissions season={withList()} />);
+        render(<MissionsPage season={withList()} />);
         fireEvent.click(screen.getByRole("button", { name: "Full rules" }));
         expect(screen.getByRole("dialog", { name: "Christmas Countdown 25" }).textContent).toContain("Pec the Halls (pec deck)");
       });
     });
     it("week 1: enter your row time in minutes and seconds", () => {
-      render(<SurvivorMissions season={challenge("time")} />);
+      render(<MissionsPage season={challenge("time")} />);
       expect(screen.getByText(/WEEK 2 CHALLENGE · ENTER YOUR TIME/)).toBeTruthy();
       const button = screen.getByRole("button", { name: "Save my time" });
       expect(button.closest("form")?.getAttribute("action")).toBe("/api/survivor/challenge");
       expect(screen.getByLabelText("Minutes")).toBeTruthy();
       expect(screen.getByLabelText("Seconds")).toBeTruthy();
       cleanup();
-      render(<SurvivorMissions season={challenge("time", { done: true, resultSeconds: 245 })} />);
+      render(<MissionsPage season={challenge("time", { done: true, resultSeconds: 245 })} />);
       expect(screen.getByText("Your time: 4:05")).toBeTruthy();
     });
     it("scan and honour challenges are a tick; staff and goals are ticked by staff", () => {
       for (const proof of ["scan", "honour"] as const) {
-        render(<SurvivorMissions season={challenge(proof)} />);
+        render(<MissionsPage season={challenge(proof)} />);
         expect(screen.getByRole("button", { name: "Mark as done" }).closest("form")?.getAttribute("action")).toBe("/api/survivor/challenge");
         cleanup();
       }
-      render(<SurvivorMissions season={challenge("staff")} />);
+      render(<MissionsPage season={challenge("staff")} />);
       expect(screen.queryByRole("button", { name: "Mark as done" })).toBeNull();
       expect(screen.getByText("The front desk ticks this off when your guest trains with you.")).toBeTruthy();
       cleanup();
       // The Game Plan: the member writes three goals; the coach ticks the booking (see game-plan-goals.test.tsx).
-      render(<SurvivorMissions season={challenge("goals")} />);
+      render(<MissionsPage season={challenge("goals")} />);
       expect(screen.getByText("Book a short coach check-in; your coach ticks it off.")).toBeTruthy();
       expect(screen.queryByRole("button", { name: "Mark as done" })).toBeNull();
     });
     it("holiday mode pauses the row and the Countdown, not the home-or-away ones", () => {
       const away = (proof: "time" | "scan" | "honour") => ({ ...challenge(proof), holiday: { ...season.holiday, on: true, from: "2026-12-07", to: "2026-12-13" } });
       for (const proof of ["time", "scan"] as const) {
-        render(<SurvivorMissions season={away(proof)} />);
+        render(<MissionsPage season={away(proof)} />);
         expect(screen.getByText("Paused while you’re on holiday.")).toBeTruthy();
         expect(screen.queryByRole("button", { name: /Save my time|Mark as done/ })).toBeNull();
         cleanup();
       }
-      render(<SurvivorMissions season={away("honour")} />);
+      render(<MissionsPage season={away("honour")} />);
       expect(screen.getByRole("button", { name: "Mark as done" })).toBeTruthy();
     });
     it("shows sessions and points toward both targets, and #summersurvivor on the story mission", () => {
-      render(<SurvivorMissions season={challenge("honour")} />);
+      render(<MissionsPage season={challenge("honour")} />);
       expect(screen.getByText(/3 of 20 sessions · 340 of 600 points/)).toBeTruthy();
       expect(screen.getByText(/#summersurvivor/)).toBeTruthy();
     });
@@ -310,11 +315,11 @@ describe("Summer Survivor on Missions", () => {
     });
   });
   it("asks to join first, and pauses everything for a lapsed membership", () => {
-    render(<SurvivorMissions season={{ ...season, joined: false }} />);
+    render(<MissionsPage season={{ ...season, joined: false }} />);
     expect(screen.getByRole("button", { name: "Join Survivor" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Post in Community" })).toBeNull();
     cleanup();
-    render(<SurvivorMissions season={{ ...season, lapsed: true, mission: null }} />);
+    render(<MissionsPage season={{ ...season, lapsed: true, mission: null }} />);
     expect(screen.getByText(/Survivor is paused/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Done, I tagged @assethp" })).toBeNull();
   });
