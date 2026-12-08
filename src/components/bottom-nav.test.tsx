@@ -13,10 +13,12 @@ afterEach(cleanup);
 
 describe("bottom navigation", () => {
   // Nash, 8 Dec: "switching tabs and opening. how do we make it instant". Each tab comes in advance with its data.
-  it("prefetches every tab with its member data", () => {
+  // Nash, 8 Dec: "lets do 2 first". 25 members opening at once queued for ~55 s on Vercel with every tab's data loaded
+  // in advance; Home and Missions (the likely next tab) keep their data, Rewards and Community load it on the tap.
+  it("prefetches Home and Missions with their member data, Rewards and Community without", () => {
     links.prefetch.length = 0;
     render(<BottomNav />);
-    expect(links.prefetch).toEqual([true, true, true, true]);
+    expect(links.prefetch).toEqual([true, true, undefined, undefined]);
   });
   it.each([
     ["/", "Home"],

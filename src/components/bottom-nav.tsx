@@ -6,8 +6,8 @@ import type { CSSProperties } from "react";
 import { Gift, House, Target, Users } from "lucide-react";
 
 const items = [
-  { href: "/", label: "Home", icon: House },
-  { href: "/missions", label: "Missions", icon: Target },
+  { href: "/", label: "Home", icon: House, full: true },
+  { href: "/missions", label: "Missions", icon: Target, full: true },
   { href: "/rewards", label: "Rewards", icon: Gift },
   { href: "/community", label: "Community", icon: Users },
 ];
@@ -23,14 +23,15 @@ export function BottomNav() {
     <nav className="bottom-nav" aria-label="Main">
       <div className="bottom-nav-items" style={{ "--nav-active": Math.max(active, 0) } as CSSProperties}>
         <span className="bottom-nav-highlight" aria-hidden="true" data-hidden={active < 0 || undefined} />
-        {items.map(({ href, label, icon: Icon }) => (
+        {items.map(({ href, label, icon: Icon, full }) => (
           <Link
             key={href}
             href={href}
-            // Load each tab, data and all, in advance, so a tap opens it at once (Nash, 4 Dec: "can it be more faster";
-            // 8 Dec: "switching tabs and opening. how do we make it instant"). Default prefetch saved Supabase reads
-            // (85 -> 32 per Home view in the e2e fixture) but made every tap wait for the server. Any action refreshes it.
-            prefetch
+            // Home and Missions (the likely next tab) come in advance with their data, so a tap opens them at once
+            // (Nash, 8 Dec: "how do we make it instant"); Rewards and Community bring only their loading screen and
+            // load their data on the tap. All four with data queued 25 members opening at once for ~55 s on Vercel
+            // (live test, 8 Dec; Nash: "lets do 2 first"). Any action refreshes it.
+            prefetch={full ? true : undefined}
             className="bottom-nav-link"
             aria-current={pathname === href ? "page" : undefined}
           >
