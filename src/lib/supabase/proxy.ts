@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/lib/database.types";
 import { getPublicEnv } from "@/lib/env";
 import { privateAuthResponse } from "@/lib/auth/http";
+import { rateLimitGuard } from "./auth-fetch";
 import { sessionCookieOptions } from "./cookies";
 
 // signedOutTo: where to send someone with no session (Home sends them to the welcome splash, Nash 7 Dec). Only a
@@ -19,11 +20,15 @@ export async function updateSession(request: NextRequest, forwardHeaders: Record
   let response = makeResponse();
   try {
     const env = getPublicEnv();
+    const guard = rateLimitGuard();
     const client = createServerClient<Database>(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
       cookieOptions: sessionCookieOptions(request.nextUrl.protocol === "https:"),
+      global: { fetch: guard.fetch },
       cookies: {
         getAll: () => request.cookies.getAll(),
-        setAll(cookiesToSet, cacheHeaders) {
+        setAll(allCookies, cacheHeaders) {
+          const cookiesToSet = guard.keep(allCookies);
+          if (cookiesToSet.length === 0) return;
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
           response = makeResponse();
           cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));

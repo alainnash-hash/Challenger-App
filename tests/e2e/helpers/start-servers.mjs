@@ -36,6 +36,8 @@ let revoked = false;
 let refreshes = 0;
 // Every request the app makes to this fake Supabase (fixture endpoints aside), to count what a page view costs.
 let requests = 0;
+// When on, refreshes answer 429 like Supabase over its per-address limit.
+let refreshLimited = false;
 let joins = 0;
 const children = [];
 let stopping = false;
@@ -47,6 +49,7 @@ function json(response, status, data) {
 const auth = createServer(async (request, response) => {
   const url = new URL(request.url, "http://127.0.0.1:3101");
   if (!url.pathname.startsWith("/fixture/")) requests++;
+  if (request.method === "POST" && url.pathname === "/fixture/refresh-limit") { refreshLimited = url.searchParams.get("on") === "1"; return json(response, 200, { refreshLimited }); }
   if (request.method === "GET" && url.pathname === "/fixture/stats") return json(response, 200, { refreshes, requests });
   if (request.method === "GET" && url.pathname === "/rest/v1/settings") {
     if (request.headers.apikey !== "fixture-secret-not-real") return json(response, 403, { code: "42501" });
@@ -102,6 +105,7 @@ const auth = createServer(async (request, response) => {
   if (request.method === "POST" && url.pathname === "/auth/v1/token" && url.searchParams.get("grant_type") === "refresh_token") {
     let text = "";
     for await (const chunk of request) text += chunk;
+    if (refreshLimited) return json(response, 429, { code: "over_request_rate_limit", message: "Request rate limit reached" });
     if (revoked || JSON.parse(text).refresh_token !== "fixture-refresh-token") return json(response, 400, { message: "Fixture refresh rejected." });
     refreshes++;
     return json(response, 200, { access_token: token, refresh_token: "fixture-refresh-token", expires_in: 3600, token_type: "bearer", user });

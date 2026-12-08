@@ -63,3 +63,28 @@ test("a Home view stays within its Supabase request budget", async ({ page, requ
   const after = await (await request.get("http://127.0.0.1:3101/fixture/stats")).json();
   expect(after.requests - before.requests).toBeLessThanOrEqual(40);
 });
+
+// Supabase counts refreshes per address, and every member's refresh comes from our server, so at launch a busy
+// 5 minutes can answer 429. Supabase's own client then deletes the session (8 Dec). A rate limit must never sign out.
+test("a rate-limited refresh keeps the member signed in, and the next visit refreshes", async ({ page, context, request }) => {
+  await page.goto("/join");
+  await logInButton(page).click();
+  await page.getByLabel("Email address").fill("member@example.test");
+  await page.getByRole("button", { name: "Email me a code" }).click();
+  await page.getByLabel("Digit 1 of 8").fill("12345678");
+  await expect(page).toHaveURL("/account");
+  const cookie = (await context.cookies()).find((c) => c.name.endsWith("-auth-token"))!;
+  const stored = JSON.parse(Buffer.from(cookie.value.slice(7), "base64url").toString());
+  stored.expires_at = Math.floor(Date.now() / 1000) - 60;
+  await context.addCookies([{ ...cookie, value: "base64-" + Buffer.from(JSON.stringify(stored)).toString("base64url") }]);
+  await request.post("http://127.0.0.1:3101/fixture/refresh-limit?on=1");
+  try {
+    await page.goto("/account");
+    await expect(page).not.toHaveURL(/\/join/);
+    expect((await context.cookies()).some((c) => c.name.endsWith("-auth-token"))).toBe(true);
+  } finally { await request.post("http://127.0.0.1:3101/fixture/refresh-limit?on=0"); }
+  const before = (await (await request.get("http://127.0.0.1:3101/fixture/stats")).json()).refreshes;
+  await page.goto("/account");
+  await expect(page.getByRole("heading", { name: "Your account" })).toBeVisible();
+  expect((await (await request.get("http://127.0.0.1:3101/fixture/stats")).json()).refreshes).toBeGreaterThan(before);
+});
