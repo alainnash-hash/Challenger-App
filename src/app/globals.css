@@ -264,6 +264,19 @@ a:focus-visible {
 }
 
 
+/* Terms and Privacy: a plain reading page. */
+.legal-page { line-height: 1.6; }
+.legal-page h1 { margin: 16px 0 4px; font-size: 1.75rem; line-height: 1.2; }
+.legal-page h2 { margin: 28px 0 8px; font-size: 1.0625rem; }
+.legal-page p, .legal-page li { margin: 0 0 12px; color: var(--muted-foreground); font-size: 0.9375rem; }
+.legal-page ul { margin: 0 0 12px; padding-left: 1.2em; list-style: disc; }
+.legal-page a { color: var(--foreground); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.legal-back { display: inline-flex; align-items: center; min-height: 44px; font-size: 0.9375rem; }
+.legal-page .legal-updated { font-size: 0.8125rem; }
+.legal-page .legal-other { margin-top: 32px; }
+/* The maker's credit: there if you look, easy to miss (Nash, 8 Dec). */
+.legal-credit { display: block; margin-top: 40px; color: var(--muted-foreground); opacity: 0.45; font-size: 0.625rem; text-align: center; }
+
 .page-heading h1 { flex: 1; min-width: 0; }
 
 .profile-link {
@@ -1813,6 +1826,7 @@ html[data-holiday] .rewards-cta[data-affordable="true"] { background: none; }
 .welcome .welcome-actions .join-cta:hover { background: #2BEA30; }
 .welcome .welcome-actions .join-secondary { min-height: 52px; border: 1px solid rgb(255 255 255 / 0.22); background: transparent; color: #FFFFFF; font-weight: 600; animation: welcome-slide 750ms var(--welcome-ease) 0.18s both; }
 .welcome .welcome-actions :is(.join-cta, .join-secondary):focus-visible { outline: 2px solid #FFFFFF; outline-offset: 3px; }
+.welcome-terms a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .welcome-terms { margin: 4px 0 0; color: rgb(242 243 245 / 0.5); font-size: 0.75rem; line-height: 1.5; text-align: center; animation: welcome-slide 750ms var(--welcome-ease) 0.26s both; }
 
 /* Later visits: everything already in place, a quick fade. */

@@ -13,8 +13,9 @@ test.describe("the welcome splash, first visit", () => {
     await page.goto("/join");
     await expect(splashHeading(page)).toBeVisible();
     await expect(page.getByRole("img", { name: "Asset Health & Performance" })).toBeVisible();
-    // The only things to tap are the two buttons (the terms line is plain words until there are pages).
-    expect(await page.locator(".welcome a, .welcome button, .welcome input").count()).toBe(2);
+    // The only things to tap are the two buttons and the terms line's two links (Terms and Privacy, 8 Dec).
+    expect(await page.locator(".welcome button, .welcome input").count()).toBe(2);
+    expect(await page.locator(".welcome a").evaluateAll((links) => links.map((link) => link.getAttribute("href")))).toEqual(["/terms", "/privacy"]);
     // It remembers the phone has seen it, so the next visit plays the short one.
     expect(await page.evaluate(() => localStorage.getItem("ahp_welcome_seen"))).toBe("1");
     await joinButton(page).click();

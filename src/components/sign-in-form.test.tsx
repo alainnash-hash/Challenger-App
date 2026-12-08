@@ -32,7 +32,7 @@ describe("screen 1: Join or log in (the bottom of the welcome splash)", () => {
     render(<SignInForm enabled joinLabel="Join AHP Rewards" onStep={onStep} />);
     expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Join AHP Rewards", "I’m already a member, log in"]);
     expect(screen.getByText(/By continuing you agree/)).toBeTruthy();
-    expect(screen.queryAllByRole("link")).toHaveLength(0);
+    expect(screen.getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([["Terms", "/terms"], ["Privacy Policy", "/privacy"]]);
     fireEvent.click(screen.getByRole("button", { name: "Join AHP Rewards" }));
     expect(screen.getByRole("heading", { level: 1, name: "Your email" })).toBeTruthy();
     expect(onStep).toHaveBeenLastCalledWith("email");

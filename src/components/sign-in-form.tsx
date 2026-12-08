@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { flushSync } from "react-dom";
+import Link from "next/link";
 import { CodeBoxes } from "@/components/code-boxes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -161,8 +162,9 @@ export function SignInForm({ enabled, initialStep = "start", joinLabel = "Join S
       <Button type="button" variant="outline" className="auth-button join-secondary" disabled={!enabled} onClick={() => { setJoining(false); go("email"); }}>
         I’m already a member, log in
       </Button>
-      {/* There are no Terms or Privacy pages yet: plain words until there are, never a link to nowhere. */}
-      <p className="welcome-terms">By continuing you agree to our Terms and Privacy Policy.</p>
+      <p className="welcome-terms">
+        By continuing you agree to our <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy Policy</Link>.
+      </p>
     </div>
   );
 
