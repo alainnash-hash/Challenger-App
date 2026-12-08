@@ -34,6 +34,8 @@ let codeIssued = false;
 let consumed = true;
 let revoked = false;
 let refreshes = 0;
+// Every request the app makes to this fake Supabase (fixture endpoints aside), to count what a page view costs.
+let requests = 0;
 let joins = 0;
 const children = [];
 let stopping = false;
@@ -44,7 +46,8 @@ function json(response, status, data) {
 }
 const auth = createServer(async (request, response) => {
   const url = new URL(request.url, "http://127.0.0.1:3101");
-  if (request.method === "GET" && url.pathname === "/fixture/stats") return json(response, 200, { refreshes });
+  if (!url.pathname.startsWith("/fixture/")) requests++;
+  if (request.method === "GET" && url.pathname === "/fixture/stats") return json(response, 200, { refreshes, requests });
   if (request.method === "GET" && url.pathname === "/rest/v1/settings") {
     if (request.headers.apikey !== "fixture-secret-not-real") return json(response, 403, { code: "42501" });
     return json(response, 200, { timezone: "Australia/Sydney" });

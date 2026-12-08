@@ -46,3 +46,20 @@ test("email code sign-in, session refresh and sign-out through the real SDK", as
   await page.goto("/auth/callback?code=fixture-pkce-code");
   await expect(page).toHaveURL("/join?error=invalid_link");
 });
+
+// Nash, 8 Dec: "improve speed". The bottom nav used full prefetch, so one Home view loaded all four tabs with their member
+// data: 85 requests to Supabase in this fixture. Default prefetch loads each tab only up to its loading screen.
+test("a Home view stays within its Supabase request budget", async ({ page, request }) => {
+  await page.goto("/join");
+  await logInButton(page).click();
+  await page.getByLabel("Email address").fill("member@example.test");
+  await page.getByRole("button", { name: "Email me a code" }).click();
+  await page.getByLabel("Digit 1 of 8").fill("12345678");
+  await expect(page).toHaveURL("/account");
+  const before = await (await request.get("http://127.0.0.1:3101/fixture/stats")).json();
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(1500);
+  const after = await (await request.get("http://127.0.0.1:3101/fixture/stats")).json();
+  expect(after.requests - before.requests).toBeLessThanOrEqual(40);
+});
