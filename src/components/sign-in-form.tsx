@@ -159,7 +159,7 @@ export function SignInForm({ enabled, initialStep = "start", joinLabel = "Join S
       <Button type="button" className="auth-button join-cta" disabled={!enabled} onClick={() => { setJoining(true); go("email"); }}>
         {joinLabel}
       </Button>
-      <Button type="button" variant="outline" className="auth-button join-secondary" disabled={!enabled} onClick={() => { setJoining(false); go("email"); }}>
+      <Button type="button" variant="ghost" className="auth-button join-secondary" disabled={!enabled} onClick={() => { setJoining(false); go("email"); }}>
         I’m already a member, log in
       </Button>
       <p className="welcome-terms">

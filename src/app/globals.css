@@ -1824,7 +1824,9 @@ html[data-holiday] .rewards-cta[data-affordable="true"] { background: none; }
 .welcome:not([data-ready]) .welcome-bottom { pointer-events: none; }
 .welcome .welcome-actions .join-cta { min-height: 52px; background: var(--welcome-green); color: #000000; font-weight: 700; animation: welcome-slide 750ms var(--welcome-ease) 0.1s both; }
 .welcome .welcome-actions .join-cta:hover { background: #2BEA30; }
-.welcome .welcome-actions .join-secondary { min-height: 52px; border: 1px solid rgb(255 255 255 / 0.22); background: transparent; color: #FFFFFF; font-weight: 600; animation: welcome-slide 750ms var(--welcome-ease) 0.18s both; }
+/* Log in is plain text under Join, not a second button (Nash, 8 Dec), still a full-width 44px+ tap target. */
+.welcome .welcome-actions .join-secondary { min-height: 44px; border: 0; background: transparent; box-shadow: none; color: var(--welcome-green); font-weight: 600; animation: welcome-slide 750ms var(--welcome-ease) 0.18s both; }
+.welcome .welcome-actions .join-secondary:hover { background: transparent; color: #2BEA30; }
 .welcome .welcome-actions :is(.join-cta, .join-secondary):focus-visible { outline: 2px solid #FFFFFF; outline-offset: 3px; }
 .welcome-terms a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .welcome-terms { margin: 4px 0 0; color: rgb(242 243 245 / 0.5); font-size: 0.75rem; line-height: 1.5; text-align: center; animation: welcome-slide 750ms var(--welcome-ease) 0.26s both; }
