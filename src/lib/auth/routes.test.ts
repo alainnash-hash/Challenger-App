@@ -114,7 +114,7 @@ describe("checking a sign-in code", () => {
   it("counts tries per address and per network before checking", async () => {
     await verifyCode(codeRequest());
     expect(mocks.limit.mock.calls).toEqual([
-      ["auth-code-address", "203.0.113.7", 30, 900],
+      ["auth-code-address", "203.0.113.7", 100, 900],
       ["auth-code-recipient", "member@example.test", 5, 900],
     ]);
   });

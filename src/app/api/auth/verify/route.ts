@@ -14,7 +14,7 @@ export const runtime = "nodejs";
 // one device working through many addresses.
 const WINDOW_SECONDS = 900;
 const MAX_PER_EMAIL = 5;
-const MAX_PER_ADDRESS = 30;
+const MAX_PER_ADDRESS = 100;
 
 const json = (body: unknown, status = 200) => privateAuthResponse(Response.json(body, { status }));
 const unavailable = () => json({ error: "Sign-in is unavailable. Please try again later." }, 503);
