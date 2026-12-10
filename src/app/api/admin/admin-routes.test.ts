@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   env: vi.fn(), limit: vi.fn(), sync: vi.fn(), link: vi.fn(), unlink: vi.fn(),
-  queue: vi.fn(), claim: vi.fn(), finish: vi.fn(), audit: vi.fn(), linked: vi.fn(), overview: vi.fn(), signedIn: vi.fn(), posts: vi.fn(),
+  queue: vi.fn(), claim: vi.fn(), finish: vi.fn(), audit: vi.fn(), linked: vi.fn(), overview: vi.fn(), signedIn: vi.fn(), posts: vi.fn(), signups: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/env.server", () => ({ getServerEnv: mocks.env }));
@@ -11,12 +11,13 @@ vi.mock("@/lib/ahp-sync/client", () => ({ createAhpSyncClient: mocks.sync }));
 vi.mock("@/lib/member/store", () => ({ supabaseLinkStore: () => ({}) }));
 vi.mock("@/lib/member/link", () => ({ staffLinkMembership: mocks.link, staffUnlinkMembership: mocks.unlink }));
 vi.mock("@/lib/admin/store", () => ({
-  adminStore: () => ({ linkQueue: mocks.queue, claimRequest: mocks.claim, finishRequest: mocks.finish, audit: mocks.audit, linkedMember: mocks.linked, survivorOverviewRows: mocks.overview, rewardsSignedInCount: mocks.signedIn, communityPosts: mocks.posts, gymTimeZone: async () => "Australia/Melbourne" }),
+  adminStore: () => ({ linkQueue: mocks.queue, claimRequest: mocks.claim, finishRequest: mocks.finish, audit: mocks.audit, linkedMember: mocks.linked, survivorOverviewRows: mocks.overview, rewardsSignedInCount: mocks.signedIn, communityPosts: mocks.posts, signupInputs: mocks.signups, gymTimeZone: async () => "Australia/Melbourne" }),
 }));
 import { GET as queue } from "./link-queue/route";
 import { GET as member } from "./member/route";
 import { GET as overview } from "./survivor/overview/route";
 import { GET as posts } from "./community/posts/route";
+import { GET as signups } from "./signups/route";
 import { POST as link } from "./link/route";
 import { POST as unlink } from "./unlink/route";
 
@@ -111,6 +112,36 @@ describe("admin member lookup by gym number", () => {
   it("fails closed when the database is down", async () => {
     mocks.linked.mockRejectedValue(new Error("down"));
     expect((await member(call("/api/admin/member?memberNumber=1126"))).status).toBe(503);
+  });
+});
+
+// Brief B (Jimmy, 10 Dec): every Rewards login and its state, for the dashboard's Sign-ups list.
+describe("admin sign-ups list", () => {
+  const inputs = {
+    season: { id: "s1", name: "Summer Survivor" },
+    users: [{ id: "u1", email: "sam@example.test", createdAt: "2026-12-01T00:00:00.000Z", lastSignInAt: null }],
+    members: [], joined: [], nonCompetitors: [],
+  };
+  it("lists every login with its state and counts, never cached", async () => {
+    mocks.signups.mockResolvedValue(inputs);
+    const log = vi.spyOn(console, "info");
+    const response = await signups(call("/api/admin/signups"));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(await response.json()).toEqual({ v: 1, season: { name: "Summer Survivor" },
+      counts: { code_requested: 1, signed_in_unlinked: 0, linked_not_joined: 0, joined: 0 },
+      accounts: [{ email: "sam@example.test", state: "code_requested", createdAt: "2026-12-01T00:00:00.000Z", lastSignInAt: null, linkedAt: null, joinedAt: null, memberNumber: null, coach: false }] });
+    // Emails are for the staff screen only, never the server log.
+    expect(JSON.stringify(log.mock.calls)).not.toContain("sam@example.test");
+    log.mockRestore();
+  });
+  it("refuses a wrong key and says unavailable when a read fails", async () => {
+    expect((await signups(call("/api/admin/signups", undefined, { authorization: "Bearer wrong-key-0123456789abcdef0123456789" }))).status).toBe(401);
+    expect(mocks.signups).not.toHaveBeenCalled();
+    mocks.signups.mockRejectedValue(new Error("fixture read failed"));
+    const response = await signups(call("/api/admin/signups"));
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: "unavailable" });
   });
 });
 

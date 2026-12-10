@@ -3,6 +3,7 @@ import "server-only";
 import type { Json } from "@/lib/database.types";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { standingRows, type LeaderboardSeason } from "./leaderboard";
+import type { SignupInputs } from "./signups";
 import type { StreakInput } from "./streaks";
 import type { OverviewRows } from "./survivor-overview";
 
@@ -54,6 +55,33 @@ export function adminStore(admin = createAdminClient()) {
     async rewardsSignedInCount(): Promise<number | null> {
       const { data, error } = await admin.rpc("rewards_signed_in_count").abortSignal(AbortSignal.timeout(1200));
       return !error && typeof data === "number" && Number.isSafeInteger(data) && data >= 0 ? data : null;
+    },
+    // The Sign-ups list (brief B, 10 Dec): every login from the Auth admin API, then the member rows, the season and its
+    // joiners. No migration: the server key already reads all of these.
+    async signupInputs(today: string): Promise<SignupInputs> {
+      const users: SignupInputs["users"] = [];
+      for (let page = 1; page <= 50; page++) {
+        const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+        if (error) throw error;
+        users.push(...data.users.map((user) => ({ id: user.id, email: user.email ?? null, createdAt: new Date(user.created_at).toISOString(),
+          lastSignInAt: user.last_sign_in_at ? new Date(user.last_sign_in_at).toISOString() : null })));
+        if (data.users.length < 1000) break;
+      }
+      const [members, season, listed] = await Promise.all([
+        admin.from("members").select("id, auth_user_id, clubfit_member_id, linked_at, entitlements").not("auth_user_id", "is", null).limit(10000),
+        admin.from("seasons").select("id, name").gte("ends_on", today).order("starts_on").limit(1).maybeSingle(),
+        admin.from("non_competitors").select("member_number"),
+      ]).then(([a, b, c]) => [check(a) ?? [], check(b), check(c) ?? []] as const);
+      const joined = season ? check(await admin.from("season_members").select("member_id, joined_at").eq("season_id", season.id).limit(10000)) ?? [] : [];
+      return {
+        season,
+        users,
+        members: members.map((row) => ({ id: row.id, authUserId: row.auth_user_id!, memberNumber: row.clubfit_member_id,
+          linkedAt: row.linked_at ? new Date(row.linked_at).toISOString() : null,
+          staff: (row.entitlements as { member_class?: unknown } | null)?.member_class === "staff" })),
+        joined: joined.map((row) => ({ memberId: row.member_id, joinedAt: new Date(row.joined_at).toISOString() })),
+        nonCompetitors: listed.map((row) => row.member_number),
+      };
     },
     // Everything the Survivor overview needs, for linked and joined members of
     // the running (or next) season. Reads only; the server key bypasses RLS.
