@@ -4,6 +4,7 @@ import { Check, Palmtree, Share2 } from "lucide-react";
 import type { HomeDashboardData } from "@/lib/domain/home";
 import { formatTime, goalText, progressText } from "@/lib/domain/season-goal";
 import { ActionForm } from "./action-form";
+import { BoardOptIn } from "./board-opt-in";
 import { GamePlanGoals } from "./game-plan-goals";
 import { HolidayThemeSync } from "./holiday-theme";
 import { ChallengeRulesButton, SeasonChallenges } from "./season-challenges";
@@ -35,7 +36,7 @@ export function SurvivorMissions({ season, afterChallenge }: { season: Season; a
         <TiltCard max={4} className="missions-card" aria-labelledby="survivor-join-heading">
           <h3 id="survivor-join-heading">Join to start counting</h3>
           <p className="missions-muted">{goalText(season)} by the end of the season. Visits, away workouts and gym missions count as sessions, one a day{(season.targetPoints ?? 0) > 0 ? "; everything you earn counts as points" : ""}.</p>
-          <ActionForm action="/api/survivor/join"><button type="submit" className="survivor-button">Join Survivor</button></ActionForm>
+          <ActionForm action="/api/survivor/join" className="missions-join">{!season.coach && <BoardOptIn />}<button type="submit" className="survivor-button">Join Survivor</button></ActionForm>
         </TiltCard>
       ) : season.lapsed ? (
         <p className="account-notice" role="status">Your membership isn’t current, so Survivor is paused. Please see reception.</p>

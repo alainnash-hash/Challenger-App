@@ -13,7 +13,7 @@ const place = (rank: number) => `${rank}${rank % 100 >= 11 && rank % 100 <= 13 ?
 
 // The Summer Survivor board on Community (rules v1; design from Jimmy, 4 Dec).
 // The top 10 members who chose to show, plus your own place even when hidden.
-// Names only, never member numbers. Everyone starts hidden.
+// Names only, never member numbers. Joining puts a member on it unless they untick it; they can hide here.
 // The season's running total first (Nash, 4 Dec: "the leaderboard is for
 // total running"), then this week, the race for the weekly top-3 bonus. Both
 // on one page, no switch (Nash: "just for the season and this week we should

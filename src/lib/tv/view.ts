@@ -3,7 +3,9 @@ import { badges, type BadgeId } from "@/lib/domain/badges";
 import { challengeRules } from "@/lib/domain/challenge-rules";
 
 // The gym wall TV (Nash, 10 Dec; design https://claude.ai/artifact/WJTP4CyAmHzZW6aYHNJY2N). tv_snapshot's answer,
-// checked, and the scenes it makes. A scene with nothing to show is skipped (no birthdays today: no birthday scene).
+// checked, and the scenes it makes. A scene with nothing to show is skipped (no birthdays today: no birthday scene),
+// except the week and season boards: while a season runs they always show, empty places as skeletons (Nash, 10 Dec:
+// "maybe just a skeleton for empty spots").
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const count = z.number().int().min(0);
@@ -19,7 +21,8 @@ export const tvSnapshotSchema = z.object({
   week: z.array(boardRow).max(20),
   standings: z.array(boardRow).max(20),
   all_time: z.array(z.object({ place: z.number().int().min(1), name, visits: count, photo })).max(20),
-  wins: z.array(z.object({ name, badge: z.string(), photo })).max(10),
+  // One a person (20261210030000): their newest badge this week and how many more they earned.
+  wins: z.array(z.object({ name, badge: z.string(), more: count.default(0), photo })).max(10),
   birthdays: z.array(z.object({ first: z.string().max(40), lastInitial: z.string().max(1) })).max(50),
   challenge: z.object({ week: z.number().int().min(1), title: z.string(), body: z.string(), points: count.nullable(), ends_on: day }).nullable(),
   announcements: z.array(z.object({
@@ -66,11 +69,11 @@ const winIcon = (badge: string): TvIcon => (badge === "early-bird" ? "sun" : bad
 export function tvScenes(s: TvSnapshot): TvScene[] {
   const qrTitle = s.season ? `Join ${s.season.name}` : "Join AHP Rewards";
   const scenes: (TvScene | null)[] = [goalScene(s)];
-  if (s.week.length > 0) {
+  if (s.season) {
     scenes.push({ kind: "board", name: "This week", title: "This week's top 10", sub: "Points this week · Mon to Sun",
       rows: s.week.map((r) => ({ place: r.place, name: r.name, value: r.points, unit: "pts", photo: r.photo })) });
   }
-  if (s.season && s.standings.length > 0) {
+  if (s.season) {
     const rule = s.season.target_points > 0
       ? `${s.season.target_sessions} sessions + ${s.season.target_points} points`
       : plural(s.season.target_sessions, "session");
@@ -83,7 +86,7 @@ export function tvScenes(s: TvSnapshot): TvScene[] {
   }
   if (s.wins.length > 0) {
     scenes.push({ kind: "cards", name: "Milestones", title: "This week's wins", sub: "Badges earned this week", tone: "wins",
-      cards: s.wins.slice(0, 6).map((w) => ({ icon: winIcon(w.badge), name: w.name, line: `earned ${badges[w.badge as BadgeId] ?? "a badge"}`, photo: w.photo })) });
+      cards: s.wins.slice(0, 6).map((w) => ({ icon: winIcon(w.badge), name: w.name, line: `${badges[w.badge as BadgeId] ?? "New badge"}${w.more > 0 ? ` · +${w.more} more` : ""}`, photo: w.photo })) });
   }
   for (const group of chunks(s.birthdays, 6)) {
     scenes.push({ kind: "cards", name: "Birthdays", title: "Happy birthday", sub: "Give them a high five today", tone: "birthday",

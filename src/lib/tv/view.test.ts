@@ -9,7 +9,7 @@ const base: TvSnapshot = {
   week: [{ place: 1, name: "Sam", sessions: 3, points: 420, photo: null }],
   standings: [{ place: 1, name: "Mia", sessions: 14, points: 1240, photo: "7d3b1a8e-1111-4c2a-9a55-1234567890ab" }],
   all_time: [{ place: 1, name: "Josh", visits: 612, photo: null }],
-  wins: [{ name: "Mia", badge: "early-bird", photo: null }],
+  wins: [{ name: "Mia", badge: "early-bird", more: 0, photo: null }],
   birthdays: [{ first: "Ruby", lastInitial: "S" }, { first: "Cher", lastInitial: "" }],
   challenge: { week: 2, title: "Christmas Countdown 25", body: "12 exercises", points: 50, ends_on: "2026-12-13" },
   announcements: [{ id: "a1", title: "Christmas party", body: "RSVP so we know you're coming.", date_line: "Sat 12 Dec", image: "/tv/christmas-rsvp-qr.png", image_label: "RSVP here" }],
@@ -21,7 +21,7 @@ describe("the TV's scenes", () => {
     expect(names(base)).toEqual(["Gym goal", "This week", "Season", "All time", "Milestones", "Birthdays", "Announcement", "Challenge"]);
   });
   it("skips a scene with no data: no birthdays today means no birthday scene", () => {
-    expect(names({ ...base, goal: null, week: [], standings: [], all_time: [], wins: [], birthdays: [], challenge: null, announcements: [] }))
+    expect(names({ ...base, goal: null, season: null, week: [], standings: [], all_time: [], wins: [], birthdays: [], challenge: null, announcements: [] }))
       .toEqual(["Join"]);
     expect(names({ ...base, birthdays: [] })).not.toContain("Birthdays");
   });
@@ -55,9 +55,18 @@ describe("the TV's scenes", () => {
       days: "4 days left", qrTitle: "Join Summer Survivor" });
     expect(tvScenes({ ...base, today: "2026-12-13" }).find((s) => s.name === "Challenge")).toMatchObject({ days: "Last day" });
   });
-  it("labels a badge win in words", () => {
-    const scene = tvScenes(base).find((s) => s.name === "Milestones")!;
-    expect(scene.kind === "cards" && scene.cards[0]).toEqual({ icon: "sun", name: "Mia", line: "earned Early bird", photo: null });
+  it("keeps the week and season boards while a season runs, even with nobody on them yet (empty places are skeletons)", () => {
+    expect(names({ ...base, week: [], standings: [] })).toEqual(["Gym goal", "This week", "Season", "All time", "Milestones", "Birthdays", "Announcement", "Challenge"]);
+    expect(names({ ...base, season: null, week: [], standings: [] })).not.toContain("This week");
+  });
+  it("names a person's badge win by the badge's own name, with how many more they earned this week", () => {
+    const cards = (wins: TvSnapshot["wins"]) => { const scene = tvScenes({ ...base, wins }).find((s) => s.name === "Milestones")!; return scene.kind === "cards" ? scene.cards : []; };
+    expect(cards(base.wins)[0]).toEqual({ icon: "sun", name: "Mia", line: "Early bird", photo: null });
+    expect(cards([{ name: "Tim", badge: "streak-12", more: 4, photo: null }])[0]).toEqual({ icon: "visits", name: "Tim", line: "12-week streak · +4 more", photo: null });
+  });
+  it("reads a snapshot from before the per-person wins (no 'more') as none more", () => {
+    const parsed = tvSnapshotSchema.parse({ ...base, wins: [{ name: "Mia", badge: "core-mission", photo: null }] });
+    expect(tvScenes(parsed).find((s) => s.name === "Milestones")).toMatchObject({ cards: [{ line: "Core mission regular" }] });
   });
 });
 

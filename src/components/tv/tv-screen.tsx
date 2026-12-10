@@ -39,8 +39,13 @@ function Face({ name, photo, faces, colour }: { name: string; photo: string | nu
   );
 }
 
+// An empty place on a board: a plain skeleton, no words (Nash, 10 Dec: "maybe just a skeleton for empty spots").
+const Bar = ({ short }: { short?: boolean }) => <i className={short ? "sk bar short" : "sk bar"} />;
+const LIST_PLACES = 7; // places 4 to 10
+
 function Board({ scene, faces }: { scene: Extract<TvScene, { kind: "board" }>; faces: Record<string, string> }) {
   const [first, second, third] = scene.rows;
+  const rest = scene.rows.slice(3);
   const step = (person: TvPerson | undefined, cls: string, place: number) => person ? (
     <div className={`step ${cls}`}>
       <Face name={person.name} photo={person.photo} faces={faces} colour={place - 1} />
@@ -48,18 +53,33 @@ function Board({ scene, faces }: { scene: Extract<TvScene, { kind: "board" }>; f
       <span className="pt">{person.value.toLocaleString("en-AU")} {person.unit}</span>
       <div className="block">{person.place}</div>
     </div>
-  ) : null;
+  ) : (
+    <div className={`step ${cls} ghost`} aria-hidden="true">
+      <span className="av sk" />
+      <span className="nm"><Bar /></span>
+      <span className="pt"><Bar short /></span>
+      <div className="block">{place}</div>
+    </div>
+  );
   return (
     <>
       <div><h2>{scene.title}</h2><div className="sub">{scene.sub}</div></div>
       <div className="podium">{step(second, "s2", 2)}{step(first, "s1", 1)}{step(third, "s3", 3)}</div>
       <div className="rest">
-        {scene.rows.slice(3).map((person, i) => (
+        {rest.map((person, i) => (
           <div key={`${person.place}-${person.name}`} className="r">
             <span className="p">{person.place}</span>
             <Face name={person.name} photo={person.photo} faces={faces} colour={i + 3} />
             <span className="n">{person.name}</span>
             <span className="v">{person.value.toLocaleString("en-AU")}<small>{person.extra ? `${person.unit} · ${person.extra}` : person.unit}</small></span>
+          </div>
+        ))}
+        {Array.from({ length: Math.max(0, LIST_PLACES - rest.length) }, (_, i) => (
+          <div key={`empty-${i}`} className="r skel" aria-hidden="true">
+            <span className="p">{4 + rest.length + i}</span>
+            <span className="av sk" />
+            <span className="n"><Bar /></span>
+            <span className="v"><Bar short /></span>
           </div>
         ))}
       </div>
@@ -86,7 +106,7 @@ function Scene({ scene, on, faces }: { scene: TvScene; on: boolean; faces: Recor
         <div className={cls("goal")}>
           <div>
             <h2>{scene.title}</h2>
-            <div className="big" style={{ marginTop: "2vw" }}>{scene.current.toLocaleString("en-AU")}<small> / {scene.target.toLocaleString("en-AU")} visits</small></div>
+            <div className="big" style={{ marginTop: "calc(2 * var(--u))" }}>{scene.current.toLocaleString("en-AU")}<small> / {scene.target.toLocaleString("en-AU")} visits</small></div>
             <div className="meter"><i style={{ width: `${scene.percent}%` }} /></div>
             <div className="sub">{scene.line}</div>
           </div>
@@ -99,9 +119,10 @@ function Scene({ scene, on, faces }: { scene: TvScene; on: boolean; faces: Recor
       return <div className={cls("pod")}><Board scene={scene} faces={faces} /></div>;
     case "cards":
       return (
-        <div className={cls(scene.tone === "birthday" ? "bday" : "")} style={{ gridTemplateRows: "auto 1fr", gap: "2vw" }}>
+        <div className={cls(scene.tone === "birthday" ? "cardset bday" : "cardset")}>
           <div><h2>{scene.title}</h2><div className="sub">{scene.sub}</div></div>
-          <div className="cards">
+          {/* At most six, three to a row; one row sits in the middle at half height. */}
+          <div className={scene.cards.length > 3 ? "cards" : "cards one-row"}>
             {scene.cards.map((card, i) => <div key={`${card.name}-${i}`} className="card"><Icon name={card.icon} /><b>{card.name}</b><span>{card.line}</span></div>)}
           </div>
         </div>

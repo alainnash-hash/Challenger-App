@@ -35,11 +35,13 @@ describe("screen 1: Join or log in (the bottom of the welcome splash)", () => {
     expect(screen.getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([["Terms", "/terms"], ["Privacy Policy", "/privacy"]]);
     fireEvent.click(screen.getByRole("button", { name: "Join AHP Rewards" }));
     expect(screen.getByRole("heading", { level: 1, name: "Your email" })).toBeTruthy();
+    expect((screen.getByRole("checkbox", { name: "Show me on the gym board & TV" }) as HTMLInputElement).checked).toBe(true);
     expect(onStep).toHaveBeenLastCalledWith("email");
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(onStep).toHaveBeenLastCalledWith("start");
     fireEvent.click(screen.getByRole("button", { name: "I’m already a member, log in" }));
     expect(screen.getByRole("heading", { level: 1, name: "Sign in" })).toBeTruthy();
+    expect(screen.queryByRole("checkbox")).toBeNull(); // logging in isn't joining
   });
   it("blocks everything and explains when sign-in isn't available", () => {
     const fetch = vi.fn(); vi.stubGlobal("fetch", fetch);
@@ -244,6 +246,33 @@ describe("after the code: join, then land", () => {
   ])("a join answer of %s lands on %s", async (outcome, to) => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(joinAnswer(outcome)));
     expect(await landingAfterSignIn(true)).toBe(to);
+  });
+  it("sends the board tick with the join: ticked by default, or not", async () => {
+    const fetch = vi.fn().mockResolvedValue(joinAnswer("joined"));
+    vi.stubGlobal("fetch", fetch);
+    await landingAfterSignIn(true);
+    let body = fetch.mock.calls[0]![1].body as FormData;
+    expect([body.get("board_asked"), body.get("board")]).toEqual(["1", "1"]);
+    await landingAfterSignIn(true, false);
+    body = fetch.mock.calls[1]![1].body as FormData;
+    expect([body.get("board_asked"), body.get("board")]).toEqual(["1", null]);
+  });
+  // A first sign-in isn't linked yet when the code goes in: the page links them, then joins again, so scanning the
+  // QR is all it takes (Nash, 10 Dec: "automatic they scan and get in").
+  it("not linked yet: links, joins again with the same board tick, and lands on Home with You're in", async () => {
+    const fetch = vi.fn().mockResolvedValueOnce(joinAnswer("not_linked")).mockResolvedValueOnce(joinAnswer("linked")).mockResolvedValueOnce(joinAnswer("joined"));
+    vi.stubGlobal("fetch", fetch);
+    expect(await landingAfterSignIn(true, false)).toBe("/?survivor=joined");
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual(["/api/survivor/join", "/api/account/link", "/api/survivor/join"]);
+    expect(fetch.mock.calls[1]![1]).toMatchObject({ method: "POST", headers: { Accept: "application/json" } });
+    const again = fetch.mock.calls[2]![1].body as FormData;
+    expect([again.get("board_asked"), again.get("board")]).toEqual(["1", null]);
+  });
+  it("not linked and the link can't be made: Account with the reason (reception cases)", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(joinAnswer("not_linked")).mockResolvedValueOnce(joinAnswer("several")));
+    expect(await landingAfterSignIn(true)).toBe("/account?link=several");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(joinAnswer("not_linked")).mockRejectedValueOnce(new Error("offline")));
+    expect(await landingAfterSignIn(true)).toBe("/account");
   });
   it("a join that fails to answer lands on Account (the Join button on Home stays)", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));

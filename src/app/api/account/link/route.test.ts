@@ -12,8 +12,8 @@ vi.mock("@/lib/member/store", () => ({ supabaseLinkStore: () => ({}) }));
 vi.mock("@/lib/member/link", () => ({ linkMembership: mocks.link }));
 import { POST } from "./route";
 
-const post = (origin: string | null = "https://rewards.example.test") =>
-  new Request("https://rewards.example.test/api/account/link", { method: "POST", headers: origin ? { origin } : {} });
+const post = (origin: string | null = "https://rewards.example.test", accept?: string) =>
+  new Request("https://rewards.example.test/api/account/link", { method: "POST", headers: { ...(origin ? { origin } : {}), ...(accept ? { accept } : {}) } });
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -64,6 +64,19 @@ describe("link my membership", () => {
     mocks.limit.mockResolvedValue("ok");
     mocks.link.mockRejectedValue(new Error("database down"));
     expect((await POST(post())).headers.get("location")).toBe("/account?link=unavailable");
+  });
+  // The Join page links by itself after the code, then joins (Nash, 10 Dec: "automatic they scan and get in").
+  it("answers the app's own script in JSON: the outcome, or signed out", async () => {
+    const json = () => post(undefined, "application/json");
+    let response = await POST(json());
+    expect(await response.json()).toEqual({ outcome: "linked" });
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    mocks.link.mockResolvedValue("none");
+    expect(await (await POST(json())).json()).toEqual({ outcome: "none" });
+    mocks.getUser.mockResolvedValue({ data: { user: null }, error: null });
+    response = await POST(json());
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({ outcome: "signed_out" });
   });
   it("passes the reception outcomes through", async () => {
     mocks.link.mockResolvedValue("several");

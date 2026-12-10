@@ -45,6 +45,45 @@ describe("leaderboard opt-in", () => {
   });
 });
 
+// Joining asks "Show me on the gym board & TV", pre-ticked (Nash, 10 Dec via Jimmy). Only a new join sets it;
+// someone already in stays as they are. Staff never show whatever it says (member_competes, in the database).
+describe("joining with the board choice", () => {
+  beforeEach(() => mocks.updated.mockResolvedValue({ data: [{ id: "m1" }], error: null }));
+  it("ticked: joins, then shows the member on the board", async () => {
+    mocks.rpc.mockResolvedValue({ data: { result: "joined" }, error: null });
+    expect(await (await runMemberAction(json({ board_asked: "1", board: "1" }), "survivor", "join")).json()).toEqual({ outcome: "joined" });
+    expect(mocks.rpc).toHaveBeenCalledWith("survivor_join");
+    expect(mocks.update).toHaveBeenCalledWith({ show_on_leaderboard: true });
+    expect(mocks.eqs).toEqual([["auth_user_id", "user-1"], ["status", "active"]]);
+  });
+  it("unticked: joins and leaves them off the board", async () => {
+    mocks.rpc.mockResolvedValue({ data: { result: "joined" }, error: null });
+    expect((await runMemberAction(post({ board_asked: "1" }), "survivor", "join")).headers.get("location")).toBe("/?survivor=joined");
+    expect(mocks.update).toHaveBeenCalledWith({ show_on_leaderboard: false });
+  });
+  it("changes nothing for someone already in, or a join that didn't happen", async () => {
+    mocks.rpc.mockResolvedValue({ data: { result: "already" }, error: null });
+    await runMemberAction(post({ board_asked: "1", board: "1" }), "survivor", "join");
+    mocks.rpc.mockResolvedValue({ data: { result: "not_running" }, error: null });
+    expect((await runMemberAction(post({ board_asked: "1", board: "1" }), "survivor", "join")).headers.get("location")).toBe("/?survivor=not_running");
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
+  it("shows a new joiner by default: a join form that didn't ask (an older page) puts them on the board", async () => {
+    mocks.rpc.mockResolvedValue({ data: { result: "joined" }, error: null });
+    await runMemberAction(post({}), "survivor", "join");
+    expect(mocks.update).toHaveBeenCalledWith({ show_on_leaderboard: true });
+  });
+  it("still says joined if setting the board choice fails (they can change it in Community)", async () => {
+    mocks.rpc.mockResolvedValue({ data: { result: "joined" }, error: null });
+    mocks.updated.mockResolvedValue({ data: null, error: { message: "boom" } });
+    expect(await (await runMemberAction(json({ board_asked: "1", board: "1" }), "survivor", "join")).json()).toEqual({ outcome: "joined" });
+  });
+  it("refuses a board answer other than 1", async () => {
+    expect((await runMemberAction(post({ board_asked: "1", board: "yes" }), "survivor", "join")).headers.get("location")).toBe("/?survivor=invalid");
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+});
+
 describe("member actions", () => {
   it("refuses another site's form", async () => {
     expect((await runMemberAction(post({}, "https://evil.example"), "survivor", "join")).status).toBe(403);

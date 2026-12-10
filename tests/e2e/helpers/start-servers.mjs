@@ -33,16 +33,20 @@ const token = `${payload}.${createHmac("sha256", "fixture-signing-key-not-a-real
 // Sample TV data around the given day (names are made up, as in the design's preview).
 function tvSnapshot(today) {
   const month = today.slice(0, 8) + "01";
-  const board = (rows, sessions = false) => rows.map(([name, points, s], i) => ({ place: i + 1, name, points, sessions: sessions ? s : 3, photo: null }));
+  // /fixture/tv-people?n=N puts only the first N people on the week and season boards (null: all ten).
+  const board = (rows, sessions = false) => rows.slice(0, tvPeople ?? rows.length)
+    .map(([name, points, s], i) => ({ place: i + 1, name, points, sessions: sessions ? s : 3, photo: null }));
   const end = new Date(Date.parse(today + "T00:00:00Z") + 3 * 86400000).toISOString().slice(0, 10);
   return {
     today, goal: { month, target: 2500, current: 1486 }, checkins_today: 62,
     season: { name: "Summer Survivor", ends_on: "2027-01-17", target_sessions: 20, target_points: 600 },
     week: board([["Sam K.", 420], ["Mia R.", 385], ["Josh T.", 360], ["Ella M.", 340], ["Tom B.", 310], ["Zoe P.", 295], ["Liam C.", 280], ["Ava D.", 265], ["Noah W.", 250], ["Ruby S.", 240]]),
-    standings: board([["Mia R.", 1240, 14], ["Sam K.", 1185, 13], ["Josh T.", 1090, 12], ["Tom B.", 980, 11], ["Ella M.", 955, 11], ["Ava D.", 870, 10], ["Zoe P.", 820, 9], ["Liam C.", 790, 9]], true),
+    standings: board([["Mia R.", 1240, 14], ["Sam K.", 1185, 13], ["Josh T.", 1090, 12], ["Tom B.", 980, 11], ["Ella M.", 955, 11], ["Ava D.", 870, 10], ["Zoe P.", 820, 9], ["Liam C.", 790, 9], ["Noah W.", 760, 8], ["Ruby S.", 745, 8]], true),
     all_time: [["Josh T.", 612], ["Ruby S.", 588], ["Sam K.", 541], ["Tom B.", 497], ["Mia R.", 455], ["Noah W.", 431], ["Ella M.", 402], ["Ava D.", 377]]
       .map(([name, visits], i) => ({ place: i + 1, name, visits, photo: null })),
-    wins: [{ name: "Josh T.", badge: "streak-4", photo: null }, { name: "Mia R.", badge: "early-bird", photo: null }, { name: "Tom B.", badge: "first-post", photo: null }],
+    // One a person, newest first, six at most (20261210030000).
+    wins: [["Timothy", "streak-12", 4], ["Mia R.", "early-bird", 0], ["Tom B.", "first-post", 1], ["Ella M.", "monthly-challenge", 0],
+      ["Noah W.", "core-mission", 2], ["Ava D.", "summer-survivor", 0]].map(([name, badge, more]) => ({ name, badge, more, photo: null })),
     birthdays: [{ first: "Sam", lastInitial: "K" }, { first: "Ruby", lastInitial: "S" }],
     challenge: { week: 2, title: "Christmas Countdown 25", body: "12 exercises", points: 50, ends_on: end },
     announcements: [{ id: "a1", title: "Asset Christmas Party", body: "Our Christmas party is at Swing & Serve. RSVP so we know you’re coming.",
@@ -50,6 +54,7 @@ function tvSnapshot(today) {
   };
 }
 let challenge;
+let tvPeople = null;
 let codeIssued = false;
 let consumed = true;
 let revoked = false;
@@ -70,6 +75,7 @@ const auth = createServer(async (request, response) => {
   const url = new URL(request.url, "http://127.0.0.1:3101");
   if (!url.pathname.startsWith("/fixture/")) requests++;
   if (request.method === "POST" && url.pathname === "/fixture/refresh-limit") { refreshLimited = url.searchParams.get("on") === "1"; return json(response, 200, { refreshLimited }); }
+  if (request.method === "POST" && url.pathname === "/fixture/tv-people") { const n = url.searchParams.get("n"); tvPeople = n === null ? null : Number(n); return json(response, 200, { tvPeople }); }
   if (request.method === "GET" && url.pathname === "/fixture/stats") return json(response, 200, { refreshes, requests });
   if (request.method === "GET" && url.pathname === "/rest/v1/settings") {
     if (request.headers.apikey !== "fixture-secret-not-real") return json(response, 403, { code: "42501" });

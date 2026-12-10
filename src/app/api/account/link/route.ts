@@ -14,11 +14,12 @@ export const runtime = "nodejs";
 
 // "Link my membership" on the Account page: a plain form POST that returns to
 // the Account page with the outcome. Only the signed-in member's own verified
-// email is used; nothing in the request chooses who is linked.
-const back = (outcome: string) =>
-  privateAuthResponse(new Response(null, { status: 303, headers: { Location: `/account?link=${outcome}` } }));
-
+// email is used; nothing in the request chooses who is linked. The Join page also calls it by script right after a
+// first sign-in (Accept: application/json), then joins, so scanning the QR is all it takes (Nash, 10 Dec).
 export async function POST(request: Request) {
+  const wantsJson = (request.headers.get("accept") ?? "").includes("application/json");
+  const back = (outcome: string) => privateAuthResponse(wantsJson ? Response.json({ outcome })
+    : new Response(null, { status: 303, headers: { Location: `/account?link=${outcome}` } }));
   let siteUrl;
   try { siteUrl = getAuthEnv().siteUrl; } catch { /* Fail closed without trusted configuration. */ }
   if (!siteUrl || !isSameOriginPost(request.headers.get("origin"), siteUrl)) {
@@ -27,7 +28,8 @@ export async function POST(request: Request) {
   try {
     if (!selfLinkEnabled(getServerEnv())) return back("not_configured");
     const { data, error } = await (await createClient()).auth.getUser();
-    if (error || !data.user) return privateAuthResponse(new Response(null, { status: 303, headers: { Location: "/join" } }));
+    if (error || !data.user) return privateAuthResponse(wantsJson ? Response.json({ outcome: "signed_out" }, { status: 401 })
+      : new Response(null, { status: 303, headers: { Location: "/join" } }));
     if (!data.user.email) return back("unavailable");
     // Only an email proven with a sign-in code may be used to link.
     if (!hasVerifiedEmail(data.user)) return back("reverify");

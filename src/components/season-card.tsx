@@ -4,6 +4,7 @@ import { missionProgressRatio, type HomeDashboardData } from "@/lib/domain/home"
 import { goalText } from "@/lib/domain/season-goal";
 import { singletReached } from "@/lib/domain/singlet";
 import { ActionForm } from "./action-form";
+import { BoardOptIn } from "./board-opt-in";
 import { SingletPanel } from "./singlet-panel";
 import { TiltCard } from "./tilt-card";
 import { UnderwaterLogo } from "./underwater-logo";
@@ -60,6 +61,7 @@ export function SeasonCard({ season }: { season: NonNullable<HomeDashboardData["
       </> : <>
         <p className="season-copy">{goalText(season)} by the end of the season. Visits, away workouts and gym missions count as sessions{withPoints ? "; everything you earn counts as points" : ""}.</p>
         <ActionForm className="season-join" action="/api/survivor/join">
+          {!season.coach && <BoardOptIn />}
           <button type="submit">Join Survivor</button>
           <span>{season.reward === null ? "Survivor reward: coming soon" : `Finish for your ${season.reward}`}</span>
         </ActionForm>

@@ -28,7 +28,25 @@ type Action = {
 } & ({ fn: string; run?: never } | { fn?: never; run: (client: Client, userId: string, args: Record<string, unknown>) => Promise<string> });
 const actions: Record<string, Record<string, Action>> = {
   survivor: {
-    join: { fn: "survivor_join", back: "/", args: () => ({}) },
+    // Joining puts a member on the board unless they say not to (Nash, 10 Dec: "just switch to default show and they
+    // can hide"). The join forms ask "Show me on the gym board & TV", pre-ticked: board_asked says the form asked,
+    // board=1 is the tick; a form that didn't ask shows them. Only a new join sets it; someone already in stays as
+    // they are. Staff never show whatever it says (member_competes). If setting it fails they are still joined, and
+    // Community's own switch changes it.
+    join: { back: "/", args: (form) => {
+      const board = field(form, "board");
+      if (board !== undefined && board !== "1") return null;
+      return { board: field(form, "board_asked") === "1" ? board === "1" : true };
+    }, run: async (client, userId, { board }) => {
+      const { data, error } = await client.rpc("survivor_join");
+      const result = !error && data && typeof data === "object" ? (data as { result?: unknown }).result : undefined;
+      if (typeof result !== "string") return "unavailable";
+      if (result === "joined" && typeof board === "boolean") {
+        try { await client.from("members").update({ show_on_leaderboard: board }).eq("auth_user_id", userId).eq("status", "active").select("id"); }
+        catch { /* joined all the same */ }
+      }
+      return result;
+    } },
     "gym-mission": { fn: "survivor_mark_gym_mission", back: "/missions", args: (form) => {
       const mission = uuid.safeParse(field(form, "mission"));
       return mission.success ? { p_mission: mission.data } : null;
@@ -97,7 +115,7 @@ const actions: Record<string, Record<string, Action>> = {
       const post = uuid.safeParse(field(form, "post"));
       return post.success ? { p_post: post.data } : null;
     } },
-    // Show me on the leaderboard, or hide me (everyone starts hidden).
+    // Show me on the leaderboard, or hide me (joining shows them unless they untick it).
     board: { back: "/community", args: (form) => {
       const show = field(form, "show");
       return show === "1" || show === "0" ? { show: show === "1" } : null;

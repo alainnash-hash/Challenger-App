@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { flushSync } from "react-dom";
 import Link from "next/link";
+import { BoardOptIn } from "@/components/board-opt-in";
 import { CodeBoxes } from "@/components/code-boxes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,7 +20,7 @@ import { SIGN_IN_CODE_LENGTH, signInCodeSchema, signInEmailSchema } from "@/lib/
 //      the member joins the running season through the existing join action
 //      (/api/survivor/join, idempotent) and lands on Home with "You're in". A
 //      member not linked yet lands on Account as before (link or wait for
-//      reception). The leaderboard stays opt-in: joining never shows anyone on it.
+//      reception). Joining asks "Show me on the gym board & TV", pre-ticked.
 // The code is typed into this page, so sign-in finishes in the app the member is
 // using, not in whichever browser their email app opens.
 
@@ -29,14 +30,31 @@ export type Step = "start" | "email" | "code";
 // failing. The app also caps code requests per email.
 export const RESEND_SECONDS = 60;
 
-// Where to land after a verified code. joining: the member pressed "Join".
-export async function landingAfterSignIn(joining: boolean): Promise<string> {
+// Where to land after a verified code. joining: the member pressed "Join"; board: their "Show me on the gym board
+// & TV" tick (pre-ticked; sent as the join form would).
+// A first sign-in isn't linked to its membership yet, so the join says not_linked: link them (the Account page's own
+// link, by script), then join again (Nash, 10 Dec: "automatic they scan and get in"). A link only reception can make
+// lands on Account with the reason.
+const LINK_REASONS = new Set(["email_taken", "none", "several", "inactive", "unavailable", "limited", "reverify", "not_configured"]);
+async function answer(path: string, body?: FormData): Promise<unknown> {
+  const response = await fetch(path, { method: "POST", headers: { Accept: "application/json" }, credentials: "same-origin", ...(body ? { body } : {}) });
+  return ((await response.json()) as { outcome?: unknown }).outcome;
+}
+export async function landingAfterSignIn(joining: boolean, board = true): Promise<string> {
   if (!joining) return "/account";
   try {
-    const response = await fetch("/api/survivor/join", {
-      method: "POST", headers: { Accept: "application/json" }, credentials: "same-origin", body: new FormData(),
-    });
-    const { outcome } = (await response.json()) as { outcome?: unknown };
+    const join = () => {
+      const body = new FormData();
+      body.set("board_asked", "1");
+      if (board) body.set("board", "1");
+      return answer("/api/survivor/join", body);
+    };
+    let outcome = await join();
+    if (outcome === "not_linked") {
+      const linked = await answer("/api/account/link");
+      if (linked !== "linked") return typeof linked === "string" && LINK_REASONS.has(linked) ? `/account?link=${linked}` : "/account";
+      outcome = await join();
+    }
     if (outcome === "joined" || outcome === "already") return "/?survivor=joined";
     // Home explains these (the season hasn't started; membership not current).
     if (outcome === "not_running" || outcome === "not_current") return `/?survivor=${outcome}`;
@@ -56,6 +74,7 @@ export function SignInForm({ enabled, initialStep = "start", joinLabel = "Join S
 }) {
   const [step, setStep] = useState<Step>(initialStep);
   const [joining, setJoining] = useState(initialStep === "start");
+  const [board, setBoard] = useState(true);
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [sentTo, setSentTo] = useState("");
@@ -144,7 +163,7 @@ export function SignInForm({ enabled, initialStep = "start", joinLabel = "Join S
         // The session cookies are already set. A full page load, so nothing a
         // previous member left in the app's page cache can show after signing
         // in on a shared phone (Jimmy, 4 Dec).
-        window.location.assign(await landingAfterSignIn(joining));
+        window.location.assign(await landingAfterSignIn(joining, board));
         return;
       }
       setError(response.status === 400 ? "That code didn’t work. Check it, or send a new one."
@@ -197,6 +216,7 @@ export function SignInForm({ enabled, initialStep = "start", joinLabel = "Join S
         aria-invalid={Boolean(error && !recoveryEmail)} aria-describedby={error ? "sign-in-help sign-in-error" : "sign-in-help"}
         className="auth-input" disabled={!enabled || pending} />
       <p id="sign-in-help" className="auth-help">Use the email the gym has for you.</p>
+      {joining && <BoardOptIn checked={board} onChange={setBoard} />}
       {!enabled && <p role="status" className="auth-copy">Sign-in isn’t available yet. Please try again later.</p>}
       {error && <p id="sign-in-error" role="alert" className="auth-error">{error}</p>}
       <Button type="submit" className="auth-button" disabled={!enabled || pending || wait > 0}>

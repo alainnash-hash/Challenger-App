@@ -38,6 +38,9 @@ for (const [width, colorScheme] of [[390, "dark"], [1440, "light"]] as const) {
     const recovery = page.getByRole("button", { name: "Enter an existing code" });
     await expect(recovery).toBeVisible();
     await page.getByLabel("Email address").focus();
+    // Joining: the board tick (pre-ticked) comes next, then the recovery button.
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("checkbox", { name: "Show me on the gym board & TV" })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(recovery).toBeFocused();
     await page.keyboard.press("Enter");

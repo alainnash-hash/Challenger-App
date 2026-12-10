@@ -1914,3 +1914,12 @@ html[data-holiday] .rewards-cta[data-affordable="true"] { background: none; }
 .join-prompt form[data-pending] .join-prompt-join { opacity: 0.7; }
 .join-prompt-later { min-height: 44px; border: 0; background: transparent; color: var(--muted-foreground); font-weight: 600; cursor: pointer; }
 .join-prompt :is(.join-prompt-join, .join-prompt-later):focus-visible { outline: 2px solid var(--foreground); outline-offset: 3px; }
+
+/* ---- Joining: "Show me on the gym board & TV", pre-ticked (board-opt-in.tsx) ---- */
+.board-opt-in { display: flex; align-items: center; gap: 12px; min-height: 48px; font-size: 0.9375rem; line-height: 1.35; cursor: pointer; }
+.board-opt-in input { flex-shrink: 0; width: 22px; height: 22px; margin: 0; accent-color: var(--primary); }
+.board-opt-in:focus-within { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 8px; }
+.season-join .board-opt-in { flex-basis: 100%; color: #FFFFFF; text-shadow: 0 1px 6px rgb(8 40 90 / 0.55); }
+.season-join .board-opt-in input { accent-color: var(--season-sand); }
+.join-prompt .board-opt-in { color: var(--foreground); }
+.missions-join { display: grid; gap: 8px; justify-items: start; }

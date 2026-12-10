@@ -14,7 +14,7 @@ const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00
 type Row = { place: number; name: string; points?: number; visits?: number; photo: string | null };
 type Snapshot = {
   goal: { target: number; current: number } | null; checkins_today: number | null; week: Row[]; standings: Row[];
-  all_time: Row[]; wins: { name: string; badge: string }[]; birthdays: { first: string; lastInitial: string }[];
+  all_time: Row[]; wins: { name: string; badge: string; more: number }[]; birthdays: { first: string; lastInitial: string }[];
   challenge: { week: number; title: string; points: number; ends_on: string } | null;
   announcements: { title: string; image: string | null }[];
 };
@@ -72,7 +72,7 @@ describe("tv_snapshot: who the TV shows", () => {
     expect(s.week[0]!.photo).toEqual(expect.any(String));
   });
   it("lists this week's badges for the same members only", async () => {
-    expect((await snapshot()).wins).toEqual([{ name: "Sam", badge: "early-bird", photo: expect.any(String) }]);
+    expect((await snapshot()).wins).toEqual([{ name: "Sam", badge: "early-bird", more: 0, photo: expect.any(String) }]);
   });
   it("shows the challenge of the current week, with its points and last day", async () => {
     expect((await snapshot()).challenge).toEqual({ week: 1, title: "Summer Benchmark", body: "Row it", points: 50, ends_on: addDays(today, 3) });
@@ -163,5 +163,25 @@ describe("who can call it", () => {
     await db.exec("set role service_role;");
     try { expect((await one<{ s: Snapshot }>("select public.tv_snapshot(current_date, now()) as s")).s).toHaveProperty("week"); }
     finally { await db.exec("reset role;"); }
+  });
+});
+
+// 20261210030000: a badge backfill put six of one member's badges on the screen. Now one card a person.
+describe("tv_snapshot: this week's wins, one card a person", () => {
+  it("shows each person once (newest badge, the best of a batch that landed together, and how many more), the newest six", async () => {
+    await db.query(`insert into public.member_badges (member_id, badge, earned_at) values
+      ($1, 'streak-4', now() - interval '2 hours'), ($1, 'streak-8', now() - interval '2 hours'),
+      ($1, 'streak-12', now() - interval '2 hours'), ($1, 'core-mission', now() - interval '2 hours'),
+      ($1, 'first-post', now() - interval '8 days')`, [shown.id]);
+    await db.query("insert into public.member_badges (member_id, badge, earned_at) values ($1, 'streak-26', now() - interval '1 hour')", [hidden.id]);
+    for (const [i, first] of ["Ava", "Ben", "Cal", "Dee", "Eli", "Fay"].entries()) {
+      const m = await member(first);
+      await db.query("insert into public.member_badges (member_id, badge, earned_at) values ($1, 'first-post', now() - make_interval(hours => $2::int))", [m.id, 3 + i]);
+    }
+    const card = (name: string) => ({ name, badge: "first-post", more: 0, photo: null });
+    expect((await snapshot()).wins).toEqual([
+      { name: "Sam", badge: "streak-12", more: 4, photo: expect.any(String) },
+      card("Ava"), card("Ben"), card("Cal"), card("Dee"), card("Eli"),
+    ]);
   });
 });

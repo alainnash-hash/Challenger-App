@@ -4,6 +4,7 @@ import { useCallback, useState, useSyncExternalStore } from "react";
 import { joinPromptEligible, shouldAskToJoin, snoozeJoinPrompt } from "@/lib/domain/join-prompt";
 import { goalText } from "@/lib/domain/season-goal";
 import { ActionForm } from "./action-form";
+import { BoardOptIn } from "./board-opt-in";
 import { Sheet } from "./sheet";
 
 type Season = { name: string; sessions: number; target: number; targetPoints?: number; reward: string | null; joined: boolean; lapsed?: boolean; coach?: boolean; endsOn?: string };
@@ -36,6 +37,7 @@ export function JoinPrompt({ season }: { season: Season }) {
         <ActionForm action="/api/survivor/join" quiet={["unavailable", "not_running", "not_linked", "not_current"]}
           onStart={() => setFailed(false)}
           onDone={(outcome) => (outcome === "joined" || outcome === "already" ? setClosed(true) : setFailed(true))}>
+          <BoardOptIn />
           <button type="submit" className="join-prompt-join">Join now</button>
         </ActionForm>
         <button type="button" className="join-prompt-later" onClick={notNow}>Not now</button>

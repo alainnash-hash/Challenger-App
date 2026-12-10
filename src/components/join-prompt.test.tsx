@@ -44,6 +44,19 @@ describe("the join popup on Home", () => {
     expect(within(dialog).getByRole("button", { name: "Join now" }).closest("form")?.getAttribute("action")).toBe("/api/survivor/join");
     expect(within(dialog).getByRole("button", { name: "Not now" })).toBeTruthy();
   });
+  it("asks to show them on the gym board & TV, ticked to start with; unticked, the join says so", async () => {
+    const fetch = vi.fn().mockResolvedValue(Response.json({ outcome: "joined" }));
+    vi.stubGlobal("fetch", fetch);
+    render(<JoinPrompt season={season} />);
+    const box = await screen.findByRole("checkbox", { name: "Show me on the gym board & TV" });
+    expect((box as HTMLInputElement).checked).toBe(true);
+    const sent = () => fetch.mock.calls.at(-1)![1].body as FormData;
+    fireEvent.click(box);
+    fireEvent.click(screen.getByRole("button", { name: "Join now" }));
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(sent().get("board_asked")).toBe("1");
+    expect(sent().get("board")).toBeNull();
+  });
   it("Not now puts it away for 3 days on this phone, then it asks again", async () => {
     const { unmount } = render(<JoinPrompt season={season} />);
     fireEvent.click(await screen.findByRole("button", { name: "Not now" }));
