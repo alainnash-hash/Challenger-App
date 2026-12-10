@@ -88,5 +88,6 @@ export function shouldAutoOpen(storage: Store | undefined = phoneStorage()): boo
   try { return !!storage && readSeen(storage) === null && storage.getItem(AUTO_KEY) === null; } catch { return false; }
 }
 export function markAutoOpened(storage: Store | undefined = phoneStorage()): void {
-  try { storage?.setItem(AUTO_KEY, "1"); } catch { /* storage blocked: shouldAutoOpen already said no */ }
+  // When it opened, so the join popup can tell it opened during this visit and wait for the next one.
+  try { storage?.setItem(AUTO_KEY, String(Date.now())); } catch { /* storage blocked: shouldAutoOpen already said no */ }
 }

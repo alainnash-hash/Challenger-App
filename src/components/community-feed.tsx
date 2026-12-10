@@ -81,9 +81,9 @@ function GymGoal({ goal }: { goal: NonNullable<CommunityData["goal"]> }) {
   );
 }
 
-// Staff and the not-competing list (Nash, 8 Dec: "just add coach"): a small label right after the name.
+// Staff and the not-competing list (Nash, 8 Dec: "just add coach"; 10 Dec: they are all staff, so it reads "Staff"): a small label right after the name.
 function CoachLabel({ on }: { on?: boolean }) {
-  return on ? <span className="community-coach">Coach</span> : null;
+  return on ? <span className="community-coach">Staff</span> : null;
 }
 
 // The member's badge after their name; its name is read out with it.

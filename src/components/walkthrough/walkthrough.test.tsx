@@ -345,7 +345,7 @@ describe("the first Home after joining", () => {
     const { StartHereCard } = await load();
     render(<StartHereCard />);
     expect(dialog()).toBeTruthy();
-    expect(localStorage.getItem(AUTO_KEY)).toBe("1");
+    expect(Number(localStorage.getItem(AUTO_KEY))).toBeGreaterThan(0); // when it opened (the join popup waits for the next visit)
   });
 
   it("opens by itself only once: closed early, the Start here card stays, but it doesn't pop up again", async () => {

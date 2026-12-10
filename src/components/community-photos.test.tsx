@@ -247,7 +247,7 @@ describe("profile photos in the feed", () => {
   });
 });
 
-// Nash, 8 Dec: "just add coach". Anyone who doesn't compete shows a small "Coach" label after their name.
+// Nash, 8 Dec: "just add coach". Anyone who doesn't compete shows a small "Coach" label after their name. Nash, 10 Dec: every non-competing account is staff (the STAFF ACCESS plan includes reception), so it reads "Staff".
 describe("the Coach label", () => {
   it("maps the feed's coach flag for the author and each reply, and shows the label after the name", () => {
     const replies = [{ id: "r1", name: "Lee", initial: "L", posted_at: "2026-12-04T03:30:00Z", body: "Nice", mine: false, coach: true },
@@ -258,6 +258,6 @@ describe("the Coach label", () => {
     expect(post.replies.map((r) => r.coach)).toEqual([true, undefined]);
     expect(feedToCommunity([row()]).posts[0]!.author.coach).toBeUndefined();
     const { container } = render(<CommunityFeed data={data} now={now} canPost />);
-    expect([...container.querySelectorAll(".community-coach")].map((el) => el.textContent)).toEqual(["Coach", "Coach"]);
+    expect([...container.querySelectorAll(".community-coach")].map((el) => el.textContent)).toEqual(["Staff", "Staff"]);
   });
 });

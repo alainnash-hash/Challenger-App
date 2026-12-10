@@ -7,6 +7,7 @@ import { HolidayPass } from "./holiday-pass";
 import { HolidayThemeSync } from "./holiday-theme";
 import { SeasonCard } from "./season-card";
 import { StartHereCard } from "./walkthrough/start-here";
+import { JoinPrompt } from "./join-prompt";
 import { TiltCard } from "./tilt-card";
 import { WeeklyRecap } from "./weekly-recap";
 import { latestRecipe } from "@/lib/domain/recipes";
@@ -59,6 +60,8 @@ export function HomeDashboard({ data, state = "empty", top }: {
       {progress && <StartHereCard />}
 
       {progress?.season && <SeasonCard season={progress.season} />}
+      {/* Asks a member who hasn't joined yet, once the walkthrough has had its turn (Nash, 10 Dec). */}
+      {progress?.season && <JoinPrompt season={progress.season} />}
       {/* Holiday mode lives here, under the season it belongs to (Nash, 4 Dec: "it changes settings"). */}
       {holiday ? <HolidayPass holiday={holiday} /> : state !== "error" && state !== "loading" && <HolidayThemeSync until={null} />}
       {progress?.recap && <WeeklyRecap recap={progress.recap} />}

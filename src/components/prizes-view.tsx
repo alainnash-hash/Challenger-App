@@ -71,7 +71,7 @@ export function PrizesView({ season, facts, place = null }: { season: Season; fa
         <section className="prizes-card" aria-labelledby="prizes-goodies">
           <h2 id="prizes-goodies">The goodies</h2>
           <p className="prizes-muted">{facts.prizeText}</p>
-          {season.coach ? <p className="prizes-muted">Coaches don’t rank for the goodies.</p>
+          {season.coach ? <p className="prizes-muted">Staff don’t rank for the goodies.</p>
             : place?.optedIn && place.rank !== null
             ? <p className="prizes-place">{place.rank <= 5 ? `You’re in the top 5 right now: ${ordinal(place.rank)}.` : `You’re ${ordinal(place.rank)} on the board right now.`} <Link href="/community?tab=board">See the board</Link></p>
             : place?.optedIn

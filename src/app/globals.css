@@ -1904,3 +1904,13 @@ html[data-holiday] .rewards-cta[data-affordable="true"] { background: none; }
 .profile-edit-help { color: var(--muted-foreground); font-size: 0.8125rem; line-height: 1.5; }
 .profile-edit-note { color: var(--primary); font-size: 0.875rem; font-weight: 600; }
 .profile-edit form .survivor-button { justify-self: stretch; }
+
+/* The join popup on Home (Nash, 10 Dec): the goal, the reward, one big Join now, and a quiet Not now. */
+.join-prompt { display: grid; gap: 12px; }
+.join-prompt p { margin: 0; color: var(--muted-foreground); line-height: 1.5; }
+.join-prompt .join-prompt-reward { color: var(--foreground); font-weight: 600; }
+.join-prompt .join-prompt-error { color: var(--destructive, #F87171); }
+.join-prompt-join { width: 100%; min-height: 52px; margin-top: 4px; border: 0; border-radius: 14px; background: var(--primary); color: var(--background); font-weight: 700; font-size: 1rem; cursor: pointer; }
+.join-prompt form[data-pending] .join-prompt-join { opacity: 0.7; }
+.join-prompt-later { min-height: 44px; border: 0; background: transparent; color: var(--muted-foreground); font-weight: 600; cursor: pointer; }
+.join-prompt :is(.join-prompt-join, .join-prompt-later):focus-visible { outline: 2px solid var(--foreground); outline-offset: 3px; }

@@ -39,7 +39,7 @@ export function CommunityBoard({ board }: { board: Board }) {
       {/* Public points only (Evan's season): private bonuses and clinic visits never reach the board. */}
       <p className="board-note">Private bonuses and clinic visits don’t show here.</p>
 
-      {board.coach ? <p className="board-optin"><span>Coaches don’t rank on the board. Your points still count for you.</span></p>
+      {board.coach ? <p className="board-optin"><span>Staff don’t rank on the board. Your points still count for you.</span></p>
         : !me ? <p className="board-optin"><span>Join Summer Survivor on Home to get on the board.</span></p>
         : board.optedIn ? (
           <ActionForm action="/api/community/board" className="board-optin">

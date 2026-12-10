@@ -114,7 +114,7 @@ describe("a coach on the Rewards tab", () => {
     expect(screen.queryByRole("progressbar", { name: "Your sessions" })).toBeNull();
     expect(screen.queryByText(/don’t get the singlet/)).toBeNull();
     expect(screen.queryByText(/you made it/i)).toBeNull();
-    expect(screen.getByText("Coaches don’t rank for the goodies.")).toBeTruthy();
+    expect(screen.getByText("Staff don’t rank for the goodies.")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Show me on the board to compete" })).toBeNull();
   });
 });

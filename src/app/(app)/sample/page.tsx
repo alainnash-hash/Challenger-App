@@ -164,7 +164,8 @@ export default async function SamplePage({ searchParams }: { searchParams: Promi
   const evan = Number(params.evan);
   const picked = Number.isInteger(evan) && evan >= 1 && evan <= 6 ? sampleEvan(evan, params.done === "1") : sampleSeason(params.holiday, now);
   // ?coach=1: Home, Rewards and the board as a coach sees them (Nash, 8 Dec: staff "use app, never compete").
-  const season = params.coach === "1" && picked ? { ...picked, coach: true } : picked;
+  // ?join=1: a linked member who hasn't joined yet, so Home asks with the join popup (Nash, 10 Dec).
+  const season = params.coach === "1" && picked ? { ...picked, coach: true } : params.join === "1" && picked ? { ...picked, joined: false } : picked;
   // ?prizes=1: the page the Summer Survivor card opens (use with ?evan= for Evan's season).
   // The Rewards tab's season part: ?board=shown puts "you" 6th, ?board=top 3rd, otherwise you're hidden from the board.
   const place = params.board === "shown" ? { optedIn: true, rank: 6 } : params.board === "top" ? { optedIn: true, rank: 3 } : { optedIn: false, rank: null };
