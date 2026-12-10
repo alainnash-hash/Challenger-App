@@ -13,8 +13,14 @@ export async function GET(request: Request) {
   if (refused) return refused;
   try {
     const store = adminStore();
-    const today = localDate(Date.now(), await store.gymTimeZone());
-    return reply(survivorOverview(await store.survivorOverviewRows(today), today), 200);
+    const [progress, rewardsSignedIn] = await Promise.all([
+      store.gymTimeZone().then(async (timeZone) => {
+        const today = localDate(Date.now(), timeZone);
+        return survivorOverview(await store.survivorOverviewRows(today), today);
+      }),
+      store.rewardsSignedInCount().catch(() => null),
+    ]);
+    return reply({ ...progress, rewardsSignedIn }, 200);
   } catch {
     return reply({ error: "unavailable" }, 503);
   }

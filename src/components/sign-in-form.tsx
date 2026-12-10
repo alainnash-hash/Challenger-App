@@ -26,7 +26,7 @@ import { SIGN_IN_CODE_LENGTH, signInCodeSchema, signInEmailSchema } from "@/lib/
 export type Step = "start" | "email" | "code";
 // The same address can't get another code sooner from Supabase (its per-email
 // minimum; a request sooner answers 429), so the button counts down instead of
-// failing. Our own limit is 3 codes per 15 minutes per address.
+// failing. The app also caps code requests per email.
 export const RESEND_SECONDS = 60;
 
 // Where to land after a verified code. joining: the member pressed "Join".
@@ -59,6 +59,8 @@ export function SignInForm({ enabled, initialStep = "start", joinLabel = "Join S
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [sentTo, setSentTo] = useState("");
+  const [recoveryEmail, setRecoveryEmail] = useState("");
+  const [usingExistingCode, setUsingExistingCode] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -91,18 +93,17 @@ export function SignInForm({ enabled, initialStep = "start", joinLabel = "Join S
     setPending(true);
     setError("");
     setNotice("");
+    setRecoveryEmail("");
     try {
       const response = await post("/api/auth/email", input.data);
       if (response.ok) {
         if (sentTo) setNotice("A new code is on its way.");
-        show("code", () => {
-          setSentTo(input.data.email);
-          setEmail("");
-          setCode("");
-          setWait(RESEND_SECONDS);
-          setStep("code");
-        });
-      } else if (response.status === 429) setError("Please wait before requesting another code.");
+        enterCode(input.data.email, false);
+      } else if (response.status === 429) {
+        setError("Please wait before requesting another code.");
+        if (step === "email") setRecoveryEmail(input.data.email);
+        setWait(RESEND_SECONDS);
+      }
       else setError("Sign-in is unavailable. Please try again later.");
     } catch {
       setError("We couldn’t connect. Check your connection and try again.");
@@ -111,9 +112,22 @@ export function SignInForm({ enabled, initialStep = "start", joinLabel = "Join S
     }
   }
 
+  function enterCode(address: string, existingCode: boolean) {
+    show("code", () => {
+      setSentTo(address);
+      setUsingExistingCode(existingCode);
+      setRecoveryEmail("");
+      setEmail("");
+      setCode("");
+      setError("");
+      setWait(RESEND_SECONDS);
+      setStep("code");
+    });
+  }
+
   async function submitEmail(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!enabled || pending) return;
+    if (!enabled || pending || wait > 0) return;
     await requestCode(email);
   }
 
@@ -150,7 +164,7 @@ export function SignInForm({ enabled, initialStep = "start", joinLabel = "Join S
     if (animate) document.startViewTransition(() => flushSync(change));
     else change();
   }
-  const go = (to: Step) => show(to, () => { setStep(to); setError(""); setNotice(""); setCode(""); });
+  const go = (to: Step) => show(to, () => { setStep(to); setError(""); setNotice(""); setCode(""); setRecoveryEmail(""); setWait(0); });
 
   if (step === "start") return (
     <div className="join-step welcome-actions" data-step="start">
@@ -176,13 +190,23 @@ export function SignInForm({ enabled, initialStep = "start", joinLabel = "Join S
       </header>
       <Label htmlFor="sign-in-email">Email address</Label>
       <Input id="sign-in-email" name="email" type="email" inputMode="email" autoComplete="email"
-        required maxLength={254} placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.target.value)}
-        aria-invalid={Boolean(error)} aria-describedby={error ? "sign-in-help sign-in-error" : "sign-in-help"}
+        required maxLength={254} placeholder="you@example.com" value={email} onChange={(event) => {
+          setEmail(event.target.value);
+          if (recoveryEmail) { setRecoveryEmail(""); setError(""); setWait(0); }
+        }}
+        aria-invalid={Boolean(error && !recoveryEmail)} aria-describedby={error ? "sign-in-help sign-in-error" : "sign-in-help"}
         className="auth-input" disabled={!enabled || pending} />
       <p id="sign-in-help" className="auth-help">Use the email the gym has for you.</p>
       {!enabled && <p role="status" className="auth-copy">Sign-in isn’t available yet. Please try again later.</p>}
       {error && <p id="sign-in-error" role="alert" className="auth-error">{error}</p>}
-      <Button type="submit" className="auth-button" disabled={!enabled || pending}>{pending ? "Sending…" : "Email me a code"}</Button>
+      <Button type="submit" className="auth-button" disabled={!enabled || pending || wait > 0}>
+        {pending ? "Sending…" : wait > 0 ? `Try again in ${wait}s` : "Email me a code"}
+      </Button>
+      {recoveryEmail && (
+        <Button type="button" variant="outline" className="auth-button" disabled={!enabled || pending} onClick={() => enterCode(recoveryEmail, true)}>
+          Enter an existing code
+        </Button>
+      )}
       {initialStep === "start" && (
         <Button type="button" variant="ghost" className="auth-button" disabled={pending} onClick={() => go("start")}>Back</Button>
       )}
@@ -195,7 +219,9 @@ export function SignInForm({ enabled, initialStep = "start", joinLabel = "Join S
       onSubmit={(event) => { event.preventDefault(); void checkCode(code); }}>
       <header className="join-glass-header">
         <h1 id="join-heading" tabIndex={-1}>Enter your code</h1>
-        <p role="status" aria-live="polite">{notice || "If this address is registered with the gym, a code is on its way to it."}</p>
+        <p role="status" aria-live="polite">{notice || (usingExistingCode
+          ? "Use the latest code from your email."
+          : "If this address is registered with the gym, a code is on its way to it.")}</p>
       </header>
       <p id="sign-in-code-label" className="code-boxes-label">Sign-in code ({SIGN_IN_CODE_LENGTH} digits)</p>
       <CodeBoxes length={SIGN_IN_CODE_LENGTH} value={code} onChange={(next) => { setCode(next); if (error) setError(""); }}

@@ -2129,6 +2129,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      rewards_signed_in_count: { Args: Record<PropertyKey, never>; Returns: number }
       security_signals: {
         Args: { p_known: string[]; p_per_kind: number; p_since: string }
         Returns: Json

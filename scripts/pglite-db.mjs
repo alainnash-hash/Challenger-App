@@ -14,7 +14,8 @@ export async function migratedDb(migrationsDir = MIGRATIONS_DIR) {
   const db = new PGlite();
   await db.exec(`
     create role anon nologin; create role authenticated nologin; create role service_role nologin;
-    create schema auth; create table auth.users (id uuid primary key);
+    create schema auth;
+    create table auth.users (id uuid primary key, email_confirmed_at timestamptz, last_sign_in_at timestamptz);
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('app.uid', true), '')::uuid $$;
     -- Supabase Storage's two tables, only the columns the community photos migration uses.
     create schema storage;

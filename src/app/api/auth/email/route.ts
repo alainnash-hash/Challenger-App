@@ -11,8 +11,8 @@ export const runtime = "nodejs";
 // Per 15 minutes. One address can be a whole gym on shared Wi-Fi, so it is the
 // looser of the two; the per-email limit stops one inbox being flooded.
 const WINDOW_SECONDS = 900;
-const MAX_PER_ADDRESS = 20;
-const MAX_PER_EMAIL = 3;
+const MAX_PER_ADDRESS = 100;
+const MAX_PER_EMAIL = 5;
 
 const unavailable = () => privateAuthResponse(Response.json({ error: "Sign-in is unavailable. Please try again later." }, { status: 503 }));
 const slowDown = () => privateAuthResponse(Response.json({ error: "Please wait before requesting another code." }, { status: 429 }));

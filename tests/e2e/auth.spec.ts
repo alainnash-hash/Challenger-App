@@ -22,6 +22,33 @@ test("code request happy path with delivery mocked in the browser", async ({ pag
   await expect(page.getByLabel("Email address")).toHaveValue("");
 });
 
+for (const [width, colorScheme] of [[390, "dark"], [1440, "light"]] as const) {
+  test(`an existing code is reachable after a rate limit at ${width}px in ${colorScheme} mode`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    let deliveries = 0;
+    await page.route("**/api/auth/email", async (route) => {
+      deliveries++;
+      await route.fulfill({ status: 429, json: { error: "Please wait before requesting another code." } });
+    });
+    await page.goto("/join");
+    await joinButton(page).click();
+    await page.getByLabel("Email address").fill("member@example.test");
+    await page.getByLabel("Email address").press("Enter");
+    const recovery = page.getByRole("button", { name: "Enter an existing code" });
+    await expect(recovery).toBeVisible();
+    await page.getByLabel("Email address").focus();
+    await page.keyboard.press("Tab");
+    await expect(recovery).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.getByLabel("Digit 1 of 8")).toBeFocused();
+    await expect(page.getByText("Use the latest code from your email.")).toBeVisible();
+    await expect(page.getByRole("button", { name: /Resend code in/ })).toBeDisabled();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    expect(deliveries).toBe(1);
+  });
+}
+
 test("private account rejects anonymous access and invalid links fail safely", async ({ page }) => {
   await page.goto("/account");
   await expect(page).toHaveURL("/join");

@@ -50,6 +50,11 @@ export function adminStore(admin = createAdminClient()) {
       // snapshot time is the link time, since nothing else had moved it yet.
       return row ? { id: row.id, emailMasked: maskEmail(row.email), linkedAt: row.linked_at ?? row.entitlements_updated_at } : null;
     },
+    // A separate read so this count can be unavailable without hiding season progress.
+    async rewardsSignedInCount(): Promise<number | null> {
+      const { data, error } = await admin.rpc("rewards_signed_in_count").abortSignal(AbortSignal.timeout(1200));
+      return !error && typeof data === "number" && Number.isSafeInteger(data) && data >= 0 ? data : null;
+    },
     // Everything the Survivor overview needs, for linked and joined members of
     // the running (or next) season. Reads only; the server key bypasses RLS.
     async survivorOverviewRows(today: string): Promise<OverviewRows> {

@@ -1,6 +1,6 @@
 {
   "v": 2,
-  "generatedFrom": "20261210000000_export_reads.sql",
+  "generatedFrom": "20261210010000_rewards_sign_in_count.sql",
   "report": {
     "grants": [
       "attendance_days|authenticated|select",
@@ -479,6 +479,7 @@
       "public.record_streak_badges(jsonb)|definer|search_path=\"\"",
       "public.record_streak_rewards(jsonb)|definer|search_path=\"\"",
       "public.remove_profile_photo()|definer|search_path=\"\"",
+      "public.rewards_signed_in_count()|definer|search_path=\"\"",
       "public.running_season(date)|definer|search_path=\"\"",
       "public.season_mission_week(public.seasons,date)|definer|search_path=\"\"",
       "public.season_opens(public.seasons)|definer|search_path=\"\"",

@@ -63,14 +63,45 @@ describe("screen 2: email", () => {
     expect(fetch.mock.calls[0]?.[1].body).toBe('{"email":"member@example.test"}');
     expect(screen.getByRole("status").textContent).toContain("If this address is registered");
   });
-  it.each([429, 503])("shows a safe retry when requesting a code fails (%s)", async (status) => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("fixture-private-message", { status })));
+  it("shows a safe retry when requesting a code is unavailable", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("fixture-private-message", { status: 503 })));
     render(<SignInForm enabled initialStep="email" />);
     fireEvent.change(screen.getByLabelText("Email address"), { target: { value: "member@example.test" } });
     fireEvent.click(screen.getByRole("button", { name: "Email me a code" }));
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).not.toContain("fixture-private");
     expect(screen.getByRole("button", { name: "Email me a code" }).hasAttribute("disabled")).toBe(false);
+  });
+  it("checks a previous code for the same email after a rate limit without requesting a new one", async () => {
+    const fetch = vi.fn().mockResolvedValueOnce(new Response("fixture-private-message", { status: 429 })).mockResolvedValueOnce(ok());
+    vi.stubGlobal("fetch", fetch);
+    const assign = stubAssign();
+    render(<SignInForm enabled initialStep="email" />);
+    fireEvent.change(screen.getByLabelText("Email address"), { target: { value: "MEMBER@EXAMPLE.TEST" } });
+    fireEvent.click(screen.getByRole("button", { name: "Email me a code" }));
+    const recovery = await screen.findByRole("button", { name: "Enter an existing code" });
+    expect(screen.getByRole("alert").textContent).toBe("Please wait before requesting another code.");
+    expect(screen.getByRole("button", { name: /Try again in/ })).toHaveProperty("disabled", true);
+    fireEvent.submit(screen.getByLabelText("Email address").closest("form")!);
+    expect(fetch).toHaveBeenCalledOnce();
+    fireEvent.click(recovery);
+    expect(screen.getByText("Use the latest code from your email.")).toBeTruthy();
+    expect(document.activeElement).toBe(boxes()[0]);
+    paste(boxes()[0]!, CODE);
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/account"));
+    expect(fetch.mock.calls.map(([route]) => route)).toEqual(["/api/auth/email", "/api/auth/verify"]);
+    expect(fetch.mock.calls[1]?.[1].body).toBe(JSON.stringify({ email: "member@example.test", code: CODE }));
+  });
+  it("clears the recovery prompt when the member corrects the email address", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 429 })));
+    render(<SignInForm enabled initialStep="email" />);
+    const email = screen.getByLabelText("Email address");
+    fireEvent.change(email, { target: { value: "member@example.test" } });
+    fireEvent.click(screen.getByRole("button", { name: "Email me a code" }));
+    await screen.findByRole("button", { name: "Enter an existing code" });
+    fireEvent.change(email, { target: { value: "other@example.test" } });
+    expect(screen.queryByRole("button", { name: "Enter an existing code" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Email me a code" })).toHaveProperty("disabled", false);
   });
   it("prevents double submissions and handles network failure", async () => {
     let reject!: (error: Error) => void;

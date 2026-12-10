@@ -32,6 +32,33 @@ const canon = (v: unknown) => JSON.stringify(v, (_k, x) => (x && typeof x === "o
 
 beforeAll(async () => { db = (await migratedDb()).db; }, 120_000);
 
+describe("Rewards sign-in count", () => {
+  const sql = "select public.rewards_signed_in_count() as count";
+
+  it("counts only confirmed accounts with a completed sign-in", async () => {
+    const count = async () => Number((await asRole("service_role", () => one<{ count: string }>(sql))).count);
+    await db.exec("begin");
+    try {
+      const before = await count();
+      await db.exec(`
+        insert into auth.users (id, email_confirmed_at, last_sign_in_at) values
+          (gen_random_uuid(), null, null),
+          (gen_random_uuid(), now(), null),
+          (gen_random_uuid(), null, now()),
+          (gen_random_uuid(), now(), now()),
+          (gen_random_uuid(), now(), now());
+      `);
+      expect(await count()).toBe(before + 2);
+    } finally {
+      await db.exec("rollback");
+    }
+  });
+
+  it.each(["anon", "authenticated"])("keeps the count private from %s", async (role) => {
+    expect(await errorOf(() => asRole(role, () => rows(sql)))).toMatch(/permission denied/);
+  });
+});
+
 describe("rights (design test 1)", () => {
   for (const role of ["anon", "authenticated"]) {
     it(`${role} can neither touch the tables nor run any security function`, async () => {

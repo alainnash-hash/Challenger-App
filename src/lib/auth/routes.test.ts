@@ -53,8 +53,8 @@ describe("requesting a magic link", () => {
   it("counts the address and the recipient before requesting any email", async () => {
     await requestEmail(emailRequest({ email: " MEMBER@EXAMPLE.TEST " }));
     expect(mocks.limit.mock.calls).toEqual([
-      ["auth-email-address", "203.0.113.7", 20, 900],
-      ["auth-email-recipient", "member@example.test", 3, 900],
+      ["auth-email-address", "203.0.113.7", 100, 900],
+      ["auth-email-recipient", "member@example.test", 5, 900],
     ]);
   });
   it.each([["ok", "limited"], ["limited", "ok"]])("refuses without contacting Auth once a limit is spent (%s/%s)", async (address, recipient) => {

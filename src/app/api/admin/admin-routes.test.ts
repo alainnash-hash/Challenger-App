@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   env: vi.fn(), limit: vi.fn(), sync: vi.fn(), link: vi.fn(), unlink: vi.fn(),
-  queue: vi.fn(), claim: vi.fn(), finish: vi.fn(), audit: vi.fn(), linked: vi.fn(), overview: vi.fn(), posts: vi.fn(),
+  queue: vi.fn(), claim: vi.fn(), finish: vi.fn(), audit: vi.fn(), linked: vi.fn(), overview: vi.fn(), signedIn: vi.fn(), posts: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/env.server", () => ({ getServerEnv: mocks.env }));
@@ -11,7 +11,7 @@ vi.mock("@/lib/ahp-sync/client", () => ({ createAhpSyncClient: mocks.sync }));
 vi.mock("@/lib/member/store", () => ({ supabaseLinkStore: () => ({}) }));
 vi.mock("@/lib/member/link", () => ({ staffLinkMembership: mocks.link, staffUnlinkMembership: mocks.unlink }));
 vi.mock("@/lib/admin/store", () => ({
-  adminStore: () => ({ linkQueue: mocks.queue, claimRequest: mocks.claim, finishRequest: mocks.finish, audit: mocks.audit, linkedMember: mocks.linked, survivorOverviewRows: mocks.overview, communityPosts: mocks.posts, gymTimeZone: async () => "Australia/Melbourne" }),
+  adminStore: () => ({ linkQueue: mocks.queue, claimRequest: mocks.claim, finishRequest: mocks.finish, audit: mocks.audit, linkedMember: mocks.linked, survivorOverviewRows: mocks.overview, rewardsSignedInCount: mocks.signedIn, communityPosts: mocks.posts, gymTimeZone: async () => "Australia/Melbourne" }),
 }));
 import { GET as queue } from "./link-queue/route";
 import { GET as member } from "./member/route";
@@ -40,6 +40,7 @@ beforeEach(() => {
   mocks.limit.mockResolvedValue("ok");
   mocks.sync.mockReturnValue({});
   mocks.claim.mockResolvedValue(null);
+  mocks.signedIn.mockResolvedValue(null);
   mocks.link.mockResolvedValue({ outcome: "linked", emailMatches: false });
   mocks.unlink.mockResolvedValue({ outcome: "unlinked", previousMemberNumber: "1126" });
   mocks.queue.mockResolvedValue([{ id: memberId, email: "sam@example.test", issue: "several", checkedAt: null, createdAt: "2026-12-03T08:00:00Z" }]);
@@ -116,10 +117,18 @@ describe("admin member lookup by gym number", () => {
 describe("admin Survivor overview and Community posts", () => {
   it("returns the overview, season null when none is running", async () => {
     mocks.overview.mockResolvedValue({ season: null, members: [], days: [], away: [], completions: [], gymMissionIds: [], holidayWeeks: [] });
+    mocks.signedIn.mockResolvedValue(7);
     const response = await overview(call("/api/admin/survivor/overview"));
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("no-store");
-    expect(await response.json()).toEqual({ season: null, joined: 0, onTrack: 0, reached: 0, holidayNow: 0, members: [] });
+    expect(await response.json()).toEqual({ season: null, joined: 0, onTrack: 0, reached: 0, holidayNow: 0, members: [], rewardsSignedIn: 7 });
+  });
+  it("still returns Survivor progress if the Rewards sign-in count is unavailable", async () => {
+    mocks.overview.mockResolvedValue({ season: null, members: [], days: [], away: [], completions: [], gymMissionIds: [], holidayWeeks: [] });
+    mocks.signedIn.mockRejectedValue(new Error("count unavailable"));
+    const response = await overview(call("/api/admin/survivor/overview"));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ joined: 0, rewardsSignedIn: null });
   });
   it("lists posts with a bounded limit", async () => {
     mocks.posts.mockResolvedValue([{ id: "p1", memberNumber: "T-0001", displayName: "Sammy", createdAt: "2026-12-04T03:00:00.000Z", body: "Hi", highFives: 0, hidden: false }]);

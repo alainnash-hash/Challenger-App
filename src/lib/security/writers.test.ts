@@ -85,6 +85,20 @@ beforeEach(() => {
   mocks.webhook.mockReturnValue({ success: true, data: { events: [] } });
 });
 
+it("allows a fifth code request for an email and refuses the sixth before contacting Supabase", async () => {
+  let recipientAttempts = 0;
+  mocks.limit.mockImplementation(async (scope, _subject, max) =>
+    scope === "auth-email-recipient" && ++recipientAttempts > max ? "limited" : "ok");
+
+  for (let attempt = 0; attempt < 5; attempt++) {
+    expect((await email(jsonPost("/api/auth/email", { email: typedEmail }))).status).toBe(200);
+  }
+  expect((await email(jsonPost("/api/auth/email", { email: typedEmail }))).status).toBe(429);
+  expect(mocks.limit).toHaveBeenCalledWith("auth-email-recipient", typedEmail, 5, 900);
+  expect(mocks.limit).toHaveBeenCalledWith("auth-email-address", "203.0.113.7", 100, 900);
+  expect(mocks.otp).toHaveBeenCalledTimes(5);
+});
+
 // Each case: the call, the setup for that path, and the one event it must leave.
 type Case = { name: string; setup?: () => void; call: () => Promise<Response>; kind: string; detail: string | null; subject: "email" | "user" | null };
 const cases: Case[] = [
