@@ -7,8 +7,9 @@ import { afterKey, decodeCursor, encodeCursor, exportSkipped, exportTables, sele
 const omitted: Record<string, string[]> = { members: ["claim_token"] };
 
 let actual: Map<string, { columns: string[]; pk: string[] }>;
+let db: Awaited<ReturnType<typeof migratedDb>>["db"];
 beforeAll(async () => {
-  const { db } = await migratedDb();
+  ({ db } = await migratedDb());
   const cols = await db.query<{ t: string; c: string }>(`select table_name t, column_name c from information_schema.columns
     where table_schema = 'public' and table_name in (select table_name from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE')`);
   const pks = await db.query<{ t: string; pk: string }>(`select c.relname t, string_agg(a.attname, ',' order by array_position(i.indkey, a.attnum)) pk
@@ -31,6 +32,19 @@ describe("the backup export catalogue", () => {
       expect([...table.columns].sort(), table.name).toEqual(real.columns.filter((column) => !omitted[table.name]?.includes(column)).sort());
       expect(table.pk, table.name).toEqual(real.pk);
     }
+  });
+  // Jimmy, 10 Dec: the first nightly backup failed because the server key couldn't read 6 tables (5 revoked, and
+  // workouts.note never granted). The route runs exactly this query as service_role, so every table must answer it.
+  it("the server key can read every exported column of every table, with the route's own select", async () => {
+    const refused: string[] = [];
+    for (const table of exportTables) {
+      const columns = selectList(table).split(",").map((item) => item.includes(":") ? item.split(":").slice(1).join(":") : item);
+      await db.exec("set role service_role;");
+      try { await db.query(`select ${columns.join(", ")} from public.${table.name} order by ${table.pk.join(", ")} limit 1`); }
+      catch (error) { refused.push(`${table.name}: ${error instanceof Error ? error.message : String(error)}`); }
+      finally { await db.exec("reset role;"); }
+    }
+    expect(refused).toEqual([]);
   });
   it("never exports the linking secret", () => {
     expect(exportTables.find((table) => table.name === "members")!.columns).not.toContain("claim_token");
