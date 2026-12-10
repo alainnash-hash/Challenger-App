@@ -208,7 +208,7 @@ describe("Summer Survivor on Missions", () => {
         render(<MissionsPage season={{ ...withList(), week: 3 }} />);
         fireEvent.click(screen.getByRole("button", { name: /The Summer K/ }));
         const sheet = screen.getByRole("dialog", { name: "The Summer K" });
-        expect(sheet.textContent).toContain("Hit 10,000 steps every day for all 7 days.");
+        expect(sheet.textContent).toContain("Hit 10,000 steps on at least 5 of the 7 days.");
         expect(sheet.textContent).toContain("Sunday 3 January, 11:59pm");
         expect((within(sheet).getByRole("button", { name: /^Opens Monday 28 December$/ }) as HTMLButtonElement).disabled).toBe(true);
         expect(within(sheet).queryByRole("button", { name: "Mark as done" })).toBeNull();

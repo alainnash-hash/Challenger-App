@@ -26,8 +26,8 @@ export const challengeRules: Record<string, ChallengeRules> = {
   "Christmas Countdown 25": {
     hype: "12 exercises. 25 reps. Count it down.",
     todo: [
-      "Complete it once this week: 12 Christmas exercises × 25 reps = 300 reps, for time.",
-      "35-minute cap. Coaches can scale any exercise.",
+      "Complete it once this week: 12 Christmas exercises, 25 of each (reps, metres or calories, as listed), for time.",
+      "35-minute cap. Coaches will scale any exercise, including chin-ups and Nordics.",
     ],
     exercises: [
       "Santa Sled Push: 25 m",
@@ -56,10 +56,10 @@ export const challengeRules: Record<string, ChallengeRules> = {
   "The Summer K": {
     hype: "Don’t pause. Bank the K. We know we can’t all get to the gym this week with holidays and people being away. So let’s stay active, hit your 10k a day and post your steps. It’s the bare minimum.",
     todo: [
-      "Hit 10,000 steps every day for all 7 days.",
+      "Hit 10,000 steps on at least 5 of the 7 days.",
       "Works at home, outdoors or away.",
     ],
-    proof: "A screenshot of your daily or weekly step history (phone health app, Whoop or watch), with the dates showing so all 7 days can be checked. Then tick it in the app.",
+    proof: "A screenshot of your daily or weekly step history (phone health app, Whoop or watch), with the dates showing so the days can be checked. Then tick it in the app.",
   },
   "Bring the Fam": {
     hype: "Start the year with someone. Bring a friend or family member in to train with you.",
@@ -74,7 +74,7 @@ export const challengeRules: Record<string, ChallengeRules> = {
     hype: "Write the next eight weeks. Then book the check-in.",
     todo: [
       "Write three goals for the next 8 weeks.",
-      "Book a short check-in with a coach in January (or shortly after).",
+      "Book a short check-in with a coach by Sunday 17 January. The check-in itself can be later.",
     ],
     proof: "Submit your goals in the app or at reception. Your coach ticks the booking.",
   },
