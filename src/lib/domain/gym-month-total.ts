@@ -28,7 +28,12 @@ export const gymMonthTotalEventSchema = z.object({
   memberDays: z.number().int().min(0).max(1_000_000),
   // The Melbourne day it was counted: inside that month.
   asOf: isoDate,
+  // The gym's member-days on asOf itself, for the wall TV (Wanda, 10 Dec). Absent: an older sync, as before.
+  today: z.number().int().min(0).max(1_000_000).optional(),
 }).strict().superRefine((event, context) => {
+  if (event.today !== undefined && event.today > event.memberDays) {
+    context.addIssue({ code: "custom", path: ["today"], message: "more today than in the month" });
+  }
   const match = idPattern.exec(event.event_id);
   if (match && (match[1] !== event.month || match[2] !== event.asOf)) {
     context.addIssue({ code: "custom", path: ["event_id"], message: "event_id does not match month and asOf" });

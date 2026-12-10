@@ -252,6 +252,7 @@ export type Database = {
           event_seq: number
           member_days: number
           month: string
+          today: number | null
           updated_at: string
         }
         ComputedFields: never
@@ -260,6 +261,7 @@ export type Database = {
           event_seq?: number
           member_days: number
           month: string
+          today?: number | null
           updated_at?: string
         }
         Update: {
@@ -267,6 +269,7 @@ export type Database = {
           event_seq?: number
           member_days?: number
           month?: string
+          today?: number | null
           updated_at?: string
         }
         Relationships: []
@@ -1342,6 +1345,74 @@ export type Database = {
         }
         Relationships: []
       }
+      tv_announcements: {
+        Row: {
+          body: string
+          created_at: string
+          date_line: string | null
+          ends_at: string
+          id: string
+          image: string | null
+          image_label: string | null
+          sort_order: number
+          starts_at: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string
+          created_at?: string
+          date_line?: string | null
+          ends_at: string
+          id?: string
+          image?: string | null
+          image_label?: string | null
+          sort_order?: number
+          starts_at: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          date_line?: string | null
+          ends_at?: string
+          id?: string
+          image?: string | null
+          image_label?: string | null
+          sort_order?: number
+          starts_at?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      tv_days: {
+        Row: {
+          all_time: Json
+          birthdays: Json
+          day: string
+          event_seq: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          all_time: Json
+          birthdays: Json
+          day: string
+          event_seq?: number
+          updated_at?: string
+        }
+        Update: {
+          all_time?: Json
+          birthdays?: Json
+          day?: string
+          event_seq?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       week_awards: {
         Row: {
           awarded_at: string
@@ -2149,6 +2220,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      apply_tv_today: { Args: { p_events: Json }; Returns: Json }
+      tv_announcement_delete: { Args: { p_id: string }; Returns: boolean }
+      tv_photo_path: { Args: { p_photo: string }; Returns: string }
+      tv_snapshot: { Args: { p_now: string; p_today: string }; Returns: Json }
       survivor_join: { Args: Record<PropertyKey, never>; Returns: Json }
       survivor_log_away: { Args: { p_workout: string }; Returns: Json }
       survivor_mark_gym_mission: { Args: { p_mission: string }; Returns: Json }

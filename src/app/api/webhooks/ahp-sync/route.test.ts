@@ -173,3 +173,43 @@ describe("ahp-sync check-in webhook", () => {
     expect((await POST(signed("x".repeat(256 * 1024 + 1)))).status).toBe(413);
   });
 });
+
+// The gym wall TV (shapes agreed with Wanda, 10 Dec): today's count on the month total, and the daily tv.today.
+const tvDay = { event_id: "tv.today:2026-12-10", type: "tv.today", date: "2026-12-10",
+  birthdays: [{ first: "Ruby", lastInitial: "S" }, { first: "Cher", lastInitial: "" }], allTime: [{ memberNumber: "ANON1", visits: 612 }] };
+describe("the wall TV's numbers on the same webhook", () => {
+  beforeEach(() => {
+    mocks.rpc.mockResolvedValue({ data: { applied: 1, duplicate: 0, stale: 0, rejected: 0 }, error: null });
+  });
+  it("passes today's count on with the month total; an event without it stays as it was", async () => {
+    expect((await POST(signed(JSON.stringify({ events: [{ ...total, today: 42 }] })))).status).toBe(200);
+    expect((mocks.rpc.mock.calls[0]![1] as { p_events: { today?: number }[] }).p_events[0]!.today).toBe(42);
+    expect((await POST(signed(JSON.stringify({ events: [total] })))).status).toBe(200);
+    expect((mocks.rpc.mock.calls[1]![1] as { p_events: object[] }).p_events[0]).not.toHaveProperty("today");
+  });
+  it("refuses more check-ins today than in the whole month, without touching the database", async () => {
+    expect((await POST(signed(JSON.stringify({ events: [{ ...total, today: 813 }] })))).status).toBe(400);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+  it("stores tv.today through apply_tv_today with the suffix as its seq", async () => {
+    const response = await POST(signed(JSON.stringify({ events: [{ ...tvDay, event_id: "tv.today:2026-12-10:2" }] })));
+    expect([response.status, await response.json()]).toEqual([200, { accepted: 1, retry: [] }]);
+    expect(mocks.rpc).toHaveBeenCalledWith("apply_tv_today", { p_events: [{
+      event_id: "tv.today:2026-12-10:2", date: "2026-12-10", seq: 2, birthdays: tvDay.birthdays, all_time: tvDay.allTime,
+    }] });
+  });
+  it("refuses a birthday carrying more than a first name and last initial, or an id for another day (400, no database)", async () => {
+    for (const bad of [
+      { ...tvDay, birthdays: [{ first: "Ruby", lastInitial: "S", year: 1990 }] },
+      { ...tvDay, birthdays: [{ first: "Ruby", lastInitial: "Smith" }] },
+      { ...tvDay, birthdays: [{ first: "Ruby", lastInitial: "S", memberNumber: "ANON1" }] },
+      { ...tvDay, event_id: "tv.today:2026-12-11" },
+      { ...tvDay, allTime: [{ memberNumber: "ANON1", visits: 0 }] },
+    ]) expect((await POST(signed(JSON.stringify({ events: [bad] })))).status).toBe(400);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+  it("answers 400 when the database refuses a day as impossible", async () => {
+    mocks.rpc.mockResolvedValueOnce({ data: { applied: 0, duplicate: 0, stale: 0, rejected: 1 }, error: null });
+    expect((await POST(signed(JSON.stringify({ events: [tvDay] })))).status).toBe(400);
+  });
+});

@@ -1,6 +1,7 @@
 import { pointsForDay, type AttendanceEvent } from "@/lib/domain/attendance";
 import { gymMonthTotalSeq, type GymMonthTotalEvent } from "@/lib/domain/gym-month-total";
 import { entitlementsFrom, type MembershipChangedEvent } from "@/lib/domain/membership";
+import { tvTodaySeq, type TvTodayEvent } from "@/lib/domain/tv-today";
 import { ahpSyncWebhookSchema } from "@/lib/domain/webhook";
 import { getServerEnv } from "@/lib/env.server";
 import { verifyAhpSyncSignature } from "@/lib/security/ahp-sync-signature";
@@ -74,6 +75,7 @@ export async function POST(request: Request) {
   const days = parsed.data.events.filter((event): event is AttendanceEvent => event.type === "attendance.day");
   const memberships = parsed.data.events.filter((event): event is MembershipChangedEvent => event.type === "membership.changed");
   const totals = parsed.data.events.filter((event): event is GymMonthTotalEvent => event.type === "gym.month_total");
+  const tvDays = parsed.data.events.filter((event): event is TvTodayEvent => event.type === "tv.today");
 
   try {
     const admin = createAdminClient();
@@ -117,7 +119,18 @@ export async function POST(request: Request) {
     if (totals.length > 0) {
       const { data, error } = await admin.rpc("apply_gym_month_totals", { p_events: totals.map((event) => ({
         event_id: event.event_id, month: event.month, as_of: event.asOf, member_days: event.memberDays,
-        seq: gymMonthTotalSeq(event.event_id) ?? 1,
+        seq: gymMonthTotalSeq(event.event_id) ?? 1, ...(event.today === undefined ? {} : { today: event.today }),
+      })) });
+      if (error) return reply({ error: "unavailable" }, 503);
+      if (data && typeof data === "object" && Number((data as { rejected?: unknown }).rejected ?? 0) > 0) return reply({ error: "invalid" }, 400);
+      settle(data);
+    }
+
+    // The wall TV's daily numbers (aggregate and names only, nothing to retry: an unknown member number is ignored).
+    if (tvDays.length > 0) {
+      const { data, error } = await admin.rpc("apply_tv_today", { p_events: tvDays.map((event) => ({
+        event_id: event.event_id, date: event.date, seq: tvTodaySeq(event.event_id) ?? 1,
+        birthdays: event.birthdays, all_time: event.allTime,
       })) });
       if (error) return reply({ error: "unavailable" }, 503);
       if (data && typeof data === "object" && Number((data as { rejected?: unknown }).rejected ?? 0) > 0) return reply({ error: "invalid" }, 400);

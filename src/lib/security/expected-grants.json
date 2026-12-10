@@ -1,6 +1,6 @@
 {
   "v": 2,
-  "generatedFrom": "20261210010000_rewards_sign_in_count.sql",
+  "generatedFrom": "20261210020000_gym_tv.sql",
   "report": {
     "grants": [
       "attendance_days|authenticated|select",
@@ -314,6 +314,18 @@
       {
         "rls": true,
         "kind": "table",
+        "name": "tv_announcements",
+        "securityInvoker": null
+      },
+      {
+        "rls": true,
+        "kind": "table",
+        "name": "tv_days",
+        "securityInvoker": null
+      },
+      {
+        "rls": true,
+        "kind": "table",
         "name": "week_awards",
         "securityInvoker": null
       },
@@ -408,6 +420,7 @@
       "public.apply_attendance_days(jsonb)|definer|search_path=\"\"",
       "public.apply_gym_month_totals(jsonb)|definer|search_path=\"\"",
       "public.apply_membership_changes(jsonb)|definer|search_path=\"\"",
+      "public.apply_tv_today(jsonb)|definer|search_path=\"\"",
       "public.attendance_days_bonus()|definer|search_path=\"\"",
       "public.award_badges_daily()|definer|search_path=\"\"",
       "public.award_community_goal()|definer|search_path=\"\"",
@@ -505,6 +518,11 @@
       "public.survivor_start_workout(text)|definer|search_path=\"\"",
       "public.take_rate_limit(text,integer,integer)|definer|search_path=\"\"",
       "public.tidy_display_name(text)|invoker|search_path=\"\"",
+      "public.tv_announcement_delete(uuid)|definer|search_path=\"\"",
+      "public.tv_board(public.seasons,date)|definer|search_path=\"\"",
+      "public.tv_photo_path(uuid)|definer|search_path=\"\"",
+      "public.tv_shows(uuid)|definer|search_path=\"\"",
+      "public.tv_snapshot(date,timestamp with time zone)|definer|search_path=\"\"",
       "public.unlink_member(uuid,uuid)|definer|search_path=\"\"",
       "public.week_standings(public.seasons,date)|definer|search_path=\"\""
     ]

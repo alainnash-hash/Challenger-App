@@ -32,6 +32,8 @@ export const tables = [
   "member_rewards",
   "community_goals",
   "community_goal_progress",
+  "tv_announcements",
+  "tv_days",
   "member_badges",
   "community_photos",
   "storage_purge_queue",

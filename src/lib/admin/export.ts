@@ -17,7 +17,8 @@ export const exportTables: ExportTable[] = [
   t("workouts", "id", "id,title,coach_name,note,due_on,points,for_everyone,created_by,created_at,archived_at"),
   t("workout_exercises", "workout_id,position", "workout_id,position,name,detail"),
   t("community_goals", "month", "month,target,reward,min_visits,awarded_at"),
-  t("community_goal_progress", "month", "month,member_days,event_seq,as_of,updated_at"),
+  t("community_goal_progress", "month", "month,member_days,event_seq,as_of,today,updated_at"),
+  t("tv_announcements", "id", "id,title,body,date_line,image,image_label,starts_at,ends_at,sort_order,created_at,updated_at"),
   t("week_awards", "season_id,week_start", "season_id,week_start,awarded_at"),
   t("non_competitors", "member_number", "member_number,reason,set_by,set_at"),
   t("sync_events", "event_id", "event_id,received_at"),
@@ -53,7 +54,8 @@ export const exportTables: ExportTable[] = [
 
 // Decided against, so the drift test knows they were considered: short-lived counters and queues, request replay
 // records, and security telemetry (hashed addresses) that is purged on its own schedule.
-export const exportSkipped = ["rate_limits", "admin_requests", "storage_purge_queue", "security_events", "security_event_drops"];
+// tv_days: the sync's daily TV numbers (today's birthdays, all-time visits), kept a week and re-sent every day.
+export const exportSkipped = ["rate_limits", "admin_requests", "storage_purge_queue", "security_events", "security_event_drops", "tv_days"];
 
 export const exportTable = (name: string | null) => exportTables.find((table) => table.name === name) ?? null;
 

@@ -35,6 +35,8 @@ const serverEnvSchema = publicEnvSchema.extend({
   // separated), anything else (or unset) off. See domain/feature-flag.
   BADGES: optionalText,
   BADGES_TEST_MEMBERS: optionalText,
+  // The gym wall TV's display key (10 Dec): the long random secret after the # in the TV's /tv address. Unset: no TV.
+  TV_DISPLAY_KEY: optionalText,
 });
 
 export function selfLinkEnabled(env: { REWARDS_SELF_LINK_ENABLED?: string }) {
