@@ -458,6 +458,42 @@ export type Database = {
           },
         ]
       }
+      display_name_changes: {
+        Row: {
+          changed_at: string
+          changed_by: string
+          id: number
+          member_id: string
+          new_name: string | null
+          old_name: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          changed_at?: string
+          changed_by: string
+          id?: never
+          member_id: string
+          new_name?: string | null
+          old_name?: string | null
+        }
+        Update: {
+          changed_at?: string
+          changed_by?: string
+          id?: never
+          member_id?: string
+          new_name?: string | null
+          old_name?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "display_name_changes_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       game_plan_goals: {
         Row: {
           created_at: string
@@ -793,10 +829,25 @@ export type Database = {
         ]
       }
       non_competitors: {
-        Row: { member_number: string; reason: string; set_at: string; set_by: string }
+        Row: {
+          member_number: string
+          reason: string
+          set_at: string
+          set_by: string
+        }
         ComputedFields: never
-        Insert: { member_number: string; reason: string; set_at?: string; set_by: string }
-        Update: { member_number?: string; reason?: string; set_at?: string; set_by?: string }
+        Insert: {
+          member_number: string
+          reason: string
+          set_at?: string
+          set_by: string
+        }
+        Update: {
+          member_number?: string
+          reason?: string
+          set_at?: string
+          set_by?: string
+        }
         Relationships: []
       }
       points_ledger: {
@@ -833,6 +884,39 @@ export type Database = {
             foreignKeyName: "points_ledger_member_id_fkey"
             columns: ["member_id"]
             isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profile_photos: {
+        Row: {
+          bytes: number
+          member_id: string
+          path: string
+          photo_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          bytes: number
+          member_id: string
+          path: string
+          photo_id: string
+          updated_at?: string
+        }
+        Update: {
+          bytes?: number
+          member_id?: string
+          path?: string
+          photo_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_photos_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: true
             referencedRelation: "members"
             referencedColumns: ["id"]
           },
@@ -1390,23 +1474,23 @@ export type Database = {
       }
       tv_days: {
         Row: {
-          all_time: Json
-          birthdays: Json
+          all_time: NonNullable<Json>
+          birthdays: NonNullable<Json>
           day: string
           event_seq: number
           updated_at: string
         }
         ComputedFields: never
         Insert: {
-          all_time: Json
-          birthdays: Json
+          all_time: NonNullable<Json>
+          birthdays: NonNullable<Json>
           day: string
           event_seq?: number
           updated_at?: string
         }
         Update: {
-          all_time?: Json
-          birthdays?: Json
+          all_time?: NonNullable<Json>
+          birthdays?: NonNullable<Json>
           day?: string
           event_seq?: number
           updated_at?: string
@@ -1717,6 +1801,14 @@ export type Database = {
           path: string
         }[]
       }
+      admin_remove_profile_photo: {
+        Args: { p_member_number: string }
+        Returns: Json
+      }
+      admin_reset_display_name: {
+        Args: { p_member_number: string; p_staff: string }
+        Returns: Json
+      }
       admin_reward_given: {
         Args: { p_id: string; p_staff: string }
         Returns: Json
@@ -1741,6 +1833,10 @@ export type Database = {
           p_reward: string
           p_target: number
         }
+        Returns: Json
+      }
+      admin_set_competes: {
+        Args: { p_competes: boolean; p_member_number: string; p_staff: string }
         Returns: Json
       }
       admin_share_claims: {
@@ -1803,6 +1899,7 @@ export type Database = {
       apply_attendance_days: { Args: { p_events: Json }; Returns: Json }
       apply_gym_month_totals: { Args: { p_events: Json }; Returns: Json }
       apply_membership_changes: { Args: { p_events: Json }; Returns: Json }
+      apply_tv_today: { Args: { p_events: Json }; Returns: Json }
       award_badges_daily: { Args: Record<PropertyKey, never>; Returns: Json }
       award_community_goal: { Args: Record<PropertyKey, never>; Returns: Json }
       award_season_prizes: { Args: Record<PropertyKey, never>; Returns: Json }
@@ -1870,7 +1967,7 @@ export type Database = {
       community_feed: {
         Args: { p_limit?: number }
         Returns: {
-          avatar: string | null
+          avatar: string
           badge: string
           body: string
           coach: boolean
@@ -1930,6 +2027,7 @@ export type Database = {
       }
       complete_workout: { Args: { p_workout: string }; Returns: Json }
       current_member_id: { Args: Record<PropertyKey, never>; Returns: string }
+      display_name_problem: { Args: { p_name: string }; Returns: string }
       gym_today: { Args: Record<PropertyKey, never>; Returns: string }
       holiday_on: {
         Args: {
@@ -1942,6 +2040,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      i_compete: { Args: Record<PropertyKey, never>; Returns: boolean }
       last_week_winners: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1953,25 +2052,10 @@ export type Database = {
           week_start: string
         }[]
       }
-      admin_remove_profile_photo: { Args: { p_member_number: string }; Returns: Json }
-      admin_set_competes: { Args: { p_member_number: string; p_competes: boolean; p_staff: string }; Returns: Json }
-      i_compete: { Args: Record<PropertyKey, never>; Returns: boolean }
-      admin_reset_display_name: { Args: { p_member_number: string; p_staff: string }; Returns: Json }
-      display_name_problem: { Args: { p_name: string }; Returns: string | null }
-      my_home: {
-        Args: { p_ledger_since: string; p_ledger_sources: string[]; p_season_from: string }
-        Returns: Json
-      }
-      my_profile: { Args: Record<PropertyKey, never>; Returns: Json }
-      profile_photo_access: { Args: { p_photo: string }; Returns: { path: string }[] }
-      remove_profile_photo: { Args: Record<PropertyKey, never>; Returns: Json }
-      set_display_name: { Args: { p_name: string }; Returns: Json }
-      set_profile_photo: { Args: { p_bytes: number; p_photo_id: string }; Returns: Json }
-      tidy_display_name: { Args: { p_name: string }; Returns: string | null }
       leaderboard_season: {
         Args: Record<PropertyKey, never>
         Returns: {
-          avatar: string | null
+          avatar: string
           initial: string
           me: boolean
           name: string
@@ -1983,7 +2067,7 @@ export type Database = {
       leaderboard_week: {
         Args: { p_week_start: string }
         Returns: {
-          avatar: string | null
+          avatar: string
           initial: string
           me: boolean
           name: string
@@ -2006,6 +2090,7 @@ export type Database = {
         }[]
       }
       member_best_badge: { Args: { p_member: string }; Returns: string }
+      member_competes: { Args: { p_member: string }; Returns: boolean }
       member_current: { Args: { p_member: string }; Returns: boolean }
       mission_points: {
         Args: {
@@ -2026,7 +2111,16 @@ export type Database = {
       }
       month_gym_total: { Args: { p_month: string }; Returns: number }
       my_badges: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_home: {
+        Args: {
+          p_ledger_since: string
+          p_ledger_sources: string[]
+          p_season_from: string
+        }
+        Returns: Json
+      }
       my_points_balance: { Args: Record<PropertyKey, never>; Returns: number }
+      my_profile: { Args: Record<PropertyKey, never>; Returns: Json }
       my_season_points: { Args: Record<PropertyKey, never>; Returns: number }
       own_season_points: {
         Args: {
@@ -2061,6 +2155,12 @@ export type Database = {
       }
       photo_purge_pending: {
         Args: { p_limit?: number }
+        Returns: {
+          path: string
+        }[]
+      }
+      profile_photo_access: {
+        Args: { p_photo: string }
         Returns: {
           path: string
         }[]
@@ -2113,6 +2213,11 @@ export type Database = {
       }
       record_streak_badges: { Args: { p_rows: Json }; Returns: Json }
       record_streak_rewards: { Args: { p_rows: Json }; Returns: Json }
+      remove_profile_photo: { Args: Record<PropertyKey, never>; Returns: Json }
+      rewards_signed_in_count: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       running_season: {
         Args: { p_today: string }
         Returns: {
@@ -2200,12 +2305,16 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
-      rewards_signed_in_count: { Args: Record<PropertyKey, never>; Returns: number }
       security_signals: {
         Args: { p_known: string[]; p_per_kind: number; p_since: string }
         Returns: Json
       }
       security_try_date: { Args: { p_text: string }; Returns: string }
+      set_display_name: { Args: { p_name: string }; Returns: Json }
+      set_profile_photo: {
+        Args: { p_bytes: number; p_photo_id: string }
+        Returns: Json
+      }
       set_singlet_size: { Args: { p_size: string }; Returns: Json }
       survivor_cancel_workout: {
         Args: Record<PropertyKey, never>
@@ -2220,10 +2329,6 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
-      apply_tv_today: { Args: { p_events: Json }; Returns: Json }
-      tv_announcement_delete: { Args: { p_id: string }; Returns: boolean }
-      tv_photo_path: { Args: { p_photo: string }; Returns: string }
-      tv_snapshot: { Args: { p_now: string; p_today: string }; Returns: Json }
       survivor_join: { Args: Record<PropertyKey, never>; Returns: Json }
       survivor_log_away: { Args: { p_workout: string }; Returns: Json }
       survivor_mark_gym_mission: { Args: { p_mission: string }; Returns: Json }
@@ -2234,6 +2339,21 @@ export type Database = {
         Args: { p_key: string; p_limit: number; p_window_seconds: number }
         Returns: boolean
       }
+      tidy_display_name: { Args: { p_name: string }; Returns: string }
+      tv_announcement_delete: { Args: { p_id: string }; Returns: boolean }
+      tv_board: {
+        Args: {
+          p_season: Omit<
+            Database["public"]["Tables"]["seasons"]["Row"],
+            Database["public"]["Tables"]["seasons"]["ComputedFields"]
+          >
+          p_week_start: string
+        }
+        Returns: Json
+      }
+      tv_photo_path: { Args: { p_photo: string }; Returns: string }
+      tv_shows: { Args: { p_member: string }; Returns: boolean }
+      tv_snapshot: { Args: { p_now: string; p_today: string }; Returns: Json }
       unlink_member: {
         Args: { p_member_id: string; p_request_id: string }
         Returns: Json
