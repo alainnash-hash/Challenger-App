@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Flame, Shield, ShieldCheck } from "lucide-react";
 import { BonusMissionCard } from "./bonus-mission-card";
 import { RecipeHomeCard } from "./recipes/recipe-home-card";
+import { RetryButton } from "./retry-button";
 import { HolidayPass } from "./holiday-pass";
 import { HolidayThemeSync } from "./holiday-theme";
 import { SeasonCard } from "./season-card";
@@ -53,7 +54,7 @@ export function HomeDashboard({ data, state = "empty", top, recovery }: {
           {unavailable ? <p role="alert">We couldn’t load your progress. Please try again.</p>
             : state === "loading" ? <p role="status">Loading your progress…</p>
             : <p>Link your gym membership to see your check-ins, streak and points.</p>}
-          <Link href="/account" prefetch={false}>Open your account</Link>
+          {unavailable ? <RetryButton /> : <Link href="/account" prefetch={false}>Open your account</Link>}
         </section>
       )}
 

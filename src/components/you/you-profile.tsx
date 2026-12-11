@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import type { ProfileData } from "@/lib/domain/profile";
 import { HowItWorksButton } from "../walkthrough/start-here";
+import { RetryButton } from "../retry-button";
 import { ProfileHeader, type MyProfile } from "./profile-header";
 import { StreakCalendar } from "./streak-calendar";
 import { TrainingLog } from "./training-log";
@@ -29,7 +30,7 @@ export function YouProfile({ data, name, state = "empty", badges, profile }: { d
           <h2 id="you-intro-heading">Your training, at a glance</h2>
           {state === "error" ? <p role="alert">We couldn’t load your training. Please try again.</p>
             : <p>Link your gym membership to see your week, your last 12 weeks and your streak calendar.</p>}
-          <Link href="/account" prefetch={false}>Open your account</Link>
+          {state === "error" ? <RetryButton /> : <Link href="/account" prefetch={false}>Open your account</Link>}
         </section>
       ) : <>
         <WeekRing week={data.week} streak={data.streak} />

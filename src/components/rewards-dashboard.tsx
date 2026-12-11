@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { rewardsDashboardSchema } from "@/lib/domain/rewards";
+import { RetryButton } from "./retry-button";
 
 const numbers = new Intl.NumberFormat("en-AU");
 
@@ -30,7 +31,7 @@ export function RewardsDashboard({ data, state = "empty", children }: { data?: u
         {unavailable ? <p role="alert">We couldn’t load your rewards. Please try again.</p>
           : state === "loading" ? <p role="status">Loading your rewards…</p>
           : <p>Your points and rewards will appear once your gym membership is linked.</p>}
-        <Link href="/account" prefetch={false}>Open your account</Link>
+        {unavailable ? <RetryButton /> : <Link href="/account" prefetch={false}>Open your account</Link>}
       </div>}
 
       {rewards && children}

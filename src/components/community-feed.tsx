@@ -9,6 +9,7 @@ import { HighFive } from "./high-five";
 import { Face } from "./face";
 import { GymAnnouncements } from "./gym-announcements";
 import { RemovePhoto } from "./remove-photo";
+import { RetryButton } from "./retry-button";
 
 const numbers = new Intl.NumberFormat("en-AU");
 
@@ -39,7 +40,7 @@ export function CommunityFeed({ data, state = "empty", now, timeZone = "Australi
         {unavailable ? <p role="alert">We couldn’t load the community. Please try again.</p>
           : state === "loading" ? <p role="status">Loading the community…</p>
           : <p>Posts, shout-outs and the gym goal will appear once your gym membership is linked.</p>}
-        <Link href="/account" prefetch={false}>Open your account</Link>
+        {unavailable ? <RetryButton /> : <Link href="/account" prefetch={false}>Open your account</Link>}
       </div>}
 
       {canPost ? (

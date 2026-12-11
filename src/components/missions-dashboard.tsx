@@ -5,6 +5,7 @@ import { eligibleHomeMissions, missionProgressRatio } from "@/lib/domain/home";
 import { progressText } from "@/lib/domain/season-goal";
 import { missionsDashboardSchema, type MissionsDashboardData } from "@/lib/domain/missions";
 import { MissionsTabs } from "./missions-tabs";
+import { RetryButton } from "./retry-button";
 import { SurvivorChallenges, SurvivorMissions } from "./survivor-missions";
 import { CoachWorkouts } from "./coach-workouts";
 import { TiltCard } from "./tilt-card";
@@ -53,7 +54,7 @@ export function MissionsDashboard({ data, state = "empty", benchmarks = false }:
         {unavailable ? <p role="alert">We couldn’t load your missions. Please try again.</p>
           : state === "loading" ? <p role="status">Loading your missions…</p>
           : <p>Your missions and progress will appear once your gym membership is linked.</p>}
-        <Link href="/account" prefetch={false}>Open your account</Link>
+        {unavailable ? <RetryButton /> : <Link href="/account" prefetch={false}>Open your account</Link>}
       </div>}
       {season && (survivor ? <SurvivorMissions season={season} afterChallenge={underCard ? benchLink : null} /> : <SeasonStrip season={season} />)}
       {!underCard && benchLink}

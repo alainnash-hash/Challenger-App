@@ -3,6 +3,9 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { HomeDashboard } from "./home-dashboard";
 import { WeeklyRecap } from "./weekly-recap";
 
+// The Try again button reads the page again (retry-button.tsx).
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
