@@ -64,6 +64,10 @@ let requests = 0;
 // When on, refreshes answer 429 like Supabase over its per-address limit.
 let refreshLimited = false;
 let joins = 0;
+// The member's recovery room log for today (my_recovery_today and friends). The fixture member isn't linked, so it
+// starts not_linked; POST /fixture/recovery?state=open|logged|not_eligible|staff sets it.
+let recoveryState = "not_linked";
+let recoveryLogs = 0;
 const children = [];
 let stopping = false;
 
@@ -83,6 +87,23 @@ const auth = createServer(async (request, response) => {
   }
   // Joining Summer Survivor, as the signed-in member (the join screen calls it after the code).
   if (request.method === "GET" && url.pathname === "/fixture/joins") return json(response, 200, { joins });
+  if (request.method === "POST" && url.pathname === "/fixture/recovery") { recoveryState = url.searchParams.get("state") ?? "not_linked"; recoveryLogs = 0; return json(response, 200, { recoveryState }); }
+  if (request.method === "GET" && url.pathname === "/fixture/recovery") return json(response, 200, { recoveryState, recoveryLogs });
+  if (request.method === "POST" && ["/rest/v1/rpc/my_recovery_today", "/rest/v1/rpc/recovery_log_today", "/rest/v1/rpc/recovery_undo_today"].includes(url.pathname)) {
+    if (revoked || request.headers.authorization !== `Bearer ${token}`) return json(response, 401, { message: "Fixture session unavailable." });
+    const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Melbourne" }).format(new Date());
+    if (url.pathname.endsWith("/my_recovery_today")) return json(response, 200, recoveryState === "not_linked" ? { state: recoveryState } : { state: recoveryState, day });
+    if (url.pathname.endsWith("/recovery_undo_today")) {
+      if (recoveryState !== "logged") return json(response, 200, { result: recoveryState === "not_linked" ? "not_linked" : "none" });
+      recoveryState = "open";
+      return json(response, 200, { result: "removed", points: -25 });
+    }
+    if (recoveryState === "logged") return json(response, 200, { result: "already", day });
+    if (recoveryState !== "open") return json(response, 200, { result: recoveryState });
+    recoveryState = "logged";
+    recoveryLogs++;
+    return json(response, 200, { result: "logged", day, points: 25 });
+  }
   if (request.method === "POST" && url.pathname === "/rest/v1/rpc/survivor_join") {
     if (revoked || request.headers.authorization !== `Bearer ${token}`) return json(response, 401, { message: "Fixture session unavailable." });
     joins++;

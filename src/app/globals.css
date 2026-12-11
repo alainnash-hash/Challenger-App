@@ -1923,3 +1923,55 @@ html[data-holiday] .rewards-cta[data-affordable="true"] { background: none; }
 .season-join .board-opt-in input { accent-color: var(--season-sand); }
 .join-prompt .board-opt-in { color: var(--foreground); }
 .missions-join { display: grid; gap: 8px; justify-items: start; }
+
+/* ---- "I used the recovery room today" (recovery-log.tsx; Nash, 8 and 11 Dec): Home's tap and the QR page ---- */
+.recovery-log { display: grid; gap: 14px; background: var(--card); border: 1px solid var(--border); border-radius: 24px; padding: 18px 20px; }
+.recovery-log-top { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.recovery-log-icon { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: 12px; background: #1E2638; color: var(--blue); }
+.recovery-log-icon[data-done] { background: var(--primary-soft); color: var(--primary); animation: recovery-tick 420ms var(--ease-spring) both; }
+.recovery-log-copy { display: grid; gap: 2px; min-width: 0; }
+.recovery-log-copy h2 { font: var(--type-card); overflow-wrap: anywhere; }
+.recovery-log-copy p { color: var(--muted-foreground); font-size: 0.8125rem; line-height: 1.5; overflow-wrap: anywhere; }
+.recovery-log[data-state="logged"] .recovery-log-copy p { color: var(--foreground); }
+.recovery-log-error { color: var(--destructive); font-size: 0.875rem; line-height: 1.5; }
+.recovery-log-tap { width: 100%; min-height: 52px; padding: 10px 16px; border: 0; border-radius: 14px; background: var(--primary); color: var(--background); font-weight: 700; font-size: 0.9375rem; line-height: 1.3; cursor: pointer; }
+.recovery-log-undo { justify-self: start; min-height: 44px; padding: 0 18px; border: 1px solid var(--border); border-radius: 14px; background: transparent; color: var(--foreground); font-weight: 600; font-size: 0.875rem; cursor: pointer; }
+.recovery-log-link { display: inline-flex; align-items: center; justify-self: start; min-height: 44px; color: var(--primary); font-size: 0.875rem; font-weight: 600; }
+.recovery-log :is(.recovery-log-tap, .recovery-log-undo):disabled { opacity: 0.7; cursor: progress; }
+.recovery-log :is(.recovery-log-tap, .recovery-log-undo, .recovery-log-link):focus-visible { outline: 2px solid var(--foreground); outline-offset: 3px; }
+.recovery-log-tap, .recovery-log-undo { transition: scale 260ms var(--ease-spring), background-color 200ms var(--ease-out), opacity 200ms var(--ease-out); }
+:is(.recovery-log-tap, .recovery-log-undo):not(:disabled):active { scale: 0.97; transition-duration: 90ms; }
+@keyframes recovery-tick { from { scale: 0.6; opacity: 0; } to { scale: 1; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .recovery-log-icon[data-done] { animation: none; } }
+/* The QR page: the result is the whole page, so it reads big. */
+.recovery-page { display: grid; gap: 16px; }
+.recovery-page h1 { font: var(--type-page); }
+.recovery-log-page { padding: 24px 22px; gap: 18px; }
+.recovery-log-page .recovery-log-icon { width: 52px; height: 52px; border-radius: 16px; }
+.recovery-log-page .recovery-log-copy h2 { font: 600 1.375rem/1.3 var(--font-space-grotesk), sans-serif; }
+.recovery-log-page .recovery-log-copy p { font-size: 0.9375rem; }
+/* The recovery room poster (/recovery-poster): dark like the app, A4 when printed, the QR on a white tile. */
+.recovery-poster { display: grid; justify-items: center; gap: 20px; min-height: 100dvh; padding: 24px 16px 40px; background: #0E0F12; color: #F2F3F5; }
+.recovery-poster-sheet { display: grid; justify-items: center; gap: 18px; width: min(100%, 640px); padding: 40px 28px; border: 1px solid var(--border); border-radius: 28px; background: #0E0F12; text-align: center;
+  print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.recovery-poster-logo { width: 150px; height: auto; }
+.recovery-poster-kicker { color: #C8F04B; font: 600 0.875rem/1 var(--font-space-grotesk), sans-serif; letter-spacing: 0.14em; text-transform: uppercase; }
+.recovery-poster h1 { max-width: 14ch; font: 700 clamp(1.75rem, 7vw, 2.75rem)/1.1 var(--font-space-grotesk), sans-serif; text-wrap: balance; }
+.recovery-poster-qr { width: min(100%, 380px); padding: 16px; border-radius: 22px; background: #FFFFFF; }
+.recovery-poster-qr img { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.recovery-poster-note { color: #A3A9B5; font-size: 1rem; line-height: 1.5; }
+.recovery-poster-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.recovery-poster-actions :is(button, a) { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 18px; border-radius: 14px; font-size: 0.875rem; font-weight: 600; cursor: pointer; }
+.recovery-poster-actions button { border: 0; background: var(--primary); color: var(--background); }
+.recovery-poster-actions a { border: 1px solid var(--border); color: var(--foreground); }
+.recovery-poster-actions :is(button, a):focus-visible { outline: 2px solid var(--foreground); outline-offset: 3px; }
+@media print {
+  @page { size: A4 portrait; margin: 0; }
+  .skip-link, .recovery-poster-actions { display: none !important; }
+  .recovery-poster { min-height: 0; padding: 0; background: #0E0F12; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .recovery-poster-sheet { width: 210mm; height: 297mm; box-sizing: border-box; align-content: center; gap: 10mm; padding: 18mm; border: 0; border-radius: 0; }
+  .recovery-poster-logo { width: 55mm; }
+  .recovery-poster h1 { font-size: 30pt; }
+  .recovery-poster-qr { width: 120mm; padding: 6mm; }
+  .recovery-poster-note { font-size: 14pt; }
+}

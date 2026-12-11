@@ -12,8 +12,10 @@ export const dynamic = "force-dynamic";
 // Its bottom half holds the same three steps as before (Evan via Nash, 7 Dec: one tap to join Summer Survivor, then the
 // email, then the code). A member who is already signed in goes straight Home, on the server, so no splash flashes.
 export default async function JoinPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  if ((await getAccountSession()).status === "signed_in") redirect("/");
   const params = await searchParams;
+  // From the recovery room QR (/recovery): back there once signed in. Only this one fixed path, never a URL from the query.
+  const returnTo = params.then === "recovery" ? "/recovery" as const : undefined;
+  if ((await getAccountSession()).status === "signed_in") redirect(returnTo ?? "/");
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   let enabled = false;
   try { enabled = getAuthEnv().emailEnabled; } catch { /* Incomplete configuration keeps delivery disabled. */ }
@@ -22,7 +24,7 @@ export default async function JoinPage({ searchParams }: { searchParams: Promise
   return (
     <>
       <script nonce={nonce} dangerouslySetInnerHTML={{ __html: welcomeGate }} />
-      <WelcomeSplash copy={welcomeCopy(requestTime())} enabled={enabled} initialStep={badLink ? "email" : "start"} notice={<>
+      <WelcomeSplash copy={welcomeCopy(requestTime())} enabled={enabled} initialStep={badLink ? "email" : "start"} returnTo={returnTo} notice={<>
         {badLink && <p role="alert" className="auth-error">This sign-in link couldn’t be used. Request a new code below.</p>}
       </>} startNotice={params.status === "signed_out" && <p role="status" className="auth-copy">You’re signed out on this device.</p>} />
     </>

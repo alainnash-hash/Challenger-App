@@ -45,7 +45,7 @@ export function bonusMissionDetails(mission: Mission) {
   switch (mission.kind) {
     case "recovery": return {
       what: "Use the Recovery Room this week.",
-      how: "Detected automatically when you visit the Recovery Room. There’s nothing to press here.",
+      how: "Detected automatically when you visit the Recovery Room, or log it yourself: “I used the recovery room today” on Home, or the QR code in the room. Once a day.",
       points: `+${mission.points} on a recovery day, on top of your visit points.`, status,
     };
     case "coaching": return {

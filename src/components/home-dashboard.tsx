@@ -23,11 +23,13 @@ const historyWeeks = 8; // summariseWeeks sends at most 8 finished weeks
 const historyLabels ={ completed: "core mission met", protected: "protected (holiday or streak saver)", missed: "core mission not met" };
 
 // Connect data only after a server adapter verifies an active linked member.
-export function HomeDashboard({ data, state = "empty", top }: {
+export function HomeDashboard({ data, state = "empty", top, recovery }: {
   data?: unknown;
   state?: "empty" | "loading" | "error";
   // Shown right under the greeting (the "New badge" card).
   top?: ReactNode;
+  // "I used the recovery room today" (recovery-log.tsx), for a member whose plan has the Recovery Room.
+  recovery?: ReactNode;
 }) {
   const parsed = data == null ? null : homeDashboardSchema.safeParse(data);
   const unavailable = state === "error" || (parsed !== null && !parsed.success);
@@ -117,6 +119,8 @@ export function HomeDashboard({ data, state = "empty", top }: {
           </ul>
         </div>
       </TiltCard>
+
+      {recovery}
 
       {latest && <RecipeHomeCard recipe={latest} />}
 

@@ -3,12 +3,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 
 // Home: signed out, the welcome splash is the front door (Nash, 7 Dec), decided on the server so nothing flashes.
-const mocks = vi.hoisted(() => ({ progress: vi.fn(), badges: vi.fn(), redirect: vi.fn() }));
+const mocks = vi.hoisted(() => ({ progress: vi.fn(), badges: vi.fn(), redirect: vi.fn(), recovery: vi.fn() }));
 vi.mock("@/lib/member/progress.server", () => ({ getMemberProgress: mocks.progress }));
 vi.mock("@/lib/badges/list.server", () => ({ loadBadges: mocks.badges }));
+vi.mock("@/lib/recovery/member", () => ({ loadRecoveryToday: mocks.recovery }));
+vi.mock("@/components/recovery-log", () => ({ RecoveryLog: ({ initial }: { initial: string }) => <p>Recovery tap {initial}</p> }));
 vi.mock("@/lib/request-time", () => ({ requestTime: () => Date.parse("2026-12-10T02:00:00Z") }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
-vi.mock("@/components/home-dashboard", () => ({ HomeDashboard: ({ state }: { state?: string }) => <p>Home dashboard {state ?? "linked"}</p> }));
+vi.mock("@/components/home-dashboard", () => ({ HomeDashboard: ({ state, recovery }: { state?: string; recovery?: React.ReactNode }) => <><p>Home dashboard {state ?? "linked"}</p>{recovery}</> }));
 vi.mock("@/components/action-notice", () => ({ ActionNotice: () => null }));
 import HomePage from "./page";
 
@@ -30,4 +32,13 @@ describe("Home", () => {
     expect(screen.getByText(`Home dashboard ${state}`)).toBeTruthy();
     expect(mocks.redirect).not.toHaveBeenCalled();
   });
+  // "I used the recovery room today" (Nash, 11 Dec): only for a member whose plan has the Recovery Room (never staff).
+  it.each([["open", true], ["logged", true], ["not_eligible", false], ["staff", false], ["not_linked", false], ["unavailable", false]])(
+    "recovery state %s: the tap shows = %s", async (state, shown) => {
+      mocks.progress.mockResolvedValue({ kind: "linked", home: {} });
+      mocks.badges.mockResolvedValue({ kind: "off" });
+      mocks.recovery.mockResolvedValue(state);
+      render(await page());
+      expect(screen.queryByText(`Recovery tap ${state}`) !== null).toBe(shown);
+    });
 });

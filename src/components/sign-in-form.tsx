@@ -69,8 +69,11 @@ export async function landingAfterSignIn(joining: boolean, board = true): Promis
 // A change of screen plays as a page transition where the phone has them (globals.css, "Welcome
 // steps"): the screen going out slides down, the next one slides up and the logo glides to its new place. onStep
 // tells the splash which screen is showing, inside the same update, so both change in one frame.
-export function SignInForm({ enabled, initialStep = "start", joinLabel = "Join Summer Survivor", onStep }: {
+export function SignInForm({ enabled, initialStep = "start", joinLabel = "Join Summer Survivor", onStep, returnTo }: {
   enabled: boolean; initialStep?: Step; joinLabel?: string; onStep?: (step: Step) => void;
+  // The recovery room QR: back to its page once signed in (after joining, when Join was pressed). That page links a
+  // member who isn't linked yet.
+  returnTo?: "/recovery";
 }) {
   const [step, setStep] = useState<Step>(initialStep);
   const [joining, setJoining] = useState(initialStep === "start");
@@ -163,7 +166,8 @@ export function SignInForm({ enabled, initialStep = "start", joinLabel = "Join S
         // The session cookies are already set. A full page load, so nothing a
         // previous member left in the app's page cache can show after signing
         // in on a shared phone (Jimmy, 4 Dec).
-        window.location.assign(await landingAfterSignIn(joining, board));
+        const landing = await landingAfterSignIn(joining, board);
+        window.location.assign(returnTo ?? landing);
         return;
       }
       setError(response.status === 400 ? "That code didn’t work. Check it, or send a new one."
