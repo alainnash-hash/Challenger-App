@@ -52,7 +52,7 @@ export function bonusMissions(days: { local_date: string; kinds: string[] }[], t
   ];
 }
 
-export function homeFromRows({ member, settings, days, balance, now, season, workouts = [], holidayWeeks = [], ledger }: {
+export function homeFromRows({ member, settings, days, balance, now, season, workouts = [], holidayWeeks = [], ledger, coach = false }: {
   member: { first_name: string | null; nickname: string | null; entitlements: unknown };
   settings: { timezone: string; core_checkins_per_week: number; points_start_date?: string | null; points_checkin?: number; points_recovery?: number;
     bonus_coaching_points?: number; bonus_checkup_points?: number };
@@ -65,6 +65,9 @@ export function homeFromRows({ member, settings, days, balance, now, season, wor
   holidayWeeks?: string[];
   // The member's recent ledger rows, for the "Last week" card; without them there is no card.
   ledger?: { amount: number; source_type: string; created_at: string }[] | null;
+  // Staff and the not-competing list (i_compete() said no): they can't log the recovery room and never compete, so the
+  // "Try the recovery room" bonus card is left out for them (QA, 11 Dec).
+  coach?: boolean;
 }): HomeDashboardData {
   const today = localDate(now, settings.timezone);
   // A revoked day (no kinds left) doesn't count.
@@ -87,7 +90,7 @@ export function homeFromRows({ member, settings, days, balance, now, season, wor
     history: weeks.history,
     core: weeks.current,
     entitlements,
-    bonusMissions: bonusMissions(days, today, settings),
+    bonusMissions: bonusMissions(days, today, settings).filter((mission) => !(coach && mission.kind === "recovery")),
     workouts,
     ...(recap ? { recap } : {}),
     ...(season ? { season: survivorProgress({ ...season, days, recoveryAccess: entitlements.recovery_access, current: entitlements.current }, today) } : {}),

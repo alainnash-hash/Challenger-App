@@ -62,7 +62,9 @@ describe("Home dashboard presentation", () => {
     render(<HomeDashboard data={fixture} />);
     fireEvent.click(screen.getByRole("button", { name: /Try the recovery room/ }));
     const sheet = screen.getByRole("dialog", { name: "Try the recovery room" });
-    expect(sheet.textContent).toContain("Detected automatically when you visit the Recovery Room");
+    expect(sheet.textContent).toContain("A Recovery Room door scan counts, or log it yourself");
+    expect(sheet.textContent).not.toContain("Detected automatically");
+    expect(screen.getByText("A door scan counts, or log it on Home or the QR")).toBeTruthy();
     expect(sheet.textContent).toMatch(/\+\d+ on a recovery day, on top of your visit points/);
     expect(sheet.textContent).toContain("Not yet this week.");
     fireEvent.keyDown(sheet, { key: "Escape" });

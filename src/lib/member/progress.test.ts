@@ -30,6 +30,13 @@ describe("a linked member's Home data", () => {
     ]);
     expect(homeDashboardSchema.safeParse(home).success).toBe(true);
   });
+  // QA, 11 Dec: staff can't log the recovery room and never compete, so the "+15 Try the recovery room" card isn't theirs.
+  it("leaves the recovery room bonus out for staff (coach), and keeps the other two", () => {
+    const home = homeFromRows({ member, settings, days, balance: 135, now, coach: true });
+    expect(home.bonusMissions.map((mission) => mission.kind)).toEqual(["coaching", "checkup"]);
+    expect(homeFromRows({ member, settings, days, balance: 135, now, coach: false }).bonusMissions.map((mission) => mission.kind))
+      .toEqual(["recovery", "coaching", "checkup"]);
+  });
   it("gives a member with no saver to spend none, and says nothing was saved", () => {
     const home = homeFromRows({ member, settings, days, balance: 0, now });
     expect(home).toMatchObject({ savers: 0, savedLastWeek: false });

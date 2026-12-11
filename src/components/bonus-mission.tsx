@@ -14,7 +14,8 @@ export function bonusMissionView(mission: Mission) {
   switch (mission.kind) {
     case "recovery": return {
       icon: <Droplet size={20} aria-hidden="true" />, title: "Try the recovery room", done,
-      note: mission.doneOn ? `Done ${weekday.format(at(mission.doneOn))}` : "Detected automatically",
+      // QA, 11 Dec: not only automatic any more. A door scan counts, or the member logs it themselves.
+      note: mission.doneOn ? `Done ${weekday.format(at(mission.doneOn))}` : "A door scan counts, or log it on Home or the QR",
     };
     case "coaching": return {
       icon: <UserRoundCheck size={20} aria-hidden="true" />, title: "Book a 1:1 coaching session", done,
@@ -45,7 +46,7 @@ export function bonusMissionDetails(mission: Mission) {
   switch (mission.kind) {
     case "recovery": return {
       what: "Use the Recovery Room this week.",
-      how: "Detected automatically when you visit the Recovery Room, or log it yourself: “I used the recovery room today” on Home, or the QR code in the room. Once a day.",
+      how: "A Recovery Room door scan counts, or log it yourself: “I used the recovery room today” on Home, or the QR code in the room. Once a day.",
       points: `+${mission.points} on a recovery day, on top of your visit points.`, status,
     };
     case "coaching": return {

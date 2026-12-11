@@ -91,7 +91,8 @@ export async function getMemberProgress(now: number): Promise<MemberProgress> {
     const holidayWeeks = (holiday.data ?? []).map((entry) => entry.week_start);
     return {
       kind: "linked",
-      home: homeFromRows({ member, settings: settings.data, days: days.data ?? [], balance: balance.data, now, season, workouts, holidayWeeks, ledger: ledger.error ? null : ledger.data }),
+      home: homeFromRows({ member, settings: settings.data, days: days.data ?? [], balance: balance.data, now, season, workouts, holidayWeeks, ledger: ledger.error ? null : ledger.data,
+        coach: isCoach(competes) }),
       // The "You" screen reads the same rows again: an unreadable away list just leaves those days out.
       profile: profileFromRows({ days: days.data ?? [], away: away.error ? [] : away.data ?? [], settings: settings.data, holidayWeeks, now }),
     };
