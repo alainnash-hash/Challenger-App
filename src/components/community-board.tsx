@@ -8,6 +8,9 @@ import { ActionForm } from "./action-form";
 const numbers = new Intl.NumberFormat("en-AU");
 const day = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", timeZone: "UTC" });
 const fmt = (date: string) => day.format(new Date(`${date}T00:00:00Z`));
+const weekday = new Intl.DateTimeFormat("en-AU", { weekday: "short", timeZone: "UTC" });
+// "Mon 7 Dec", from the season's own first day (it was written in by hand; QA, 11 Dec).
+const fmtDay = (date: string) => `${weekday.format(new Date(`${date}T00:00:00Z`))} ${fmt(date)}`;
 const addDays = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 const place = (rank: number) => `${rank}${rank % 100 >= 11 && rank % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][rank % 10] ?? "th"}`;
 
@@ -30,7 +33,7 @@ export function CommunityBoard({ board }: { board: Board }) {
       {board.winners && <Winners winners={board.winners} />}
 
       <Standings id="board-season" title="Season" when={seasonStarted ? `${fmt(board.season.startsOn)} – ${fmt(board.season.endsOn)}` : `Starts ${fmt(board.season.startsOn)}`}
-        podium rows={board.seasonRows} empty={seasonStarted ? "Nobody’s on the board yet." : "The season count starts Mon 7 Dec."} note={board.season.prize ?? undefined} />
+        podium rows={board.seasonRows} empty={seasonStarted ? "Nobody’s on the board yet." : `The season count starts ${fmtDay(board.season.startsOn)}.`} note={board.season.prize ?? undefined} />
       {board.week && (
         <Standings id="board-week" title={board.week.preseason ? "Pre-season practice" : "This week"} when={`${fmt(board.week.start)} – ${fmt(board.week.end)}`}
           rows={board.weekRows} empty="Nobody’s trained yet this week."

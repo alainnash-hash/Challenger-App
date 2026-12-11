@@ -44,6 +44,13 @@ describe("Community board", () => {
     expect(screen.getByText("Starts 7 Dec")).toBeTruthy();
     expect(screen.getByText(/The season count starts Mon 7 Dec\./)).toBeTruthy();
   });
+  // QA, 11 Dec: the start day came from the code, not the season. Another season says its own day.
+  it("in the pre-season, says the season's own start day", () => {
+    render(<CommunityBoard board={{ ...board(false), season: { startsOn: "2027-03-01", endsOn: "2027-04-11", prize: null },
+      week: { start: "2027-02-26", end: "2027-02-28", preseason: true }, seasonRows: [] }} />);
+    expect(screen.getByText(/The season count starts Mon 1 Mar\./)).toBeTruthy();
+    expect(screen.queryByText(/starts Mon 7 Dec/)).toBeNull();
+  });
   it("a hidden member sees their place and a way to show themselves", () => {
     render(<CommunityBoard board={board(false)} />);
     expect(screen.getByText(/You’re hidden\. Only you see your place \(20th\)/)).toBeTruthy();
