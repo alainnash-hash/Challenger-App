@@ -944,67 +944,6 @@ export type Database = {
         }
         Relationships: []
       }
-      recovery_log_seq: {
-        Row: {
-          id: boolean
-          last: number
-        }
-        ComputedFields: never
-        Insert: {
-          id?: boolean
-          last?: number
-        }
-        Update: {
-          id?: boolean
-          last?: number
-        }
-        Relationships: []
-      }
-      recovery_logs: {
-        Row: {
-          created_at: string
-          day: string
-          id: string
-          member: string
-          member_id: string | null
-          removed_at: string | null
-          removed_by: string | null
-          seq: number
-          source: string
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          day: string
-          id?: string
-          member: string
-          member_id?: string | null
-          removed_at?: string | null
-          removed_by?: string | null
-          seq: number
-          source: string
-        }
-        Update: {
-          created_at?: string
-          day?: string
-          id?: string
-          member?: string
-          member_id?: string | null
-          removed_at?: string | null
-          removed_by?: string | null
-          seq?: number
-          source?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "recovery_logs_member_id_fkey"
-            columns: ["member_id"]
-            isOneToOne: false
-            referencedRelation: "members"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       recipe_shares: {
         Row: {
           created_at: string
@@ -1081,6 +1020,67 @@ export type Database = {
           title?: string
         }
         Relationships: []
+      }
+      recovery_log_seq: {
+        Row: {
+          id: boolean
+          last: number
+        }
+        ComputedFields: never
+        Insert: {
+          id?: boolean
+          last?: number
+        }
+        Update: {
+          id?: boolean
+          last?: number
+        }
+        Relationships: []
+      }
+      recovery_logs: {
+        Row: {
+          created_at: string
+          day: string
+          id: string
+          member: string
+          member_id: string | null
+          removed_at: string | null
+          removed_by: string | null
+          seq: number
+          source: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          day: string
+          id?: string
+          member: string
+          member_id?: string | null
+          removed_at?: string | null
+          removed_by?: string | null
+          seq: number
+          source: string
+        }
+        Update: {
+          created_at?: string
+          day?: string
+          id?: string
+          member?: string
+          member_id?: string | null
+          removed_at?: string | null
+          removed_by?: string | null
+          seq?: number
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recovery_logs_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       season_members: {
         Row: {
@@ -2095,7 +2095,10 @@ export type Database = {
       }
       complete_workout: { Args: { p_workout: string }; Returns: Json }
       current_member_id: { Args: Record<PropertyKey, never>; Returns: string }
-      day_points: { Args: { p_date: string; p_kinds: string[] }; Returns: number }
+      day_points: {
+        Args: { p_date: string; p_kinds: string[] }
+        Returns: number
+      }
       display_name_problem: { Args: { p_name: string }; Returns: string }
       gym_today: { Args: Record<PropertyKey, never>; Returns: string }
       holiday_on: {
@@ -2269,14 +2272,6 @@ export type Database = {
         Args: { p_date: string; p_member: string }
         Returns: undefined
       }
-      recovery_eligibility: { Args: { p_member: string }; Returns: string }
-      recovery_log_today: { Args: { p_source: string }; Returns: Json }
-      recovery_next_seq: { Args: Record<PropertyKey, never>; Returns: number }
-      recovery_settle_day: {
-        Args: { p_date: string; p_key: number; p_member: string }
-        Returns: number
-      }
-      recovery_undo_today: { Args: Record<PropertyKey, never>; Returns: Json }
       record_security_event: {
         Args: {
           p_country: string
@@ -2291,6 +2286,14 @@ export type Database = {
       }
       record_streak_badges: { Args: { p_rows: Json }; Returns: Json }
       record_streak_rewards: { Args: { p_rows: Json }; Returns: Json }
+      recovery_eligibility: { Args: { p_member: string }; Returns: string }
+      recovery_log_today: { Args: { p_source: string }; Returns: Json }
+      recovery_next_seq: { Args: Record<PropertyKey, never>; Returns: number }
+      recovery_settle_day: {
+        Args: { p_date: string; p_key: number; p_member: string }
+        Returns: number
+      }
+      recovery_undo_today: { Args: Record<PropertyKey, never>; Returns: Json }
       remove_profile_photo: { Args: Record<PropertyKey, never>; Returns: Json }
       rewards_signed_in_count: {
         Args: Record<PropertyKey, never>
