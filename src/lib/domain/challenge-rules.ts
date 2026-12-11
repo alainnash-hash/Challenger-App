@@ -26,8 +26,8 @@ export const challengeRules: Record<string, ChallengeRules> = {
   "Christmas Countdown 25": {
     hype: "12 exercises. 25 reps. Count it down.",
     todo: [
-      "Complete it once this week: 12 Christmas exercises, 25 of each (reps, metres or calories, as listed), for time.",
-      "35-minute cap. Coaches will scale any exercise, including chin-ups and Nordics.",
+      "Complete it once this week: 12 exercises, 25 of each, for time.",
+      "35-minute cap. Coaches can scale any exercise.",
     ],
     exercises: [
       "Santa Sled Push: 25 m",

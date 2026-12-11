@@ -51,7 +51,7 @@ describe("the TV's scenes", () => {
   it("shows the week's challenge with Evan's rules, its points and the days left", () => {
     expect(tvScenes(base).find((s) => s.name === "Challenge")).toEqual({ kind: "challenge", name: "Challenge",
       kicker: "Week 2 challenge · 50 points", title: "Christmas Countdown 25",
-      line: "Complete it once this week: 12 Christmas exercises, 25 of each (reps, metres or calories, as listed), for time. 35-minute cap. Coaches will scale any exercise, including chin-ups and Nordics.",
+      line: "Complete it once this week: 12 exercises, 25 of each, for time. 35-minute cap. Coaches can scale any exercise.",
       days: "4 days left", qrTitle: "Join Summer Survivor" });
     expect(tvScenes({ ...base, today: "2026-12-13" }).find((s) => s.name === "Challenge")).toMatchObject({ days: "Last day" });
   });
