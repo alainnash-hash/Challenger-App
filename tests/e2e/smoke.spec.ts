@@ -20,7 +20,11 @@ test("home and all four navigation destinations", async ({ page }) => {
     if (path === "/") await expect(page.getByRole("heading", { name: "Your progress, in one place" })).toBeVisible();
     else if (path === "/missions") await expect(page.getByRole("tab", { name: "This week" })).toBeVisible();
     else if (path === "/rewards") await expect(page.locator(".rewards-balance")).toBeVisible();
-    else if (path === "/community") await expect(page.getByRole("button", { name: "Share something with the gym…" })).toBeVisible();
+    // Not linked yet: no post box at all (QA, 11 Dec: a greyed-out one looked tappable), the card says why.
+    else if (path === "/community") {
+      await expect(page.getByText("Posts, shout-outs and the gym goal will appear once your gym membership is linked.")).toBeVisible();
+      await expect(page.getByRole("button", { name: /Share something with the gym/ })).toHaveCount(0);
+    }
     else await expect(page.getByText(`Coming in Session ${session}`, { exact: true })).toBeVisible();
     await expect(link).toHaveAttribute("aria-current", "page");
     await expect(page.locator('nav [aria-current="page"]')).toHaveCount(1);
@@ -28,6 +32,7 @@ test("home and all four navigation destinations", async ({ page }) => {
 });
 
 test("production service worker provides a styled offline shell", async ({ page, context }) => {
+  await signIn(page);
   await page.goto("/missions");
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   await page.getByRole("link", { name: "Missions", exact: true }).click();

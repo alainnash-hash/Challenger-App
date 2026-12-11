@@ -8,6 +8,16 @@ test("signed out, Home is the welcome splash, decided on the server", async ({ p
   await expect(splashHeading(page)).toBeVisible();
 });
 
+// QA, 11 Dec: the other tabs said "Link your gym membership…" to someone not signed in at all. Now they go to sign in too.
+test("signed out, every tab goes to the welcome splash to sign in", async ({ page }) => {
+  for (const path of ["/you", "/missions", "/rewards", "/prizes", "/community"]) {
+    await page.goto(path);
+    await expect(page, path).toHaveURL("/join");
+    await expect(splashHeading(page)).toBeVisible();
+    await expect(page.getByText(/Link your gym membership|once your gym membership is linked/)).toHaveCount(0);
+  }
+});
+
 test("Home shows honest empty progress and existing navigation to a member who isn't linked yet", async ({ page }) => {
   await signIn(page);
   await page.goto("/");

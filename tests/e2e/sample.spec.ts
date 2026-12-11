@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { signIn } from "./helpers/welcome";
 
 test("sample page shows the season card and it tilts under the pointer", async ({ page }) => {
+  // Signed in (not linked), so Rewards and Missions open rather than sending you to sign in (QA, 11 Dec).
+  await signIn(page);
   await page.goto("/sample");
   await expect(page.getByRole("note")).toContainText("Sample data for design review");
   const card = page.locator(".season-card");

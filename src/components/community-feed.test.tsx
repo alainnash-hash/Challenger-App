@@ -26,8 +26,11 @@ describe("Community presentation", () => {
     expect(screen.getByText(/once your gym membership is linked/)).toBeTruthy();
     expect(screen.getByText("Shout-outs and posts from the gym will appear here.")).toBeTruthy();
     expect(screen.queryByText(/Jess|Gym goal/)).toBeNull();
-    expect((screen.getByRole("button", { name: "Share something with the gym…" }) as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getByRole("button", { name: "Add a photo" }) as HTMLButtonElement).disabled).toBe(true);
+    // No post box at all before linking (QA, 11 Dec: a greyed-out one still looked tappable); the card says where to link.
+    expect(screen.queryByRole("button", { name: /Share something with the gym/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add a photo" })).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.getByRole("link", { name: "Open your account" }).getAttribute("href")).toBe("/account");
     // The page title is for screen readers; the nav bar shows where you are.
     expect(screen.getByRole("heading", { name: "Community", level: 1 }).className).toContain("sr-only");
   });

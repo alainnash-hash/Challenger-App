@@ -5,6 +5,9 @@ import { updateSession } from "@/lib/supabase/proxy";
 // Pages that read the signed-in member get their session refreshed first. Rewards and Community were missing from
 // this list, so a member opening them with an expired token had it refreshed over the network inside the page, on every visit.
 const sessionPath = /^\/(?:|missions|rewards|community|prizes|join|account|you|recovery|recipes(?:\/.*)?|auth(?:\/.*)?)$/;
+// The member tabs: signed out, they go to the welcome splash to sign in (Home since 7 Dec; the other tabs since the QA of
+// 11 Dec, which found them saying "Link your gym membership" to someone who wasn't signed in at all).
+const memberTab = /^\/(?:|missions|rewards|community|prizes|you)$/;
 
 export async function proxy(request: NextRequest) {
   // A fresh nonce per request; Next.js reads it from the forwarded policy and
@@ -19,8 +22,8 @@ export async function proxy(request: NextRequest) {
 
   let response: NextResponse;
   if (sessionPath.test(request.nextUrl.pathname)) {
-    // Signed out, Home is the welcome splash (Nash, 7 Dec), redirected here so no part of Home ever shows.
-    response = await updateSession(request, forward, request.nextUrl.pathname === "/" ? { signedOutTo: "/join" } : {});
+    // Signed out, Home is the welcome splash (Nash, 7 Dec), redirected here so no part of Home ever shows; so are the tabs.
+    response = await updateSession(request, forward, memberTab.test(request.nextUrl.pathname) ? { signedOutTo: "/join" } : {});
   } else {
     const headers = new Headers(request.headers);
     Object.entries(forward).forEach(([name, value]) => headers.set(name, value));

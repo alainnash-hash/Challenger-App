@@ -24,10 +24,11 @@ test("after sign-out, no previous member's page comes back from the app's cache"
 
   await page.getByRole("button", { name: "Sign out" }).click();
   await page.waitForURL((url) => !url.pathname.startsWith("/auth/"));
-  // Signed out, Home is the front door now, so come back in through Missions.
-  await page.goto("/missions");
-  await page.getByRole("link", { name: "You", exact: true }).click();
-  await page.getByRole("link", { name: "Account and membership" }).click();
-  await expect(page.getByText("member@example.test")).toHaveCount(0);
+  // Signed out, Home and the tabs are the front door now (QA, 11 Dec): You goes to sign in, and Account shows nobody.
+  await page.goto("/you");
+  await expect(page).toHaveURL("/join");
   await expect(splashHeading(page)).toBeVisible();
+  await expect(page.getByText("member@example.test")).toHaveCount(0);
+  await page.goto("/account");
+  await expect(page.getByText("member@example.test")).toHaveCount(0);
 });

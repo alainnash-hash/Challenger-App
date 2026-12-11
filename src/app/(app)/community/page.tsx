@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { ActionNotice } from "@/components/action-notice";
 import { CommunityBoard } from "@/components/community-board";
 import { CommunityFeed } from "@/components/community-feed";
@@ -16,6 +17,8 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
   const params = await searchParams;
   const wanted = typeof params.mission === "string" ? params.mission : undefined;
   const [community, progress, board] = await Promise.all([getCommunity(), wanted ? getMemberProgress(now) : null, getBoard(now)]);
+  // Signed out: sign in first (the proxy redirects before this; this catches a session that ended in between).
+  if (community.kind === "signed_out") redirect("/join");
   const current = progress?.kind === "linked" ? progress.home.season : undefined;
   const mission = current?.joined && current.running && !current.lapsed && current.mission?.place === "app"
     && !current.mission.done && current.mission.id === wanted ? { id: current.mission.id, title: current.mission.title } : undefined;

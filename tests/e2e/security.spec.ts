@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { splashHeading } from "./helpers/welcome";
+import { signIn, splashHeading } from "./helpers/welcome";
 
 const nonceOf = (policy: string) => /'nonce-([^']+)'/.exec(policy)?.[1];
 
@@ -10,7 +10,8 @@ test("pages run under a strict per-request script policy", async ({ page }) => {
   });
   page.on("pageerror", (error) => problems.push(error.message));
 
-  // Signed out, Home sends you to the front door, so this starts on Missions.
+  // Signed out, the tabs send you to the front door (QA, 11 Dec), so this signs in and starts on Missions.
+  await signIn(page);
   const home = await page.goto("/missions");
   const headers = home!.headers();
   const policy = headers["content-security-policy"] ?? "";

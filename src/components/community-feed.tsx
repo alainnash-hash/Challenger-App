@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Camera, Clock, Hand, MessageCircle, SendHorizontal, Trash2, X } from "lucide-react";
+import { Clock, Hand, MessageCircle, SendHorizontal, Trash2, X } from "lucide-react";
 import { badgeImage, badges, type BadgeId } from "@/lib/domain/badges";
 import { communitySchema, goalRatio, timeAgo, type CommunityData } from "@/lib/domain/community";
 import { ActionForm } from "./action-form";
@@ -43,14 +43,9 @@ export function CommunityFeed({ data, state = "empty", now, timeZone = "Australi
         {unavailable ? <RetryButton /> : <Link href="/account" prefetch={false}>Open your account</Link>}
       </div>}
 
-      {canPost ? (
-        <CommunityComposer mission={mission} />
-      ) : (
-        <div className="community-composer">
-          <button type="button" className="community-composer-prompt" disabled>Share something with the gym…</button>
-          <button type="button" className="community-composer-photo" disabled aria-label="Add a photo"><Camera size={20} aria-hidden="true" /></button>
-        </div>
-      )}
+      {/* Only a linked member gets the post box. Before linking it isn't shown at all (QA, 11 Dec: a greyed-out box
+          still looked tappable); the card above says why and where to link. */}
+      {canPost && <CommunityComposer mission={mission} />}
 
       {community?.goal ? <GymGoal goal={community.goal} /> : null}
 

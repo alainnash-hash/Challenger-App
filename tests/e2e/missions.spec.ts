@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { signIn } from "./helpers/welcome";
 
 test("Missions tabs support pointer and keyboard navigation without sample data", async ({ page }) => {
+  // Signed out, the tabs send you to sign in (QA, 11 Dec), so this is a signed-in member who isn't linked yet.
+  await signIn(page);
   await page.goto("/missions");
   const weekly = page.getByRole("tab", { name: "This week", exact: true });
   const challenges = page.getByRole("tab", { name: "Challenges", exact: true });
@@ -34,5 +37,5 @@ test("Missions tabs support pointer and keyboard navigation without sample data"
   await expect(weekly).toHaveAttribute("aria-selected", "true");
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
   await page.getByRole("link", { name: "Open your account", exact: true }).click();
-  await expect(page).toHaveURL("/join");
+  await expect(page).toHaveURL("/account");
 });
