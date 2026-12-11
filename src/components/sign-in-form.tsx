@@ -126,6 +126,8 @@ export function SignInForm({ enabled, initialStep = "start", joinLabel = "Join S
         if (step === "email") setRecoveryEmail(input.data.email);
         setWait(RESEND_SECONDS);
       }
+      // The gym has no such email, so no code was sent (Nash, 10 Dec).
+      else if (response.status === 404) setError("We can’t find that email at AHP. Use the email you gave the gym, or ask at the desk.");
       else setError("Sign-in is unavailable. Please try again later.");
     } catch {
       setError("We couldn’t connect. Check your connection and try again.");

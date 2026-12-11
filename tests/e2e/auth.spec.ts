@@ -78,3 +78,16 @@ test("auth requests are excluded from the offline cache", async ({ page }) => {
   expect(cached).not.toContain("/account");
   expect(cached.some((path) => path.startsWith("/auth/") || path.startsWith("/api/"))).toBe(false);
 });
+
+// Nash, 10 Dec ("yes"): an email the gym doesn't have is told so on the spot, and stays on the email step.
+test("an email the gym doesn't have is told so, with no code step", async ({ page }) => {
+  await page.route("**/api/auth/email", (route) => route.fulfill({ status: 404, contentType: "application/json",
+    body: JSON.stringify({ error: "fixture-server-words" }) }));
+  await page.goto("/join");
+  await joinButton(page).click();
+  await page.getByLabel("Email address").fill("stranger@example.test");
+  await page.getByRole("button", { name: "Email me a code" }).click();
+  await expect(page.locator("#sign-in-error")).toHaveText("We can’t find that email at AHP. Use the email you gave the gym, or ask at the desk.");
+  await expect(page.getByRole("heading", { name: "Enter your code" })).toHaveCount(0);
+  await expect(page.getByLabel("Email address")).toHaveValue("stranger@example.test");
+});

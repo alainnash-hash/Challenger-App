@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { getAuthEnv } from "@/lib/auth/env";
+import { emailOnFile, getContactLookupEnv } from "@/lib/auth/code-delivery";
 import { privateAuthResponse, readAuthJson } from "@/lib/auth/http";
 import { isSameOriginPost, signInEmailSchema } from "@/lib/domain/auth";
 import { recordSecurityEvent } from "@/lib/security/events";
@@ -14,6 +15,7 @@ const WINDOW_SECONDS = 900;
 const MAX_PER_ADDRESS = 100;
 const MAX_PER_EMAIL = 5;
 
+const NOT_ON_FILE = "We can’t find that email at AHP. Use the email you gave the gym, or ask at the desk.";
 const unavailable = () => privateAuthResponse(Response.json({ error: "Sign-in is unavailable. Please try again later." }, { status: 503 }));
 const slowDown = () => privateAuthResponse(Response.json({ error: "Please wait before requesting another code." }, { status: 429 }));
 
@@ -44,6 +46,18 @@ export async function POST(request: Request) {
     if (limits.includes("limited")) {
       recordSecurityEvent(request, "email_limited", { email, detail: limits[0] === "limited" ? "address" : "recipient" });
       return slowDown();
+    }
+
+    // The code only ever goes to an email the gym has as a GHL contact (the send-email hook). Check first, so
+    // someone who typed another address is told so instead of waiting for a code that never comes (Nash, 10 Dec:
+    // "yes"). If the check can't answer, carry on as before: the hook still sends nothing to an unknown address.
+    const contacts = getContactLookupEnv();
+    if (contacts) {
+      const onFile = await emailOnFile(email, contacts).catch(() => null);
+      if (onFile === false) {
+        recordSecurityEvent(request, "email_requested", { email, detail: "not_on_file" });
+        return privateAuthResponse(Response.json({ error: NOT_ON_FILE }, { status: 404 }));
+      }
     }
 
     const client = await createClient();

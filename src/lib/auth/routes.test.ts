@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-const mocks = vi.hoisted(() => ({ createClient: vi.fn(), otp: vi.fn(), verify: vi.fn(), exchange: vi.fn(), signOut: vi.fn(), limit: vi.fn() }));
+const mocks = vi.hoisted(() => ({ createClient: vi.fn(), otp: vi.fn(), verify: vi.fn(), exchange: vi.fn(), signOut: vi.fn(), limit: vi.fn(), onFile: vi.fn(), lookupEnv: vi.fn() }));
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/auth/code-delivery", () => ({ emailOnFile: mocks.onFile, getContactLookupEnv: mocks.lookupEnv }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: mocks.createClient }));
 vi.mock("@/lib/security/rate-limit", () => ({ takeRateLimit: mocks.limit, clientAddress: () => "203.0.113.7" }));
 import { POST as requestEmail } from "@/app/api/auth/email/route";
@@ -77,6 +78,39 @@ describe("requesting a magic link", () => {
   it("keeps account existence and provider messages private", async () => {
     mocks.otp.mockResolvedValue({ error: { status: 400, message: "fixture-private-account-details" } });
     expect(await (await requestEmail(emailRequest())).json()).toEqual({ ok: true });
+  });
+  // Nash, 10 Dec ("yes"): an email the gym doesn't have got no code but was told one was sent. Now it is told plainly.
+  it("tells someone the gym has no email for, and asks Auth for nothing", async () => {
+    mocks.lookupEnv.mockReturnValue({ GHL_API_KEY: "k", GHL_LOCATION_ID: "l" });
+    mocks.onFile.mockResolvedValue(false);
+    const response = await requestEmail(emailRequest({ email: " Stranger@Example.test " }));
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ error: "We can’t find that email at AHP. Use the email you gave the gym, or ask at the desk." });
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(mocks.onFile).toHaveBeenCalledWith("stranger@example.test", { GHL_API_KEY: "k", GHL_LOCATION_ID: "l" });
+    expect(mocks.limit).toHaveBeenCalledTimes(2);
+    expect(mocks.createClient).not.toHaveBeenCalled();
+  });
+  it("sends a code to an email on file", async () => {
+    mocks.lookupEnv.mockReturnValue({ GHL_API_KEY: "k", GHL_LOCATION_ID: "l" });
+    mocks.onFile.mockResolvedValue(true);
+    expect((await requestEmail(emailRequest())).status).toBe(200);
+    expect(mocks.otp).toHaveBeenCalledOnce();
+  });
+  it("carries on as before when the check can't answer or isn't set up", async () => {
+    mocks.lookupEnv.mockReturnValue({ GHL_API_KEY: "k", GHL_LOCATION_ID: "l" });
+    mocks.onFile.mockRejectedValue(new Error("fixture GHL down"));
+    expect((await requestEmail(emailRequest())).status).toBe(200);
+    mocks.lookupEnv.mockReturnValue(null);
+    expect((await requestEmail(emailRequest())).status).toBe(200);
+    expect(mocks.otp).toHaveBeenCalledTimes(2);
+    expect(mocks.onFile).toHaveBeenCalledOnce();
+  });
+  it("never checks before the limits are counted", async () => {
+    mocks.lookupEnv.mockReturnValue({ GHL_API_KEY: "k", GHL_LOCATION_ID: "l" });
+    mocks.limit.mockResolvedValueOnce("limited").mockResolvedValueOnce("ok");
+    expect((await requestEmail(emailRequest())).status).toBe(429);
+    expect(mocks.onFile).not.toHaveBeenCalled();
   });
   it("handles provider rate limits without retrying or exposing details", async () => {
     mocks.otp.mockResolvedValue({ error: { status: 429, message: "fixture-private-details" } });

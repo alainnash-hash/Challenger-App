@@ -2,9 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   env: vi.fn(), limit: vi.fn(), sync: vi.fn(), link: vi.fn(), unlink: vi.fn(),
-  queue: vi.fn(), claim: vi.fn(), finish: vi.fn(), audit: vi.fn(), linked: vi.fn(), overview: vi.fn(), signedIn: vi.fn(), posts: vi.fn(), signups: vi.fn(),
+  queue: vi.fn(), claim: vi.fn(), finish: vi.fn(), audit: vi.fn(), linked: vi.fn(), overview: vi.fn(), signedIn: vi.fn(), posts: vi.fn(), signups: vi.fn(), onFile: vi.fn(), lookupEnv: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/auth/code-delivery", () => ({ emailOnFile: mocks.onFile, getContactLookupEnv: mocks.lookupEnv }));
 vi.mock("@/lib/env.server", () => ({ getServerEnv: mocks.env }));
 vi.mock("@/lib/security/rate-limit", () => ({ clientAddress: () => "203.0.113.7", takeRateLimit: mocks.limit }));
 vi.mock("@/lib/ahp-sync/client", () => ({ createAhpSyncClient: mocks.sync }));
@@ -134,6 +135,36 @@ describe("admin sign-ups list", () => {
     // Emails are for the staff screen only, never the server log.
     expect(JSON.stringify(log.mock.calls)).not.toContain("sam@example.test");
     log.mockRestore();
+  });
+  // Nash, 10 Dec ("yes"): reception sees why someone never got in. Opt-in, so the list the dashboard reads now is unchanged.
+  it("with delivery=1, says for each code-only login whether the gym has that email on file", async () => {
+    mocks.signups.mockResolvedValue({ ...inputs, users: [
+      ...inputs.users,
+      { id: "u2", email: "stranger@example.test", createdAt: "2026-12-02T00:00:00.000Z", lastSignInAt: null },
+      { id: "u3", email: "flaky@example.test", createdAt: "2026-12-03T00:00:00.000Z", lastSignInAt: null },
+      { id: "u4", email: "in@example.test", createdAt: "2026-12-04T00:00:00.000Z", lastSignInAt: "2026-12-04T01:00:00.000Z" },
+    ] });
+    mocks.lookupEnv.mockReturnValue({ GHL_API_KEY: "k", GHL_LOCATION_ID: "l" });
+    mocks.onFile.mockImplementation(async (email: string) => {
+      if (email === "flaky@example.test") throw new Error("fixture GHL down");
+      return email === "sam@example.test";
+    });
+    const log = vi.spyOn(console, "info");
+    const body = await (await signups(call("/api/admin/signups?delivery=1"))).json();
+    expect(body.accounts.map((row: { email: string; emailOnFile?: unknown }) => [row.email, row.emailOnFile])).toEqual([
+      ["in@example.test", null], ["flaky@example.test", null], ["stranger@example.test", false], ["sam@example.test", true],
+    ]);
+    // Only logins still waiting on a code are looked up.
+    expect(mocks.onFile.mock.calls.map(([email]) => email).sort()).toEqual(["flaky@example.test", "sam@example.test", "stranger@example.test"]);
+    expect(JSON.stringify(log.mock.calls)).not.toContain("@example.test");
+    log.mockRestore();
+  });
+  it("with delivery=1 but no GHL settings, every row says null", async () => {
+    mocks.signups.mockResolvedValue(inputs);
+    mocks.lookupEnv.mockReturnValue(null);
+    const body = await (await signups(call("/api/admin/signups?delivery=1"))).json();
+    expect(body.accounts[0].emailOnFile).toBeNull();
+    expect(mocks.onFile).not.toHaveBeenCalled();
   });
   it("refuses a wrong key and says unavailable when a read fails", async () => {
     expect((await signups(call("/api/admin/signups", undefined, { authorization: "Bearer wrong-key-0123456789abcdef0123456789" }))).status).toBe(401);

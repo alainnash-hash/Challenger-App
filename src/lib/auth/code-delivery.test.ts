@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-import { getCodeDeliveryEnv, sendSignInCode } from "./code-delivery";
+import { emailOnFile, getCodeDeliveryEnv, getContactLookupEnv, sendSignInCode } from "./code-delivery";
 
 const env = { GHL_API_KEY: "fixture-ghl-token", GHL_LOCATION_ID: "fixture-location", SUPABASE_AUTH_HOOK_SECRET: "v1,whsec_Zml4dHVyZQ==" };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -48,6 +48,20 @@ describe("GHL sign-in code delivery", () => {
     const send = vi.fn();
     await expect(sendSignInCode("member@example.test", "<b>1</b>", env, send)).rejects.toThrow();
     expect(send).not.toHaveBeenCalled();
+  });
+  it("says whether the gym has an email on file, with the same lookup", async () => {
+    const send = vi.fn().mockResolvedValueOnce(json({ contact: { id: "c" } })).mockResolvedValueOnce(json({ contact: null }));
+    expect(await emailOnFile("member@example.test", env, send)).toBe(true);
+    expect(await emailOnFile("stranger@example.test", env, send)).toBe(false);
+    const [lookupUrl] = send.mock.calls[1] as [URL];
+    expect(Object.fromEntries(lookupUrl.searchParams)).toEqual({ locationId: "fixture-location", email: "stranger@example.test" });
+    const error = await emailOnFile("member@example.test", env, vi.fn().mockResolvedValueOnce(json({}, 500))).catch((reason: Error) => reason);
+    expect(String(error)).not.toMatch(/member@example/);
+  });
+  it("has the lookup settings only when both GHL values are set", () => {
+    expect(getContactLookupEnv(env)).toEqual({ GHL_API_KEY: "fixture-ghl-token", GHL_LOCATION_ID: "fixture-location" });
+    expect(getContactLookupEnv({ GHL_API_KEY: "fixture-ghl-token" })).toBeNull();
+    expect(getContactLookupEnv({ ...env, GHL_LOCATION_ID: "" })).toBeNull();
   });
   it("requires all three settings and a Standard Webhooks secret", () => {
     expect(() => getCodeDeliveryEnv({ ...env, GHL_API_KEY: "" })).toThrow("GHL_API_KEY");

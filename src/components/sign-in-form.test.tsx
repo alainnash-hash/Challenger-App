@@ -94,6 +94,18 @@ describe("screen 2: email", () => {
     expect(fetch.mock.calls.map(([route]) => route)).toEqual(["/api/auth/email", "/api/auth/verify"]);
     expect(fetch.mock.calls[1]?.[1].body).toBe(JSON.stringify({ email: "member@example.test", code: CODE }));
   });
+  // Nash, 10 Dec ("yes"): an email the gym doesn't have is told so, instead of waiting for a code that never comes.
+  it("says plainly when the gym has no such email and stays on the email step", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: "fixture-server-words" }), { status: 404 })));
+    render(<SignInForm enabled initialStep="email" />);
+    fireEvent.change(screen.getByLabelText("Email address"), { target: { value: "stranger@example.test" } });
+    fireEvent.click(screen.getByRole("button", { name: "Email me a code" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toBe("We can’t find that email at AHP. Use the email you gave the gym, or ask at the desk.");
+    expect(screen.getByLabelText("Email address")).toHaveProperty("value", "stranger@example.test");
+    expect(screen.queryByRole("button", { name: "Enter an existing code" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Email me a code" })).toHaveProperty("disabled", false);
+  });
   it("clears the recovery prompt when the member corrects the email address", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 429 })));
     render(<SignInForm enabled initialStep="email" />);
