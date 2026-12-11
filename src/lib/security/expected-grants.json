@@ -1,6 +1,6 @@
 {
   "v": 2,
-  "generatedFrom": "20261211010000_recovery_self_logs.sql",
+  "generatedFrom": "20261211020000_challenge_card_wording.sql",
   "report": {
     "grants": [
       "attendance_days|authenticated|select",

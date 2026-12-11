@@ -181,8 +181,8 @@ describe("Summer Survivor on Missions", () => {
       const id = season.mission.id;
       const list = [
         { id: "c1", week: 1, title: "Summer Benchmark", body: "Row 1,000 m for time.", points: 50, proof: "time" as const, from: "2026-12-07", to: "2026-12-13", status: "done" as const, resultSeconds: 245 },
-        { id, week: 2, title: "Christmas Countdown 25", body: "12 exercises × 25 reps.", points: 50, proof: "scan" as const, from: "2026-12-14", to: "2026-12-20", status: "this_week" as const },
-        { id: "c4", week: 4, title: "The Summer K", body: "10,000 steps every day for 7 days.", points: 50, proof: "honour" as const, from: "2026-12-28", to: "2027-01-03", status: "upcoming" as const },
+        { id, week: 2, title: "Christmas Countdown 25", body: "12 exercises, 25 of each.", points: 50, proof: "scan" as const, from: "2026-12-14", to: "2026-12-20", status: "this_week" as const },
+        { id: "c4", week: 4, title: "The Summer K", body: "10,000 steps on at least 5 of the 7 days.", points: 50, proof: "honour" as const, from: "2026-12-28", to: "2027-01-03", status: "upcoming" as const },
         { id: "c6", week: 6, title: "2027 Game Plan", body: "Set 3 goals.", points: 50, proof: "goals" as const, from: "2027-01-11", to: "2027-01-17", status: "upcoming" as const },
       ];
       const withList = () => ({ ...challenge("scan", { title: "Christmas Countdown 25" }), challenges: list });

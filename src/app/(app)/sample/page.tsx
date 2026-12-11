@@ -99,11 +99,11 @@ function sampleSeason(holiday: string | string[] | undefined, now: number) {
 // migration 20261206020000); ?evan=1&done=1 shows week 1 with a time entered.
 const evanChallenges = [
   { title: "Summer Benchmark", body: "Row 1,000 m for time. Scale it to 750 m, or 1,000 m with rests. Enter your time here; you’ll try to beat it in week 6.", proof: "time" },
-  { title: "Christmas Countdown 25", body: "12 exercises × 25 reps, 35-minute cap. Do it in the gym: your door scan that day counts.", proof: "scan" },
+  { title: "Christmas Countdown 25", body: "12 exercises, 25 of each, 35-minute cap. Do it in the gym: your door scan that day counts.", proof: "scan" },
   { title: "Festive Fuel", body: "Log a meal photo or your protein on 4 of the 7 days this week. Once you’ve done 4 days, tick it here.", proof: "honour" },
-  { title: "The Summer K", body: "10,000 steps every day for 7 days.", proof: "honour" },
+  { title: "The Summer K", body: "10,000 steps on at least 5 of the 7 days.", proof: "honour" },
   { title: "Bring the Fam", body: "Bring a friend or family member to train with you. The front desk logs your guest. +150 more if they join by Sun 17 Jan.", proof: "staff" },
-  { title: "2027 Game Plan", body: "Set 3 goals for the next 8 weeks and book a check-in with a coach.", proof: "goals" },
+  { title: "2027 Game Plan", body: "Set 3 goals for the next 8 weeks and book a check-in with a coach by Sun 17 Jan. The check-in itself can be later.", proof: "goals" },
 ] as const;
 function sampleEvan(week: number, done: boolean) {
   const challenge = evanChallenges[week - 1]!;
