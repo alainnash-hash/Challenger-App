@@ -263,6 +263,14 @@ a:focus-visible {
   padding: calc(40px + env(safe-area-inset-top)) 20px;
 }
 
+/* 404: the AHP mark, a plain line and the way back Home (QA, 11 Dec). */
+.not-found { display: grid; justify-items: center; gap: 12px; min-height: 100dvh; align-content: center; text-align: center; }
+.not-found-mark { width: 72px; height: auto; margin-bottom: 8px; }
+.not-found .placeholder-copy { margin-top: 0; }
+.not-found-home { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 8px; padding: 10px 20px;
+  border-radius: 22px; background: var(--primary); color: var(--background); font-size: 0.9375rem; font-weight: 600; }
+.not-found-home:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 3px; }
+
 
 /* Terms and Privacy: a plain reading page. */
 .legal-page { line-height: 1.6; }
