@@ -26,6 +26,8 @@ export default async function JoinPage({ searchParams }: { searchParams: Promise
       <script nonce={nonce} dangerouslySetInnerHTML={{ __html: welcomeGate }} />
       <WelcomeSplash copy={welcomeCopy(requestTime())} enabled={enabled} initialStep={badLink ? "email" : "start"} returnTo={returnTo} notice={<>
         {badLink && <p role="alert" className="auth-error">This sign-in link couldn’t be used. Request a new code below.</p>}
+        {/* From the recovery room QR (QA, 11 Dec): say what happens once they're in. */}
+        {returnTo && <p role="status" className="auth-copy">Sign in and we’ll log today’s recovery room visit for you.</p>}
       </>} startNotice={params.status === "signed_out" && <p role="status" className="auth-copy">You’re signed out on this device.</p>} />
     </>
   );

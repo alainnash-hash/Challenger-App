@@ -50,6 +50,19 @@ describe("join page", () => {
     expect(screen.getByRole("alert").textContent).toContain("Request a new code");
     expect(screen.getByLabelText("Email address")).toBeTruthy();
   });
+  // QA, 11 Dec: from the recovery room QR, say what happens once they're signed in; nothing like it otherwise.
+  it("from the recovery room QR, says today's visit is logged once they sign in, on every step", async () => {
+    mocks.session.mockResolvedValue({ status: "signed_out" });
+    mocks.now.mockReturnValue(SUMMER);
+    const line = "Sign in and we’ll log today’s recovery room visit for you.";
+    render(await JoinPage({ searchParams: Promise.resolve({ then: "recovery" }) }));
+    expect(screen.getByText(line).getAttribute("role")).toBe("status");
+    fireEvent.click(screen.getByRole("button", { name: "I’m already a member, log in" }));
+    expect(screen.getByText(line)).toBeTruthy();
+    cleanup();
+    render(await JoinPage({ searchParams: Promise.resolve({}) }));
+    expect(screen.queryByText(/recovery room/)).toBeNull();
+  });
   it("tells a member they're signed out on this device", async () => {
     mocks.session.mockResolvedValue({ status: "signed_out" });
     mocks.now.mockReturnValue(SUMMER);
