@@ -4,7 +4,9 @@ import { shortDate } from "@/lib/domain/profile";
 const WIDTH = 312;
 const TOP = 10;
 const PLOT = 92;
-const LABEL_Y = 124;
+// The bars' box. The words sit outside the SVG as page text, so they stay a normal size however wide the card gets
+// (QA, 11 Dec: inside the SVG they scaled up with it, to twice the size on a desktop).
+const HEIGHT = TOP + PLOT + 2;
 
 const barWords: Record<WeekBar, string> = {
   completed: "target met", holiday: "holiday week", saver: "covered by a streak saver", missed: "target missed", current: "this week so far", before: "before you started",
@@ -30,18 +32,20 @@ export function WeeksChart({ weeks, target }: { weeks: ProfileWeek[]; target: nu
       </div>
       {started ? (
         <figure className="you-chart">
-          <svg viewBox={`0 0 ${WIDTH} 132`} aria-hidden="true" focusable="false">
-            <line className="you-target-line" x1="0" x2={WIDTH} y1={y(target)} y2={y(target)} />
-            <text className="you-chart-label" x={WIDTH} y={y(target) - 4} textAnchor="end">Target {target}</text>
-            {weeks.map((week, index) => {
-              if (week.bar === "before") return <rect key={week.start} className="you-bar" data-bar="before" x={index * slot + (slot - 16) / 2} y={TOP + PLOT - 3} width="16" height="3" rx="1.5" />;
-              // A holiday week is drawn at the target: the streak is safe, whatever was trained.
-              const height = Math.max(3, ((week.bar === "holiday" ? Math.max(week.sessions, target) : week.sessions) / top) * PLOT);
-              return <rect key={week.start} className="you-bar" data-bar={week.bar} x={index * slot + (slot - 16) / 2} y={TOP + PLOT - height} width="16" height={height} rx="5" style={{ animationDelay: `${index * 30}ms` }} />;
-            })}
-            <text className="you-chart-label" x="0" y={LABEL_Y}>{shortDate(weeks[0]!.start)}</text>
-            <text className="you-chart-label" x={WIDTH} y={LABEL_Y} textAnchor="end">This week</text>
-          </svg>
+          <div className="you-chart-plot">
+            <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} aria-hidden="true" focusable="false">
+              <line className="you-target-line" x1="0" x2={WIDTH} y1={y(target)} y2={y(target)} />
+              {weeks.map((week, index) => {
+                if (week.bar === "before") return <rect key={week.start} className="you-bar" data-bar="before" x={index * slot + (slot - 16) / 2} y={TOP + PLOT - 3} width="16" height="3" rx="1.5" />;
+                // A holiday week is drawn at the target: the streak is safe, whatever was trained.
+                const height = Math.max(3, ((week.bar === "holiday" ? Math.max(week.sessions, target) : week.sessions) / top) * PLOT);
+                return <rect key={week.start} className="you-bar" data-bar={week.bar} x={index * slot + (slot - 16) / 2} y={TOP + PLOT - height} width="16" height={height} rx="5" style={{ animationDelay: `${index * 30}ms` }} />;
+              })}
+            </svg>
+            {/* Just above the dashed line, at the right. */}
+            <span className="you-chart-label you-chart-target" aria-hidden="true" style={{ bottom: `${((HEIGHT - y(target)) / HEIGHT) * 100}%` }}>Target {target}</span>
+          </div>
+          <div className="you-chart-axis" aria-hidden="true"><span className="you-chart-label">{shortDate(weeks[0]!.start)}</span><span className="you-chart-label">This week</span></div>
           <figcaption className="home-muted">
             {counted.length > 0 ? `On target in ${onTarget} of your last ${counted.length} ${counted.length === 1 ? "week" : "weeks"}.` : "Your first full week will show here."}
           </figcaption>
