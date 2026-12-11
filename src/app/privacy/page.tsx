@@ -5,11 +5,14 @@ export const metadata: Metadata = { title: "Privacy Policy" };
 
 const EMAIL = "support@assethealthandperformance.com.au";
 
-// Drafted by Claude for Nash, 8 Dec 2026 ("lets make one you draft it"). Written against what the app actually
-// stores (see database.types.ts). Not legal advice: worth a check before launch. Update it when the app collects more.
+// Drafted by Claude for Nash, 8 Dec 2026 ("lets make one you draft it"); rewritten 11 Dec 2026 to match what the app
+// really does (Nash: "Rewrite page to match"): the board and TV are on by default since 10 Dec
+// (20261210040000_join_and_board_by_default.sql), the gym TV (20261210020000, 20261210030000), birthdays from the sync
+// (src/lib/domain/tv-today.ts), recovery room self-logs (20261211010000) and private points (ledger_points, p_public).
+// Every claim is checked against the code; change this page when the app changes. Not legal advice.
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="8 December 2026" other={{ href: "/terms", label: "Terms of use" }}>
+    <LegalPage title="Privacy Policy" updated="11 December 2026" other={{ href: "/terms", label: "Terms of use" }}>
       <p>
         This explains what AHP Rewards, the members app of Asset Health &amp; Performance, keeps about you, why, and
         who can see it. We handle it under the Australian Privacy Principles.
@@ -22,12 +25,26 @@ export default function PrivacyPage() {
           Your membership details from the gym&apos;s membership system: your member number, plan and whether your
           membership is active.
         </li>
-        <li>The days you visit the gym, taken from your check-ins.</li>
+        <li>
+          The days you visit the gym, taken from your check-ins. For physio or coaching we get only the day you
+          attended, never anything clinical.
+        </li>
+        <li>
+          Your recovery room logs. When you tap &ldquo;I used the recovery room today&rdquo; on Home or scan the QR
+          code in the room, we keep your member number, the day, how you logged it (app or QR code) and the time. A
+          log that is undone isn&apos;t deleted: it&apos;s marked as removed, with when and whether you or staff
+          removed it.
+        </li>
         <li>
           What you do in the app: points, missions, workouts you log, benchmark results, goals, streaks, holiday weeks,
           rewards and singlet size.
         </li>
         <li>What you post to Community: posts, replies, high fives, photos and recipes.</li>
+        <li>
+          For the gym TV, the gym&apos;s membership system sends us each day the first name and last initial of members
+          whose birthday it is (never the date of birth or age), and visit totals for members who use the app. We keep
+          these for a week.
+        </li>
         <li>
           Basic security records for sign-ins: a scrambled form of your internet address and the country it came
           from, kept for 30 days to spot misuse.
@@ -36,15 +53,43 @@ export default function PrivacyPage() {
 
       <h2>Why</h2>
       <p>
-        To sign you in, count your visits, award points and rewards, run challenges and the Community feed, and keep
-        the app safe. We don&apos;t sell your information and we don&apos;t use it for advertising.
+        To sign you in, count your visits, award points and rewards, run challenges, the Community feed, the board
+        and the gym TV, and keep the app safe. We don&apos;t sell your information and we don&apos;t use it for
+        advertising.
       </p>
 
       <h2>Who can see it</h2>
       <ul>
         <li>Other members see your display name, photo and Community posts.</li>
         <li>
-          Your name appears on the weekly leaderboard only if you turn that on. It&apos;s off unless you choose it.
+          The board and the gym TV: joining Summer Survivor puts you on the board unless you untick &ldquo;Show me on
+          the gym board &amp; TV&rdquo;. Members already in the season on 10 December 2026 were put on the board then.
+          You can switch it off at any time in Community, on the Board tab, with &ldquo;Hide me&rdquo;. While
+          you&apos;re hidden, only you see your place.
+        </li>
+        <li>
+          On the board in the app, members see the top 10&apos;s display names (or first names), photos and points.
+        </li>
+        <li>
+          The TV on the gym wall shows, for members on the board only: the top 10 this week and this season (display
+          name, photo, points, and sessions for the season), the 10 members with the most visits ever (display name,
+          photo and visit count), and badges earned this week (display name, photo and badge). Its other screens show
+          gym totals, the week&apos;s challenge and gym announcements, which name nobody.
+        </li>
+        <li>Staff, and anyone the gym marks as not competing, never appear on the board or the TV.</li>
+        <li>
+          Birthdays: on your birthday the TV shows your first name and last initial. This comes from the gym&apos;s
+          membership records for every member, whether or not you use the app, and isn&apos;t tied to the board
+          setting. There&apos;s no setting in the app to turn it off.
+        </li>
+        <li>
+          Private points: points from 1:1 coaching and check-up bonuses, coach-set workouts, and days when your only
+          visit was physio or coaching count towards your own total but never show on the board or the TV. Your
+          check-up is shown only to you.
+        </li>
+        <li>
+          Your recovery room logs go to the gym&apos;s own records, so a logged visit counts like a recovery room door
+          scan. Staff can remove a log.
         </li>
         <li>Asset Health &amp; Performance staff can see your app activity to run the program and help you.</li>
         <li>
@@ -64,9 +109,10 @@ export default function PrivacyPage() {
 
       <h2>Your choices</h2>
       <p>
-        You can change your display name and photo in the app at any time. You can ask to see what we hold about
-        you, have it corrected, or have your app account deleted. Deleting your app account doesn&apos;t change your
-        gym membership.
+        You can change your display name and photo in the app at any time, and hide yourself from the board and the
+        TV or show yourself again in Community, on the Board tab. You can undo today&apos;s recovery room log in the app
+        the same day. You can ask to see what we hold about you, have it corrected, or have your app account deleted.
+        Deleting your app account doesn&apos;t change your gym membership.
       </p>
 
       <h2>Contact</h2>

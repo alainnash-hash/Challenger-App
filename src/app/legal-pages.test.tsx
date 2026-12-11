@@ -29,3 +29,19 @@ describe("privacy page", () => {
     expect(screen.getByRole("link", { name: "support@assethealthandperformance.com.au" }).getAttribute("href")).toBe("mailto:support@assethealthandperformance.com.au");
   });
 });
+
+// Nash, 11 Dec: "Rewrite page to match". The board and TV are on by default (20261210040000) with "Hide me" in
+// Community; birthdays come from the gym's records with no switch; recovery logs and private points are described.
+describe("privacy page, 11 Dec", () => {
+  it("says the board is on by default, where to hide, and never that it's off unless chosen", () => {
+    render(<PrivacyPage />);
+    const text = document.body.textContent ?? "";
+    expect(text).toContain("Last updated 11 December 2026");
+    expect(text).not.toMatch(/off unless you choose|only if you turn that on/);
+    expect(text).toContain("unless you untick “Show me on the gym board & TV”");
+    expect(text).toContain("in Community, on the Board tab, with “Hide me”");
+    expect(text).toContain("There's no setting in the app to turn it off.");
+    expect(text).toMatch(/member number, the day, how you logged it \(app or QR code\) and the time/);
+    expect(text).toContain("never show on the board or the TV");
+  });
+});
