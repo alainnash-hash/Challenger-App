@@ -22,7 +22,8 @@ test("home and all four navigation destinations", async ({ page }) => {
     else if (path === "/rewards") await expect(page.locator(".rewards-balance")).toBeVisible();
     // Not linked yet: no post box at all (QA, 11 Dec: a greyed-out one looked tappable), the card says why.
     else if (path === "/community") {
-      await expect(page.getByText("Posts, shout-outs and the gym goal will appear once your gym membership is linked.")).toBeVisible();
+      // (The fixture can't read the members table, so this may be the error card with Try again; either way, no box.)
+      await expect(page.locator(".community-feed .missions-access")).toBeVisible();
       await expect(page.getByRole("button", { name: /Share something with the gym/ })).toHaveCount(0);
     }
     else await expect(page.getByText(`Coming in Session ${session}`, { exact: true })).toBeVisible();

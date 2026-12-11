@@ -68,6 +68,9 @@ let joins = 0;
 // starts not_linked; POST /fixture/recovery?state=open|logged|not_eligible|staff sets it.
 let recoveryState = "not_linked";
 let recoveryLogs = 0;
+// Home's one read (my_home). The fixture member isn't linked (member: null); POST /fixture/home?state=unavailable makes
+// it fail, for the pages' "Try again" (QA, 11 Dec), and ?state=unlinked puts it back.
+let homeState = "unlinked";
 const children = [];
 let stopping = false;
 
@@ -89,6 +92,11 @@ const auth = createServer(async (request, response) => {
   if (request.method === "GET" && url.pathname === "/fixture/joins") return json(response, 200, { joins });
   if (request.method === "POST" && url.pathname === "/fixture/recovery") { recoveryState = url.searchParams.get("state") ?? "not_linked"; recoveryLogs = 0; return json(response, 200, { recoveryState }); }
   if (request.method === "GET" && url.pathname === "/fixture/recovery") return json(response, 200, { recoveryState, recoveryLogs });
+  if (request.method === "POST" && url.pathname === "/fixture/home") { homeState = url.searchParams.get("state") === "unavailable" ? "unavailable" : "unlinked"; return json(response, 200, { homeState }); }
+  if (request.method === "POST" && url.pathname === "/rest/v1/rpc/my_home") {
+    if (revoked || request.headers.authorization !== `Bearer ${token}`) return json(response, 401, { message: "Fixture session unavailable." });
+    return homeState === "unavailable" ? json(response, 503, { message: "Fixture: Home is unavailable." }) : json(response, 200, { member: null });
+  }
   if (request.method === "POST" && ["/rest/v1/rpc/my_recovery_today", "/rest/v1/rpc/recovery_log_today", "/rest/v1/rpc/recovery_undo_today"].includes(url.pathname)) {
     if (revoked || request.headers.authorization !== `Bearer ${token}`) return json(response, 401, { message: "Fixture session unavailable." });
     const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Melbourne" }).format(new Date());

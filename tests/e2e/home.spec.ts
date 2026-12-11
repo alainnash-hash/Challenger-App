@@ -34,3 +34,20 @@ test("Home shows honest empty progress and existing navigation to a member who i
   await page.getByRole("link", { name: "Open your account", exact: true }).click();
   await expect(page).toHaveURL("/account");
 });
+
+// QA, 11 Dec: "Please try again" had nothing to tap. Try again reads the page again, in place.
+test("when Home can't load, Try again reads it again", async ({ page }) => {
+  const fixture = "http://127.0.0.1:3101";
+  await signIn(page);
+  await page.request.post(`${fixture}/fixture/home?state=unavailable`);
+  try {
+    await page.goto("/");
+    await expect(page.getByText("We couldn’t load your progress. Please try again.")).toBeVisible();
+    await page.request.post(`${fixture}/fixture/home?state=unlinked`);
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(page.getByText("Link your gym membership to see your check-ins, streak and points.")).toBeVisible();
+    await expect(page).toHaveURL("/");
+  } finally {
+    await page.request.post(`${fixture}/fixture/home?state=unlinked`);
+  }
+});

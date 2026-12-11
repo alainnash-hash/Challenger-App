@@ -19,8 +19,11 @@ test("Home: one tap logs the recovery room, Undo takes it back, and it can be lo
   const tap = page.getByRole("button", { name: "I used the recovery room today" });
   await expect(tap).toBeVisible();
   await shot(page, "home-open");
+  // The tap re-reads Home's server data in place (QA, 11 Dec: points, ring and bonus card stayed stale): an RSC request.
+  const refreshed = page.waitForRequest((request) => request.headers()["rsc"] === "1" && new URL(request.url()).pathname === "/");
   await tap.click();
   await expect(page.getByRole("heading", { name: "Recovery room logged for today" })).toBeVisible();
+  await refreshed;
   await expect(page.getByText("+25 points. Enjoy the recovery room.")).toBeVisible();
   await shot(page, "home-logged");
   expect(await logs(page)).toBe(1);

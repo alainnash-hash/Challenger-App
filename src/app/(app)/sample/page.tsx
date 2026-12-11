@@ -191,15 +191,17 @@ export default async function SamplePage({ searchParams }: { searchParams: Promi
         profile={{ name: "Sam", nickname: params.faces === "1" ? "Sam" : null, avatar: params.faces === "1" ? FACE : null }} /></>;
   }
   if (params.prizes === "1") return <><p className="sample-banner" role="note">Sample data for design review. Not real member data.</p>{rewardsTab}</>;
+  // A coach doesn't get the recovery room bonus card (homeFromRows leaves it out for staff; QA, 11 Dec).
+  const bonusMissions = params.coach === "1" ? sample.bonusMissions.filter((mission) => mission.kind !== "recovery") : sample.bonusMissions;
 
   return (
     <>
       <p className="sample-banner" role="note">Sample data for design review. Not real member data.</p>
       <ActionNotice />
       {/* ?history=0: a new member with no finished weeks yet (the empty streak bars). */}
-      <HomeDashboard data={{ ...sample, season, ...(params.history === "0" ? { history: [], weeklyStreak: 0 } : {}) }} />
+      <HomeDashboard data={{ ...sample, bonusMissions, season, ...(params.history === "0" ? { history: [], weeklyStreak: 0 } : {}) }} />
       <hr className="sample-divider" />
-      <MissionsDashboard data={{ core: sample.core, entitlements: sample.entitlements, bonusMissions: sample.bonusMissions, workouts: sampleWorkouts, season }} />
+      <MissionsDashboard data={{ core: sample.core, entitlements: sample.entitlements, bonusMissions, workouts: sampleWorkouts, season }} />
       <hr className="sample-divider" />
       {rewardsTab}
       <hr className="sample-divider" />

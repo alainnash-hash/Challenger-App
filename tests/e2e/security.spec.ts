@@ -29,6 +29,8 @@ test("pages run under a strict per-request script policy", async ({ page }) => {
   await page.getByRole("tab", { name: "Challenges", exact: true }).click();
   await expect(page.getByRole("tabpanel", { name: "Challenges" })).toBeVisible();
 
+  // Signed out again (cookies cleared), so /join is the splash with its own nonce'd script.
+  await page.context().clearCookies();
   const join = await page.goto("/join");
   const second = join!.headers()["content-security-policy"] ?? "";
   expect(nonceOf(second)).toBeTruthy();
