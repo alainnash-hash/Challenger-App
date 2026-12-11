@@ -24,7 +24,7 @@ export const exportTables: ExportTable[] = [
   t("sync_events", "event_id", "event_id,received_at"),
   // claim_token is left out: a one-time linking secret has no place in a backup.
   t("members", "id", "id,auth_user_id,email,first_name,nickname,clubfit_member_id,status,link_issue,membership_type,membership_seq,entitlements,entitlements_updated_at,photo_consent,show_on_leaderboard,claimed_at,linked_at,link_checked_at,backfilled_at,created_at,updated_at", "membership_seq"),
-  t("attendance_days", "member_id,local_date", "member_id,local_date,kinds,early_bird,seq,updated_at", "seq"),
+  t("attendance_days", "member_id,local_date", "member_id,local_date,kinds,early_bird,recovery_from_log,seq,updated_at", "seq"),
   t("away_workouts", "member_id,local_date", "member_id,local_date,workout,created_at"),
   t("points_ledger", "id", "id,member_id,amount,reason,source_type,source_id,created_at"),
   t("weekly_streaks", "member_id,week_start", "member_id,week_start,core_met,holiday_protected,updated_at"),
@@ -49,6 +49,9 @@ export const exportTables: ExportTable[] = [
   t("display_name_changes", "id", "id,member_id,old_name,new_name,changed_at,changed_by", "id"),
   t("benchmark_entries", "id", "id,member_id,exercise_id,value,reps,recorded_on,note,shared_at,shared_post_id,created_at", "value"),
   t("mission_completions", "member_id,mission_id", "member_id,mission_id,completed_on,result_seconds,post_id,created_at"),
+  // Members' own recovery room logs, removals included (kept forever), and the change counter the sync reads them by.
+  t("recovery_log_seq", "id", "id,last", "last"),
+  t("recovery_logs", "id", "id,member_id,member,day,source,created_at,removed_at,removed_by,seq", "seq"),
   t("admin_audit", "id", "id,action,staff_name,target_type,target_id,details,created_at"),
 ];
 

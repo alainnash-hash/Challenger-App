@@ -159,3 +159,12 @@ export const adminWorkoutSchema = z.object({
 export const adminMemberActionSchema = z.object({ memberNumber: memberNumberSchema, ...write }).strict();
 // Take a member off the competition or put them back, by number (Nash, 8 Dec: "use app, never compete").
 export const adminCompetesSchema = z.object({ memberNumber: memberNumberSchema, competes: z.boolean(), ...write }).strict();
+// Staff undo a member's own recovery room log (contract with the sync, 10 Dec): the member and the log's day, a real date.
+export const adminRecoveryRemoveSchema = z.object({
+  memberNumber: memberNumberSchema,
+  day: day.refine((value) => {
+    const date = new Date(`${value}T00:00:00Z`);
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  }, "Not a real date"),
+  ...write,
+}).strict();

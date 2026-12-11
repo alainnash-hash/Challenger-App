@@ -6,6 +6,7 @@ import { standingRows, type LeaderboardSeason } from "./leaderboard";
 import type { SignupInputs } from "./signups";
 import type { StreakInput } from "./streaks";
 import type { OverviewRows } from "./survivor-overview";
+import type { RecoveryLogRow } from "./recovery-logs";
 
 // Database side of the staff dashboard's admin API, with the server key.
 export type QueueEntry = { id: string; email: string; firstName?: string; issue: string; checkedAt: string | null; createdAt: string };
@@ -309,6 +310,15 @@ export function adminStore(admin = createAdminClient()) {
     },
     async removeProfilePhoto(memberNumber: string): Promise<string> {
       return resultOf(check(await admin.rpc("admin_remove_profile_photo", { p_member_number: memberNumber })));
+    },
+    // Members' own recovery room logs for the sync, by change number (migration 20261211010000). Read-only.
+    async recoveryLogs(since: number, limit: number): Promise<RecoveryLogRow[]> {
+      return check(await admin.from("recovery_logs").select("id, seq, member, day, source, created_at, removed_at, removed_by")
+        .gt("seq", since).order("seq", { ascending: true }).limit(limit)) ?? [];
+    },
+    // Staff undo a member's QR or app log. removed | none | not_found
+    async removeRecoveryLog(memberNumber: string, day: string): Promise<string> {
+      return resultOf(check(await admin.rpc("admin_recovery_remove", { p_member_number: memberNumber, p_day: day })));
     },
     // not_competing | competes | staff_plan (a staff plan always keeps them out).
     async setCompetes(memberNumber: string, competes: boolean, staffName: string): Promise<string> {

@@ -50,6 +50,8 @@ export const tables = [
   "display_name_changes",
   "profile_photos",
   "non_competitors",
+  "recovery_logs",
+  "recovery_log_seq",
 ];
 
 /**
