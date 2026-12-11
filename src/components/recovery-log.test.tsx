@@ -2,6 +2,9 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RecoveryLog } from "./recovery-log";
 
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+
 // "I used the recovery room today" on Home and the QR page (Nash, 8 and 11 Dec). The server is faked; the routes and
 // the database rules have their own tests.
 const answers: { status: number; body: unknown }[] = [];
@@ -14,7 +17,7 @@ const sent = () => fetchMock.mock.calls.map((call) => {
   return [path, JSON.parse(String(init.body))];
 });
 
-beforeEach(() => { answers.length = 0; fetchMock.mockClear(); vi.stubGlobal("fetch", fetchMock); });
+beforeEach(() => { answers.length = 0; fetchMock.mockClear(); refresh.mockClear(); vi.stubGlobal("fetch", fetchMock); });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("RecoveryLog on Home", () => {
@@ -35,6 +38,21 @@ describe("RecoveryLog on Home", () => {
     expect(screen.getByRole("button", { name: "Undo today’s recovery room log" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "I used the recovery room today" })).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+  // QA, 11 Dec: Home's points, ring, day dots and the bonus card stayed stale after a log or an undo until a reload.
+  it("refreshes the page's server data after a log and after an undo, and not after a failure", async () => {
+    answers.push({ status: 503, body: { error: "unavailable" } }, { status: 200, body: { result: "logged", day: "2026-12-11", points: 25 } },
+      { status: 200, body: { result: "removed", points: -25 } });
+    render(<RecoveryLog initial="open" source="app" look="home" />);
+    fireEvent.click(screen.getByRole("button", { name: "I used the recovery room today" }));
+    await screen.findByRole("alert");
+    expect(refresh).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "I used the recovery room today" }));
+    await screen.findByRole("heading", { name: "Recovery room logged for today" });
+    expect(refresh).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Undo today’s recovery room log" }));
+    await screen.findByRole("button", { name: "I used the recovery room today" });
+    expect(refresh).toHaveBeenCalledTimes(2);
   });
   it("a failure says so and leaves the tap there to try again; a refusal says why", async () => {
     answers.push({ status: 503, body: { error: "unavailable" } }, { status: 403, body: { error: "not_eligible" } });
