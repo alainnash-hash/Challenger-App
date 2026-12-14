@@ -197,7 +197,9 @@ describe("Summer Survivor on Missions", () => {
         render(<MissionsPage season={withList()} />);
         fireEvent.click(screen.getByRole("button", { name: /Christmas Countdown 25, 50 points, This week/ }));
         const sheet = screen.getByRole("dialog", { name: "Christmas Countdown 25" });
-        expect(sheet.textContent).toContain("12 exercises. 25 reps. Count it down.");
+        expect(sheet.textContent).toContain("12 exercises. 25 of each. Count it down.");
+        expect(sheet.textContent).toContain("The 12 exercises, 25 of each");
+        expect(sheet.textContent).not.toContain("25 reps"); // three of the twelve are metres or calories
         expect(sheet.querySelectorAll(".challenge-exercises li")).toHaveLength(12);
         expect(sheet.textContent).toContain("Santa Sled Push: 25 m");
         expect(sheet.textContent).toContain("A gym scan the same day");

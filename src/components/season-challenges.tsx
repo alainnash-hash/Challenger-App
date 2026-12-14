@@ -34,7 +34,7 @@ export function ChallengeRulesBody({ title, body, points, to, rules = challengeR
     {rules?.hype && <p className="challenge-hype">“{rules.hype}”</p>}
     <dl className="sheet-facts">
       <div><dt>What to do</dt><dd>{rules ? <ul className="challenge-todo">{rules.todo.map((line) => <li key={line}>{line}</li>)}</ul> : body}</dd></div>
-      {rules?.exercises && <div><dt>The {rules.exercises.length} exercises, 25 reps each</dt><dd><ol className="challenge-exercises">{rules.exercises.map((line) => <li key={line}>{line}</li>)}</ol></dd></div>}
+      {rules?.exercises && <div><dt>The {rules.exercises.length} exercises, 25 of each</dt><dd><ol className="challenge-exercises">{rules.exercises.map((line) => <li key={line}>{line}</li>)}</ol></dd></div>}
       {rules && <div><dt>Proof</dt><dd>{rules.proof}</dd></div>}
       <div><dt>Points</dt><dd>+{numbers.format(points)}, once.{rules?.pointsNote ? ` ${rules.pointsNote}` : ""}</dd></div>
       <div><dt>Deadline</dt><dd>{challengeDeadline(to)}</dd></div>

@@ -24,7 +24,7 @@ export const challengeRules: Record<string, ChallengeRules> = {
     proof: "Enter your time in the app. A photo of the monitor or a staff witness also works.",
   },
   "Christmas Countdown 25": {
-    hype: "12 exercises. 25 reps. Count it down.",
+    hype: "12 exercises. 25 of each. Count it down.",
     todo: [
       "Complete it once this week: 12 exercises, 25 of each, for time.",
       "35-minute cap. Coaches can scale any exercise.",
