@@ -1352,6 +1352,9 @@ export type Database = {
           points_checkin: number
           points_core_mission: number
           points_recovery: number
+          referral_points: number
+          comeback_days: number
+          comeback_points: number
           points_start_date: string | null
           timezone: string
           updated_at: string
@@ -1369,6 +1372,9 @@ export type Database = {
           points_checkin?: number
           points_core_mission?: number
           points_recovery?: number
+          referral_points?: number
+          comeback_days?: number
+          comeback_points?: number
           points_start_date?: string | null
           timezone?: string
           updated_at?: string
@@ -1385,6 +1391,9 @@ export type Database = {
           points_checkin?: number
           points_core_mission?: number
           points_recovery?: number
+          referral_points?: number
+          comeback_days?: number
+          comeback_points?: number
           points_start_date?: string | null
           timezone?: string
           updated_at?: string
@@ -1865,6 +1874,11 @@ export type Database = {
           path: string
         }[]
       }
+      admin_referral_step: {
+        Args: { p_member_number: string; p_referral: string; p_staff: string; p_step: string }
+        Returns: Json
+      }
+      admin_referrals: { Args: { p_limit: number; p_state: string }; Returns: Json }
       admin_recovery_remove: {
         Args: { p_day: string; p_member_number: string }
         Returns: Json
@@ -2193,6 +2207,7 @@ export type Database = {
       }
       my_points_balance: { Args: Record<PropertyKey, never>; Returns: number }
       my_profile: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_referrals: { Args: Record<PropertyKey, never>; Returns: Json }
       my_recovery_today: { Args: Record<PropertyKey, never>; Returns: Json }
       my_season_points: { Args: Record<PropertyKey, never>; Returns: number }
       own_season_points: {
@@ -2294,6 +2309,7 @@ export type Database = {
         Returns: number
       }
       recovery_undo_today: { Args: Record<PropertyKey, never>; Returns: Json }
+      refer_friend: { Args: { p_name: string }; Returns: Json }
       remove_profile_photo: { Args: Record<PropertyKey, never>; Returns: Json }
       rewards_signed_in_count: {
         Args: Record<PropertyKey, never>

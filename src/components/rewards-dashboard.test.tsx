@@ -118,3 +118,18 @@ describe("a coach on the Rewards tab", () => {
     expect(screen.queryByRole("link", { name: "Show me on the board to compete" })).toBeNull();
   });
 });
+
+// Nash, 15 Dec: Bring a friend (+100 each time a friend trains) and Welcome back (+30 after 14+ days away).
+describe("Rewards tab: bring a friend and welcome back", () => {
+  it("lists both ways to earn when the gym has set them, and neither names a prize for joining", () => {
+    render(<RewardsDashboard data={fixture}><PrizesView season={season} facts={{ ...facts, referralPoints: 100, comebackPoints: 30, comebackDays: 14 }} place={null} /></RewardsDashboard>);
+    const text = document.body.textContent ?? "";
+    expect(text).toContain("Bring a friend+100 each time a friend you bring trains with us. Add them below.");
+    expect(text).toContain("Welcome back+30 for your first visit after 14+ days away.");
+  });
+  it("leaves them out when the settings can't be read", () => {
+    rewardsTab(null);
+    expect(screen.queryByText("Bring a friend")).toBeNull();
+    expect(screen.queryByText("Welcome back")).toBeNull();
+  });
+});

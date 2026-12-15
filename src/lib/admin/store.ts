@@ -320,6 +320,15 @@ export function adminStore(admin = createAdminClient()) {
     async removeRecoveryLog(memberNumber: string, day: string): Promise<string> {
       return resultOf(check(await admin.rpc("admin_recovery_remove", { p_member_number: memberNumber, p_day: day })));
     },
+    // Bring a friend (20261215020000). The staff list (member numbers and the friend's name, never emails), read-only.
+    async referrals(state: "open" | "all", limit: number): Promise<unknown[]> {
+      const rows = check(await admin.rpc("admin_referrals", { p_state: state, p_limit: limit }));
+      return Array.isArray(rows) ? rows : [];
+    },
+    // done | already | not_found | invalid | taken | not_joined | dismissed
+    async referralStep(id: string, step: string, memberNumber: string | null, staffName: string): Promise<string> {
+      return resultOf(check(await admin.rpc("admin_referral_step", { p_referral: id, p_step: step, p_member_number: memberNumber ?? "", p_staff: staffName })));
+    },
     // not_competing | competes | staff_plan (a staff plan always keeps them out).
     async setCompetes(memberNumber: string, competes: boolean, staffName: string): Promise<string> {
       return resultOf(check(await admin.rpc("admin_set_competes", { p_member_number: memberNumber, p_competes: competes, p_staff: staffName })));

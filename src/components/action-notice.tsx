@@ -38,6 +38,8 @@ const messages: Record<string, { text: string; tone: "good" | "info" }> = {
   holiday_off: { text: "Turn on holiday mode first", tone: "info" },
   on_holiday: { text: "You’re in holiday mode. Switch it off on Home to log gym missions and workouts.", tone: "info" },
   board_on: { text: "You’re on the board", tone: "good" },
+  referred: { text: "Friend added. Let Evan or the front desk know when they come in.", tone: "good" },
+  referral_limit: { text: "You have 10 friends waiting to come in. Ask at the desk to tidy your list.", tone: "info" },
   board_off: { text: "You’re hidden from the board", tone: "info" },
   not_joined: { text: "Join Survivor first", tone: "info" },
   not_running: { text: "Summer Survivor starts Monday 7 December", tone: "info" },

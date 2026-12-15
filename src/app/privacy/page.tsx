@@ -12,7 +12,7 @@ const EMAIL = "support@assethealthandperformance.com.au";
 // Every claim is checked against the code; change this page when the app changes. Not legal advice.
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="11 December 2026" other={{ href: "/terms", label: "Terms of use" }}>
+    <LegalPage title="Privacy Policy" updated="15 December 2026" other={{ href: "/terms", label: "Terms of use" }}>
       <p>
         This explains what AHP Rewards, the members app of Asset Health &amp; Performance, keeps about you, why, and
         who can see it. We handle it under the Australian Privacy Principles.
@@ -40,6 +40,10 @@ export default function PrivacyPage() {
           rewards and singlet size.
         </li>
         <li>What you post to Community: posts, replies, high fives, photos and recipes.</li>
+        <li>
+          Friends you bring: the name you type for each friend, when you added it, and when staff mark that they
+          trained with us or joined. We don&apos;t contact your friend and we don&apos;t ask for their details.
+        </li>
         <li>
           For the gym TV, the gym&apos;s membership system sends us each day the first name and last initial of members
           whose birthday it is (never the date of birth or age), and visit totals for members who use the app. We keep
@@ -91,6 +95,7 @@ export default function PrivacyPage() {
           Your recovery room logs go to the gym&apos;s own records, so a logged visit counts like a recovery room door
           scan. Staff can remove a log.
         </li>
+        <li>Only you and the gym&apos;s staff see the names of friends you bring.</li>
         <li>Asset Health &amp; Performance staff can see your app activity to run the program and help you.</li>
         <li>
           The services that run the app: Supabase stores the data in Sydney, Vercel hosts the app in Sydney, and our

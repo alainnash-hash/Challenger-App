@@ -1,6 +1,6 @@
 {
   "v": 2,
-  "generatedFrom": "20261215010000_pt_on_the_board.sql",
+  "generatedFrom": "20261215020000_referrals_and_comeback.sql",
   "report": {
     "grants": [
       "attendance_days|authenticated|select",
@@ -44,10 +44,12 @@
       "public.my_points_balance()|authenticated|execute",
       "public.my_profile()|authenticated|execute",
       "public.my_recovery_today()|authenticated|execute",
+      "public.my_referrals()|authenticated|execute",
       "public.my_season_points()|authenticated|execute",
       "public.profile_photo_access(uuid)|authenticated|execute",
       "public.recovery_log_today(text)|authenticated|execute",
       "public.recovery_undo_today()|authenticated|execute",
+      "public.refer_friend(text)|authenticated|execute",
       "public.remove_profile_photo()|authenticated|execute",
       "public.set_display_name(text)|authenticated|execute",
       "public.set_profile_photo(uuid,integer)|authenticated|execute",
@@ -263,6 +265,12 @@
       {
         "rls": true,
         "kind": "table",
+        "name": "referrals",
+        "securityInvoker": null
+      },
+      {
+        "rls": true,
+        "kind": "table",
         "name": "season_members",
         "securityInvoker": null
       },
@@ -420,6 +428,8 @@
       "public.admin_photo_delete(uuid,text)|definer|search_path=\"\"",
       "public.admin_photo_path(uuid)|definer|search_path=\"\"",
       "public.admin_recovery_remove(text,date)|definer|search_path=\"\"",
+      "public.admin_referral_step(uuid,text,text,text)|definer|search_path=\"\"",
+      "public.admin_referrals(text,integer)|definer|search_path=\"\"",
       "public.admin_remove_profile_photo(text)|definer|search_path=\"\"",
       "public.admin_reset_display_name(text,text)|definer|search_path=\"\"",
       "public.admin_reward_given(uuid,text)|definer|search_path=\"\"",
@@ -438,6 +448,7 @@
       "public.apply_membership_changes(jsonb)|definer|search_path=\"\"",
       "public.apply_tv_today(jsonb)|definer|search_path=\"\"",
       "public.attendance_days_bonus()|definer|search_path=\"\"",
+      "public.attendance_days_comeback()|definer|search_path=\"\"",
       "public.award_badges_daily()|definer|search_path=\"\"",
       "public.award_community_goal()|definer|search_path=\"\"",
       "public.award_season_prizes()|definer|search_path=\"\"",
@@ -494,6 +505,7 @@
       "public.my_points_balance()|definer|search_path=\"\"",
       "public.my_profile()|definer|search_path=\"\"",
       "public.my_recovery_today()|definer|search_path=\"\"",
+      "public.my_referrals()|definer|search_path=\"\"",
       "public.my_season_points()|definer|search_path=\"\"",
       "public.own_season_points(public.seasons,uuid)|definer|search_path=\"\"",
       "public.own_season_sessions(public.seasons,uuid)|definer|search_path=\"\"",
@@ -516,6 +528,7 @@
       "public.recovery_next_seq()|definer|search_path=\"\"",
       "public.recovery_settle_day(uuid,date,bigint)|definer|search_path=\"\"",
       "public.recovery_undo_today()|definer|search_path=\"\"",
+      "public.refer_friend(text)|definer|search_path=\"\"",
       "public.remove_profile_photo()|definer|search_path=\"\"",
       "public.rewards_signed_in_count()|definer|search_path=\"\"",
       "public.running_season(date)|definer|search_path=\"\"",
@@ -531,6 +544,8 @@
       "public.set_profile_photo(uuid,integer)|definer|search_path=\"\"",
       "public.set_singlet_size(text)|definer|search_path=\"\"",
       "public.set_updated_at()|invoker|",
+      "public.settle_comeback(uuid,date)|definer|search_path=\"\"",
+      "public.settle_referral(uuid)|definer|search_path=\"\"",
       "public.survivor_cancel_workout()|definer|search_path=\"\"",
       "public.survivor_claim_share()|definer|search_path=\"\"",
       "public.survivor_complete_challenge(uuid,integer)|definer|search_path=\"\"",

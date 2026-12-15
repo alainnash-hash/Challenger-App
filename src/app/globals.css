@@ -1563,6 +1563,18 @@ html[data-holiday] .rewards-cta[data-affordable="true"] { background: none; }
 .prizes-subheading { margin-top: 6px; font-size: 1rem; font-weight: 600; }
 .prizes-place { margin: 0; font-weight: 600; line-height: 1.5; }
 .prizes-place a, .prizes-muted a, .prizes-earn a { color: var(--primary); text-underline-offset: 3px; }
+/* Bring a friend (Nash, 15 Dec): a name field and the friends added, each with how far it got. */
+.refer-form { display: grid; gap: 6px; }
+.refer-label { font-size: 0.875rem; font-weight: 600; color: var(--muted-foreground); }
+.refer-row { display: flex; gap: 8px; }
+.refer-input { flex: 1; min-width: 0; min-height: 48px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--raised); color: var(--foreground); font-size: 1rem; }
+.refer-input:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.refer-row .survivor-button { flex-shrink: 0; }
+.refer-list { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.refer-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--raised); }
+.refer-name { font-weight: 600; overflow-wrap: anywhere; }
+.refer-status { color: var(--muted-foreground); font-size: 0.875rem; text-align: right; }
+.refer-list li[data-state="joined"] .refer-status, .refer-list li[data-state="came_in"] .refer-status { color: var(--primary); font-weight: 600; }
 .prizes-show-me { justify-self: start; max-width: 100%; text-align: center; }
 /* ===== Benchmarks (Nash, 7 Dec): the grid on Missions, the detail sheet, the add form ===== */
 @keyframes bm-sheet-in { from { translate: 0 40px; opacity: 0; } }

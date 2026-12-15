@@ -159,6 +159,19 @@ export const adminWorkoutSchema = z.object({
 export const adminMemberActionSchema = z.object({ memberNumber: memberNumberSchema, ...write }).strict();
 // Take a member off the competition or put them back, by number (Nash, 8 Dec: "use app, never compete").
 export const adminCompetesSchema = z.object({ memberNumber: memberNumberSchema, competes: z.boolean(), ...write }).strict();
+// Bring a friend (Nash, 15 Dec): the staff list, and one step on one referral. "joined" needs the friend's new member
+// number; no other step takes one.
+export const adminReferralListSchema = z.object({
+  state: z.enum(["open", "all"]).default("open"),
+  // At most 200, here and in the database.
+  limit: z.coerce.number().int().min(1).transform((value) => Math.min(value, 200)).default(100),
+});
+export const adminReferralStepSchema = z.object({
+  id: z.uuid(),
+  step: z.enum(["came_in", "undo_came_in", "joined", "payout_given", "dismiss"]),
+  memberNumber: memberNumberSchema.optional(),
+  ...write,
+}).strict().refine((body) => (body.step === "joined") === (body.memberNumber !== undefined), { path: ["memberNumber"] });
 // Staff undo a member's own recovery room log (contract with the sync, 10 Dec): the member and the log's day, a real date.
 export const adminRecoveryRemoveSchema = z.object({
   memberNumber: memberNumberSchema,
