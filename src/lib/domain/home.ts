@@ -2,7 +2,7 @@ import { z } from "zod";
 
 const count = z.number().int().nonnegative().safe();
 // Bonus missions (Nash, 4 Dec): the recovery room (paid per visit), 1:1
-// coaching (+100 once a week) and a check-up (+50 once a month). "checkup" is
+// coaching (+100 every PT day, Nash 15 Dec) and a check-up (+50 once a month). "checkup" is
 // the member's own, private: the word on screen is "check-up", and lastOn (their
 // last one) is shown only to them.
 const missionSchema = z.object({

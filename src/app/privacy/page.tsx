@@ -83,9 +83,9 @@ export default function PrivacyPage() {
           setting. There&apos;s no setting in the app to turn it off.
         </li>
         <li>
-          Private points: points from 1:1 coaching and check-up bonuses, coach-set workouts, and days when your only
-          visit was physio or coaching count towards your own total but never show on the board or the TV. Your
-          check-up is shown only to you.
+          Private points: check-up bonuses and days when your only visit was physio count towards your own total but
+          never show on the board or the TV. Your check-up is shown only to you. Points from 1:1 coaching (PT) and
+          coach-set workouts count on the board and the TV like any other points.
         </li>
         <li>
           Your recovery room logs go to the gym&apos;s own records, so a logged visit counts like a recovery room door

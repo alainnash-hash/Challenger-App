@@ -73,6 +73,16 @@ describe("Home dashboard presentation", () => {
     fireEvent.keyDown(sheet, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
+  it("the 1:1 coaching card and sheet say every PT day pays and it counts on the board (Nash, 15 Dec)", () => {
+    render(<HomeDashboard data={fixture} />);
+    const card = screen.getByRole("button", { name: /Book a 1:1 coaching session/ });
+    expect(card.textContent).toMatch(/\+\d+ for every PT day/);
+    fireEvent.click(card);
+    const sheet = screen.getByRole("dialog", { name: /Book a 1:1 coaching session/ });
+    expect(sheet.textContent).toContain("Counted automatically once you've attended. Every PT day counts.");
+    expect(sheet.textContent).toMatch(/\+\d+ for every PT day\. Counts on the board\./);
+    expect(sheet.textContent).not.toMatch(/once a week/i);
+  });
   it("shows how many streak savers are banked, and a kind note only when one was used for last week", () => {
     const { rerender } = render(<HomeDashboard data={{ ...fixture, savers: 2 }} />);
     expect(screen.getByLabelText("2 streak savers").textContent).toBe("2");

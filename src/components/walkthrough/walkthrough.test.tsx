@@ -310,7 +310,7 @@ describe("the points scene", () => {
     expect(rows).toEqual([
       "Gym visitEach day you train+10",
       "Recovery roomEach day you use it, on top of the visit+15",
-      "1:1 coaching sessionOnce a week+100",
+      "1:1 coaching (PT)Every PT day+100",
       "Check-upOnce a month, just for you+50",
       "Weekly challengeOne a week+50",
       "Share your progressTag @assethp, once a week+10",

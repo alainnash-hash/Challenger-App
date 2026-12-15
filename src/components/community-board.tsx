@@ -40,7 +40,7 @@ export function CommunityBoard({ board }: { board: Board }) {
           note={board.week.preseason ? "Practice only: no bonus points this week." : "The top 3 this week win bonus points."} />
       )}
       {/* Public points only (Evan's season): private bonuses and clinic visits never reach the board. */}
-      <p className="board-note">Private bonuses and clinic visits don’t show here.</p>
+      <p className="board-note">PT and coach workouts count here. Check-ups are just for you.</p>
 
       {board.coach ? <p className="board-optin"><span>Staff don’t rank on the board. Your points still count for you.</span></p>
         : !me ? <p className="board-optin"><span>Join Summer Survivor on Home to get on the board.</span></p>

@@ -43,5 +43,8 @@ describe("privacy page, 11 Dec", () => {
     expect(text).toContain("There's no setting in the app to turn it off.");
     expect(text).toMatch(/member number, the day, how you logged it \(app or QR code\) and the time/);
     expect(text).toContain("never show on the board or the TV");
+    // Nash, 15 Dec: PT counts on the board; check-ups and physio-only days stay private.
+    expect(text).toContain("Points from 1:1 coaching (PT) and coach-set workouts count on the board and the TV like any other points.");
+    expect(text).not.toContain("points from 1:1 coaching and check-up bonuses, coach-set workouts");
   });
 });

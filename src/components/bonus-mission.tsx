@@ -19,7 +19,7 @@ export function bonusMissionView(mission: Mission) {
     };
     case "coaching": return {
       icon: <UserRoundCheck size={20} aria-hidden="true" />, title: "Book a 1:1 coaching session", done,
-      note: mission.doneOn ? `Done ${weekday.format(at(mission.doneOn))}` : `+${mission.points} once you attend, once a week`,
+      note: mission.doneOn ? `Done ${weekday.format(at(mission.doneOn))}` : `+${mission.points} for every PT day`,
     };
     case "checkup": return {
       icon: <HeartPulse size={20} aria-hidden="true" />, title: "Time for a check-up", done,
@@ -51,8 +51,8 @@ export function bonusMissionDetails(mission: Mission) {
     };
     case "coaching": return {
       what: "Book a 1:1 session with one of our coaches.",
-      how: "Counted automatically once you've attended. Once a week.",
-      points: `+${mission.points}, once a week.`, status,
+      how: "Counted automatically once you've attended. Every PT day counts.",
+      points: `+${mission.points} for every PT day. Counts on the board.`, status,
     };
     case "checkup": return {
       what: "Book your regular check-up.",

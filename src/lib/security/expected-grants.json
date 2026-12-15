@@ -1,6 +1,6 @@
 {
   "v": 2,
-  "generatedFrom": "20261211020000_challenge_card_wording.sql",
+  "generatedFrom": "20261215010000_pt_on_the_board.sql",
   "report": {
     "grants": [
       "attendance_days|authenticated|select",

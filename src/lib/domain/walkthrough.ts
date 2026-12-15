@@ -38,7 +38,7 @@ export const SCENES: readonly Scene[] = [
 export const POINT_RULES = [
   { id: "gym", label: "Gym visit", rule: "Each day you train", points: 10 },
   { id: "recovery", label: "Recovery room", rule: "Each day you use it, on top of the visit", points: 15 },
-  { id: "coaching", label: "1:1 coaching session", rule: "Once a week", points: 100 },
+  { id: "coaching", label: "1:1 coaching (PT)", rule: "Every PT day", points: 100 },
   { id: "checkup", label: "Check-up", rule: "Once a month, just for you", points: 50 },
   { id: "challenge", label: "Weekly challenge", rule: "One a week", points: 50 },
   { id: "share", label: "Share your progress", rule: "Tag @assethp, once a week", points: 10 },
