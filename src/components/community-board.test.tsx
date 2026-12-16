@@ -85,3 +85,35 @@ describe("a coach on the board", () => {
     expect(screen.queryByText("Join Summer Survivor on Home to get on the board.")).toBeNull();
   });
 });
+
+// "Near you" (Nash, 15 Dec: "yes on all"): past the top 10, the two places above and below your own, with how far
+// behind the next person you are.
+describe("near you", () => {
+  const row = (rank: number, name: string, points: number, me = false) => ({ rank, name, initial: name[0]!, sessions: 3, points, me });
+  const top = Array.from({ length: 10 }, (_, i) => row(i + 1, `Top${i + 1}`, 500 - i * 20));
+  const near = [row(12, "Priya", 402), row(13, "Sam K", 395), row(14, "Jo", 390, true), row(15, "Dan", 381), row(16, "Mia", 377)];
+  const withNear = (rows: ReturnType<typeof row>[]): Board => ({ ...board(true), week: null, winners: null, seasonRows: rows });
+  it("breaks after the top 10 with Near you, lists your neighbours in order and says how far behind the next one you are", () => {
+    render(<CommunityBoard board={withNear([...top, ...near])} />);
+    const season = screen.getByRole("region", { name: "Season" });
+    const items = [...season.querySelectorAll(".board-list li")];
+    expect(items.map((li) => li.querySelector(".board-rank")?.textContent)).toEqual(["4", "5", "6", "7", "8", "9", "10", "12", "13", "14", "15", "16"]);
+    expect(items.filter((li) => li.hasAttribute("data-gap")).map((li) => li.getAttribute("data-gap"))).toEqual(["near"]);
+    expect(items[7]!.textContent).toContain("Priya");
+    expect(within(season).getByText("5 points behind Sam K.")).toBeTruthy();
+  });
+  it("inside the top 10 there is no break; level on points says nothing", () => {
+    render(<CommunityBoard board={withNear([...top.slice(0, 4), row(5, "Jo", 420, true), ...top.slice(5)])} />);
+    const season = screen.getByRole("region", { name: "Season" });
+    expect(season.querySelector("[data-gap]")).toBeNull();
+    expect(within(season).getByText("20 points behind Top4.")).toBeTruthy();
+    cleanup();
+    render(<CommunityBoard board={withNear([row(1, "Ana", 100), row(2, "Jo", 100, true)])} />);
+    expect(screen.queryByText(/points behind/)).toBeNull();
+  });
+  it("with nobody near (only your own row past the top 10) keeps the plain dots break", () => {
+    render(<CommunityBoard board={withNear([...top, row(14, "Jo", 390, true)])} />);
+    const season = screen.getByRole("region", { name: "Season" });
+    expect([...season.querySelectorAll("[data-gap]")].map((li) => li.getAttribute("data-gap"))).toEqual(["dots"]);
+  });
+});

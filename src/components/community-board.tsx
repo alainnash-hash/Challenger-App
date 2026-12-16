@@ -82,14 +82,21 @@ function Rows({ rows, podium: withPodium }: { rows: BoardRow[]; podium: boolean 
   const rest = rows.filter((row) => !podium.includes(row));
   const top = rows.filter((row) => row.rank !== null && row.rank <= 10);
   const last = top.at(-1)?.rank ?? 0;
+  // Past the top 10: a break before the first row further down. "Near you" when your neighbours are there too
+  // (Nash, 15 Dec), the plain dots when it's only your own row.
+  const breakAt = rest.findIndex((row, index) => index > 0 && (row.rank === null || row.rank > last + 1));
+  const neighbours = breakAt >= 0 && rest.slice(breakAt).some((row) => !row.me);
+  // How far behind the nearest member above with more points you are.
+  const meIndex = rows.findIndex((row) => row.me);
+  const ahead = meIndex > 0 ? rows.slice(0, meIndex).reverse().find((row) => row.points > rows[meIndex]!.points) : undefined;
+  const behind = ahead ? ahead.points - rows[meIndex]!.points : 0;
   return <>
     {withPodium && <Podium rows={podium} />}
     {rest.length > 0 && <ol className="board-list">
       {rest.map((row, index) => {
-        // A gap before your own row when you're further down.
-        const gap = row.me && index > 0 && (row.rank === null || row.rank > last + 1);
+        const gap = index === breakAt ? (neighbours ? "near" : "dots") : undefined;
         return (
-          <li key={`${row.rank}-${row.name}-${index}`} data-me={row.me || undefined} data-gap={gap || undefined}>
+          <li key={`${row.rank}-${row.name}-${index}`} data-me={row.me || undefined} data-gap={gap}>
             <span className="board-rank" aria-label={row.rank ? place(row.rank) : "No place yet"}>{row.rank ?? "–"}</span>
             <Face className="community-avatar" colour={row.me ? "lime" : undefined} initial={row.initial} src={row.avatar} />
             <span className="board-name">{row.name}{row.me && <span className="board-you"> · You</span>}</span>
@@ -98,6 +105,7 @@ function Rows({ rows, podium: withPodium }: { rows: BoardRow[]; podium: boolean 
         );
       })}
     </ol>}
+    {ahead && <p className="board-chase">{numbers.format(behind)} {behind === 1 ? "point" : "points"} behind {ahead.name}.</p>}
   </>;
 }
 

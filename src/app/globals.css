@@ -1013,6 +1013,10 @@ html[data-holiday] .season-card :focus-visible, html[data-holiday] .holiday-pass
 .board-list li[data-gap] { margin-top: 22px; }
 .board-list li[data-gap]::before { content: "···"; position: absolute; left: 50%; top: -20px; transform: translateX(-50%); color: var(--muted-foreground); letter-spacing: 0.2em; line-height: 1; }
 .board-list li { position: relative; }
+/* "Near you" (Nash, 15 Dec): the same break, labelled, when your neighbours past the top 10 are listed too. */
+.board-list li[data-gap="near"] { margin-top: 30px; }
+.board-list li[data-gap="near"]::before { content: "Near you"; left: 8px; top: -22px; transform: none; letter-spacing: 0; font-size: 0.8125rem; font-weight: 600; }
+.board-chase { margin-top: 8px; color: var(--primary); font-size: 0.875rem; font-weight: 600; }
 .board-rank { font: 700 1.25rem/1 var(--font-space-grotesk), sans-serif; text-align: center; font-variant-numeric: tabular-nums; color: var(--muted-foreground); }
 .board-list li:nth-child(-n + 3) .board-rank { color: var(--foreground); }
 .board-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }

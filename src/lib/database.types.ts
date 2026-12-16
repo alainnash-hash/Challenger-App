@@ -2039,6 +2039,25 @@ export type Database = {
         }
         Returns: Json
       }
+      board_rows: {
+        Args: {
+          p_member: string
+          p_season: Omit<
+            Database["public"]["Tables"]["seasons"]["Row"],
+            Database["public"]["Tables"]["seasons"]["ComputedFields"]
+          >
+          p_week_start: string
+        }
+        Returns: {
+          avatar: string
+          initial: string
+          me: boolean
+          name: string
+          points: number
+          rank: number
+          sessions: number
+        }[]
+      }
       claim_member_number: {
         Args: { p_member_id: string; p_number: string; p_token: string }
         Returns: Json
