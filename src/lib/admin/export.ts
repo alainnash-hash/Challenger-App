@@ -8,7 +8,7 @@ const t = (name: string, pk: string, columns: string, text?: string): ExportTabl
   ({ name, pk: pk.split(","), columns: columns.split(","), ...(text ? { text: text.split(",") } : {}) });
 
 export const exportTables: ExportTable[] = [
-  t("settings", "id", "id,gym_name,timezone,core_checkins_per_week,holiday_max_days,photo_approval,points_checkin,points_core_mission,points_recovery,points_all_missions_bonus,bonus_coaching_points,bonus_checkup_points,points_start_date,updated_at,referral_points,comeback_points,comeback_days"),
+  t("settings", "id", "id,gym_name,timezone,core_checkins_per_week,holiday_max_days,photo_approval,points_checkin,points_core_mission,points_recovery,points_all_missions_bonus,bonus_coaching_points,bonus_checkup_points,points_start_date,updated_at,comeback_points,comeback_days,referral_join_points,referral_card_on"),
   t("membership_rules", "membership_type", "membership_type,coaching_offer,physio_offer,show_recovery_missions,notes,updated_at"),
   t("streak_milestones", "weeks", "weeks,reward"),
   t("recipes", "slug", "slug,title,episode,points,active,created_at"),
@@ -53,7 +53,8 @@ export const exportTables: ExportTable[] = [
   t("recovery_log_seq", "id", "id,last", "last"),
   t("recovery_logs", "id", "id,member_id,member,day,source,created_at,removed_at,removed_by,seq", "seq"),
   // Bring a friend (Nash, 15 Dec): the friend's name as the member typed it, and each staff step.
-  t("referrals", "id", "id,member_id,friend_name,created_at,came_in_at,came_in_by,points,joined_member_number,joined_at,joined_by,payout_given_at,payout_given_by,dismissed_at,dismissed_by"),
+  t("referral_codes", "member_id", "member_id,code,created_at"),
+  t("referral_invites", "id", "id,member_id,first_name,last_name,email,mobile,consent_at,created_at,expires_at,state,state_at,joined_member_number,joined_on,confirmed_at,points,payout_given_at,payout_given_by"),
   t("admin_audit", "id", "id,action,staff_name,target_type,target_id,details,created_at"),
 ];
 

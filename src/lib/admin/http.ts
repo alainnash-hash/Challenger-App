@@ -159,19 +159,24 @@ export const adminWorkoutSchema = z.object({
 export const adminMemberActionSchema = z.object({ memberNumber: memberNumberSchema, ...write }).strict();
 // Take a member off the competition or put them back, by number (Nash, 8 Dec: "use app, never compete").
 export const adminCompetesSchema = z.object({ memberNumber: memberNumberSchema, competes: z.boolean(), ...write }).strict();
-// Bring a friend (Nash, 15 Dec): the staff list, and one step on one referral. "joined" needs the friend's new member
-// number; no other step takes one.
-export const adminReferralListSchema = z.object({
-  state: z.enum(["open", "all"]).default("open"),
-  // At most 200, here and in the database.
-  limit: z.coerce.number().int().min(1).transform((value) => Math.min(value, 200)).default(100),
-});
-export const adminReferralStepSchema = z.object({
+// Bring a friend v2 (Nash, 17 Dec). Staff: the members whose friend joined and stayed (due: the gym's reward not yet
+// handed over), and given / undo. At most 200 rows, here and in the database.
+const listLimit = z.coerce.number().int().min(1).transform((value) => Math.min(value, 200)).default(100);
+export const adminReferralListSchema = z.object({ state: z.enum(["due", "all"]).default("due"), limit: listLimit });
+export const adminReferralStepSchema = z.object({ id: z.uuid(), step: z.enum(["payout_given", "undo_payout"]), ...write }).strict();
+// The sync: friends' invites by state, and one step on one invite. "joined" needs the friend's new member number and
+// the day their plan started; no other step takes either.
+export const adminReferralInviteListSchema = z.object({ state: z.enum(["new", "lead_created", "joined"]).default("new"), limit: listLimit });
+export const adminReferralInviteStepSchema = z.object({
   id: z.uuid(),
-  step: z.enum(["came_in", "undo_came_in", "joined", "payout_given", "dismiss"]),
+  step: z.enum(["not_new", "lead_created", "joined", "confirmed", "cancelled"]),
   memberNumber: memberNumberSchema.optional(),
+  joinedOn: day.refine((value) => {
+    const date = new Date(`${value}T00:00:00Z`);
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  }, "Not a real date").optional(),
   ...write,
-}).strict().refine((body) => (body.step === "joined") === (body.memberNumber !== undefined), { path: ["memberNumber"] });
+}).strict().refine((body) => [body.memberNumber, body.joinedOn].every((value) => (value !== undefined) === (body.step === "joined")), { path: ["memberNumber"] });
 // Staff undo a member's own recovery room log (contract with the sync, 10 Dec): the member and the log's day, a real date.
 export const adminRecoveryRemoveSchema = z.object({
   memberNumber: memberNumberSchema,
