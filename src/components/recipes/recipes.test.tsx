@@ -207,7 +207,7 @@ describe("the FUEL THE ASSET set", () => {
     expect(within(screen.getByRole("region", { name: "Approx. macros per serve" })).getByText("30 g")).toBeTruthy();
     expect(screen.queryByText(/to be confirmed/i)).toBeNull();
   });
-  it("shows the sausages as a partner product: what's in them and per 100 g, no method, no points, no offer", () => {
+  it("shows the sausages as a partner product: what's in them and per 100 g, no method, no points, and the offer", () => {
     render(<RecipeCard recipe={assetSausages} />);
     expect(screen.getByRole("heading", { name: "What’s in them" })).toBeTruthy();
     const per100 = screen.getByRole("region", { name: "Per 100 g" });
@@ -217,7 +217,10 @@ describe("the FUEL THE ASSET set", () => {
     expect(screen.queryByRole("region", { name: "Method" })).toBeNull();
     expect(screen.queryByRole("region", { name: "Ingredients" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Done, I tagged @assethp" })).toBeNull();
-    expect(screen.queryByText(/free week|\$15/)).toBeNull();
+    const offer = screen.getByRole("region", { name: "Offer" });
+    expect(within(offer).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(offer).getByText(/claim a free week/)).toBeTruthy();
+    expect(within(offer).getByText(/for \$15 off/)).toBeTruthy();
     expect(screen.getByRole("link", { name: /Watch the episode/ }).getAttribute("href")).toBe("https://www.instagram.com/p/De_U1KABnaH/");
   });
   it("links to the other three episodes from each recipe", () => {

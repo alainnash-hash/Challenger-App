@@ -26,12 +26,15 @@ describe("the recipes in the app", () => {
     for (const entry of recipes.filter((item) => !item.partner)) expect(entry.macrosBasis, entry.slug).toBeTruthy();
     expect(recipeBySlug("rizogalo")?.serves).toBe(10);
   });
-  // Ep 2 is a product, not a recipe: no method, and no offer until Nash confirms it (Jimmy, 17 Dec).
-  it("has the Berto's sausages as a partner product, with no method and no offer yet", () => {
+  // Ep 2 is a product, not a recipe: no method. The offer is the caption's (Nash, 17 Dec).
+  it("has the Berto's sausages as a partner product, with no method and the caption's two offers", () => {
     const sausages = recipeBySlug("asset-sausages")!;
     expect(sausages.steps).toEqual([]);
     expect(sausages.partner?.per100g).toEqual({ protein: 22, fat: 5 });
-    expect(sausages.partner?.offer).toBeUndefined();
+    expect(sausages.partner?.offer).toEqual([
+      "New members: grab a unique code from Ralph at Berto's and bring it in when you sign up to claim a free week.",
+      "Members: spend $100 or more at Berto's and show your Asset membership for $15 off.",
+    ]);
   });
   it("has Dubai Choc Cream of Rice as built from Nash's prompt", () => {
     expect(recipeBySlug("dubai-choc-cream-of-rice")).toBe(dubaiChocCreamOfRice);
