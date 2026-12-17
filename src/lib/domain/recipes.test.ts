@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Recipe } from "@/types/recipe";
 import { dubaiChocCreamOfRice } from "@/content/recipes/dubai-choc-cream-of-rice";
@@ -43,6 +45,24 @@ describe("the recipes in the app", () => {
     expect(dubaiChocCreamOfRice.tips).toHaveLength(2);
     expect(dubaiChocCreamOfRice.ingredients.filter((ingredient) => ingredient.optional).map((ingredient) => ingredient.item)).toEqual(["Pistachios, chopped"]);
   });
+  it("has a photo from the episode on every page, each file in public/recipes, with alt text", () => {
+    const pub = (src: string) => join(process.cwd(), "public", src);
+    for (const r of recipes) {
+      expect(r.photo, r.slug).toBeDefined();
+      for (const src of [r.photo!.src, r.photo!.thumb, r.secondPhoto?.src].filter(Boolean) as string[]) {
+        expect(src, r.slug).toMatch(/^\/recipes\/[a-z-]+\.webp$/);
+        expect(existsSync(pub(src)), src).toBe(true);
+      }
+      expect(r.photo!.alt.length, r.slug).toBeGreaterThan(20);
+      if (r.secondPhoto) expect(r.secondPhoto.alt.length, r.slug).toBeGreaterThan(20);
+    }
+  });
+
+  it("never uses the shot of the butcher's display, which shows a price card", () => {
+    const srcs = recipes.flatMap((r) => [r.photo?.src, r.photo?.thumb, r.secondPhoto?.src]);
+    expect(srcs.filter((s) => s?.includes("display"))).toEqual([]);
+  });
+
   it("has a unique slug each", () => {
     expect(new Set(recipes.map((entry) => entry.slug)).size).toBe(recipes.length);
   });

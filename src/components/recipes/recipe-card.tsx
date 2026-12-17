@@ -5,10 +5,16 @@ import { useState } from "react";
 import { ChevronLeft, ChevronRight, ExternalLink, Lightbulb } from "lucide-react";
 import { recipes } from "@/content/recipes";
 import { recipeChips, recipeEyebrow } from "@/lib/domain/recipes";
-import type { Macros, Recipe } from "@/types/recipe";
+import type { Macros, Recipe, RecipePhoto } from "@/types/recipe";
 import { RecipeShare } from "./recipe-share";
 
 const numbers = new Intl.NumberFormat("en-AU");
+
+// A still from the episode, sized for phones (public/recipes, 960x540).
+function Photo({ photo, className, hero = false }: { photo: RecipePhoto; className: string; hero?: boolean }) {
+  // eslint-disable-next-line @next/next/no-img-element -- already sized and compressed at build time
+  return <img className={className} src={photo.src} alt={photo.alt} width={960} height={540} loading={hero ? "eager" : "lazy"} decoding="async" />;
+}
 
 // Only the values a recipe has: a missing one is "not stated", never 0.
 function MacroTiles({ macros }: { macros: Macros }) {
@@ -32,13 +38,14 @@ export function RecipeCard({ recipe }: { recipe: Recipe }) {
     if (!next.delete(index)) next.add(index);
     return next;
   });
-  const { macros, partner } = recipe;
+  const { macros, partner, photo, secondPhoto } = recipe;
   const others = recipes.filter((other) => other.slug !== recipe.slug);
 
   return (
     <article className="recipe-page">
       <header className="recipe-header">
         <Link className="recipe-back" href="/"><ChevronLeft size={18} aria-hidden="true" />Home</Link>
+        {photo && <Photo photo={photo} className="recipe-hero" hero />}
         <p className="recipe-eyebrow">{recipeEyebrow(recipe)}</p>
         <h1>{recipe.title}</h1>
         <p className="recipe-summary">{recipe.summary}</p>
@@ -80,6 +87,7 @@ export function RecipeCard({ recipe }: { recipe: Recipe }) {
 
       <section className="recipe-block" aria-labelledby="recipe-ingredients-heading">
         <h2 id="recipe-ingredients-heading">Ingredients</h2>
+        {secondPhoto?.place === "ingredients" && <Photo photo={secondPhoto} className="recipe-photo" />}
         <ul className="recipe-ingredients">
           {recipe.ingredients.map((ingredient, index) => (
             <li key={ingredient.item}>
@@ -107,6 +115,7 @@ export function RecipeCard({ recipe }: { recipe: Recipe }) {
             </li>
           ))}
         </ol>
+        {secondPhoto?.place === "method" && <Photo photo={secondPhoto} className="recipe-photo" />}
       </section>
 
       </>
@@ -132,6 +141,8 @@ export function RecipeCard({ recipe }: { recipe: Recipe }) {
             {others.map((other) => (
               <li key={other.slug}>
                 <Link href={`/recipes/${other.slug}`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- a 160 px thumbnail, sized at build time */}
+                  {other.photo ? <img className="recipe-more-thumb" src={other.photo.thumb} alt="" width={48} height={48} loading="lazy" decoding="async" /> : <span className="recipe-more-thumb" aria-hidden="true" />}
                   <span className="recipe-more-eyebrow">{recipeEyebrow(other)}</span>
                   <span className="recipe-more-title">{other.title}</span>
                   <ChevronRight size={18} aria-hidden="true" />

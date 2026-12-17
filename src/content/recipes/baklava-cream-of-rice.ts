@@ -38,4 +38,8 @@ export const baklavaCreamOfRice: Recipe = {
   ],
   macros: { kcal: 490, protein: 27, carbs: 85, fat: 4 },
   macrosBasis: "85 g rice flour, 30 g whey, 15 g filo and 1 tsp honey. With 10 g walnuts: about 555 kcal, 29 g protein, 86 g carbs, 10 g fat.",
+  photo: { src: "/recipes/baklava-cream-of-rice.webp", thumb: "/recipes/baklava-cream-of-rice-thumb.webp",
+    alt: "Baklava cream of rice in a steel bowl, topped with crumbled golden filo, walnuts and honey" },
+  secondPhoto: { src: "/recipes/baklava-cream-of-rice-ingredients.webp", place: "ingredients",
+    alt: "The ingredients: rice flour, Celtic sea salt, filo pastry, Per4m Baklava whey and organic honey" },
 };

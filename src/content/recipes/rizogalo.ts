@@ -35,4 +35,8 @@ export const rizogalo: Recipe = {
   tips: ["High protein, and an alternative to your cream of rice."],
   macros: { kcal: 455, protein: 30, carbs: 75, fat: 4 },
   macrosBasis: "1 of 10 serves, with Johnny's own numbers.",
+  photo: { src: "/recipes/rizogalo.webp", thumb: "/recipes/rizogalo-thumb.webp",
+    alt: "A portion of rizogalo in a glass meal-prep container, topped with ground cinnamon" },
+  secondPhoto: { src: "/recipes/rizogalo-cinnamon.webp", place: "method",
+    alt: "Sprinkling ground cinnamon over a portion of rizogalo" },
 };

@@ -18,4 +18,6 @@ export const assetSausages: Recipe = {
     contents: "Grass-fed lean chuck and brisket, bay leaf, spices, salt and pepper. All natural, gluten free, no glue and no thickener, tied by hand.",
     per100g: { protein: 22, fat: 5 },
   },
+  photo: { src: "/recipes/asset-sausages.webp", thumb: "/recipes/asset-sausages-thumb.webp",
+    alt: "Asset sausages being laid out on the bench at Berto's Butchery" },
 };

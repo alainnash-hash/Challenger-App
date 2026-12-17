@@ -19,6 +19,9 @@ export type PartnerProduct = {
   offer?: string[];   // left out until Nash confirms the offer is running
 };
 
+// Stills from Johnny's videos, food and hands only (Nash via Jimmy, 17 Dec), sized for phones in public/recipes.
+export type RecipePhoto = { src: string; alt: string };
+
 export type Recipe = {
   slug: string;
   title: string;
@@ -37,4 +40,6 @@ export type Recipe = {
   // estimates as the gym website, from standard food values).
   macrosBasis?: string;
   partner?: PartnerProduct;
+  photo?: RecipePhoto & { thumb: string };                          // the hero, and the small square on cards
+  secondPhoto?: RecipePhoto & { place: "ingredients" | "method" };  // shown at the top of ingredients or after the method
 };

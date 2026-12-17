@@ -9,7 +9,9 @@ export function RecipeHomeCard({ recipe }: { recipe: Recipe }) {
   // "By Johnny" and "~15 min" (the serves chip is for the recipe page).
   const meta = recipeChips(recipe).filter((chip) => !chip.startsWith("Serves"));
   return (
-    <Link className="fuel-card" href={`/recipes/${recipe.slug}`}>
+    <Link className="fuel-card" href={`/recipes/${recipe.slug}`} data-photo={recipe.photo ? "" : undefined}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- a 160 px thumbnail, sized at build time */}
+      {recipe.photo && <img className="fuel-thumb" src={recipe.photo.thumb} alt="" width={64} height={64} decoding="async" />}
       <span className="fuel-eyebrow">{recipeEyebrow(recipe)}</span>
       <span className="fuel-title">{recipe.title}</span>
       <span className="fuel-meta">{meta.join(" · ")}</span>

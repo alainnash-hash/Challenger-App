@@ -169,6 +169,30 @@ describe("the FUEL THE ASSET card on Home", () => {
 
 // The other three episodes (Nash, 17 Dec) and the website's macro estimates (Jimmy, 17 Dec).
 describe("the FUEL THE ASSET set", () => {
+  it("shows the episode photo first, then the second shot where it belongs", () => {
+    const { container } = render(<RecipeCard recipe={recipe} />);
+    const hero = screen.getByRole("img", { name: recipe.photo!.alt });
+    expect(hero.getAttribute("src")).toBe("/recipes/dubai-choc-cream-of-rice.webp");
+    expect(hero.getAttribute("loading")).toBe("eager");
+    const drizzle = screen.getByRole("img", { name: recipe.secondPhoto!.alt });
+    expect(drizzle.getAttribute("loading")).toBe("lazy");
+    // The drizzle shot follows the last step of the method.
+    const steps = container.querySelector("ol")!;
+    expect(steps.compareDocumentPosition(drizzle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("shows the sausage photo on the partner page, with no second shot", () => {
+    render(<RecipeCard recipe={assetSausages} />);
+    expect(screen.getAllByRole("img").filter((i) => i.getAttribute("alt"))).toHaveLength(1);
+  });
+
+  it("puts a small photo on the Home card, hidden from screen readers", () => {
+    const { container } = render(<RecipeHomeCard recipe={rizogalo} />);
+    const thumb = container.querySelector("img.fuel-thumb")!;
+    expect(thumb.getAttribute("src")).toBe("/recipes/rizogalo-thumb.webp");
+    expect(thumb.getAttribute("alt")).toBe("");
+  });
+
   it("labels the macros as approximate per serve, with what they assume", () => {
     render(<RecipeCard recipe={recipe} />);
     const macros = screen.getByRole("region", { name: "Approx. macros per serve" });

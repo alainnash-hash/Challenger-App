@@ -38,4 +38,8 @@ export const dubaiChocCreamOfRice: Recipe = {
   // Estimates, the same as the gym website (Jimmy, 17 Dec); not stated in the video.
   macros: { kcal: 500, protein: 32, carbs: 78, fat: 6 },
   macrosBasis: "85 g rice flour, 35 g whey, 10 g kataifi and 1 tsp pistachio butter. With 10 g pistachios: about 555 kcal, 34 g protein, 81 g carbs, 10 g fat.",
+  photo: { src: "/recipes/dubai-choc-cream-of-rice.webp", thumb: "/recipes/dubai-choc-cream-of-rice-thumb.webp",
+    alt: "Dubai chocolate cream of rice in a steel bowl, topped with toasted kataifi, pistachios and pistachio butter" },
+  secondPhoto: { src: "/recipes/dubai-choc-cream-of-rice-drizzle.webp", place: "method",
+    alt: "Drizzling pistachio butter over the kataifi and pistachios" },
 };
