@@ -2,12 +2,25 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ChevronLeft, ExternalLink, Lightbulb } from "lucide-react";
+import { ChevronLeft, ChevronRight, ExternalLink, Lightbulb } from "lucide-react";
+import { recipes } from "@/content/recipes";
 import { recipeChips, recipeEyebrow } from "@/lib/domain/recipes";
-import type { Recipe } from "@/types/recipe";
+import type { Macros, Recipe } from "@/types/recipe";
 import { RecipeShare } from "./recipe-share";
 
 const numbers = new Intl.NumberFormat("en-AU");
+
+// Only the values a recipe has: a missing one is "not stated", never 0.
+function MacroTiles({ macros }: { macros: Macros }) {
+  const tiles = [["Calories", macros.kcal, "kcal"], ["Protein", macros.protein, "g"], ["Carbs", macros.carbs, "g"], ["Fat", macros.fat, "g"]] as const;
+  return (
+    <dl className="recipe-macros">
+      {tiles.filter(([, value]) => value !== undefined).map(([label, value, unit]) => (
+        <div key={label} className="recipe-tile"><dt>{label}</dt><dd>{`${numbers.format(value!)} ${unit}`}</dd></div>
+      ))}
+    </dl>
+  );
+}
 
 // The whole recipe page, in the app's look (Nash, 4 Dec: match the Survivor teal
 // style, not black and lime). Client because of the ingredient checklist: ticks
@@ -19,7 +32,8 @@ export function RecipeCard({ recipe }: { recipe: Recipe }) {
     if (!next.delete(index)) next.add(index);
     return next;
   });
-  const { macros } = recipe;
+  const { macros, partner } = recipe;
+  const others = recipes.filter((other) => other.slug !== recipe.slug);
 
   return (
     <article className="recipe-page">
@@ -33,14 +47,34 @@ export function RecipeCard({ recipe }: { recipe: Recipe }) {
         </ul>
       </header>
 
-      <section aria-label="Macros">
+      {partner ? (
+        <>
+          <section className="recipe-block" aria-labelledby="recipe-contents-heading">
+            <h2 id="recipe-contents-heading">What’s in them</h2>
+            <p className="recipe-muted">{partner.contents}</p>
+          </section>
+          <section className="recipe-macros-section" aria-labelledby="recipe-macros-heading">
+            <h2 id="recipe-macros-heading">Per 100 g</h2>
+            <MacroTiles macros={partner.per100g} />
+            <p className="recipe-macros-note">As stated by {partner.name}.</p>
+          </section>
+          {partner.offer && partner.offer.length > 0 && (
+            <section className="recipe-block" aria-labelledby="recipe-offer-heading">
+              <h2 id="recipe-offer-heading">Offer</h2>
+              <ul className="recipe-offer">{partner.offer.map((line) => <li key={line}>{line}</li>)}</ul>
+            </section>
+          )}
+        </>
+      ) : (
+      <>
+      <section className="recipe-macros-section" aria-labelledby="recipe-macros-heading">
+        <h2 id="recipe-macros-heading">Approx. macros per serve</h2>
         {macros ? (
-          <dl className="recipe-macros">
-            {[["Calories", `${numbers.format(macros.kcal)} kcal`], ["Protein", `${numbers.format(macros.protein)} g`],
-              ["Carbs", `${numbers.format(macros.carbs)} g`], ["Fat", `${numbers.format(macros.fat)} g`]].map(([label, value]) => (
-              <div key={label} className="recipe-tile"><dt>{label}</dt><dd>{value}</dd></div>
-            ))}
-          </dl>
+          <>
+            <MacroTiles macros={macros} />
+            {recipe.macrosBasis && <p className="recipe-macros-note">Based on: {recipe.macrosBasis}</p>}
+            <p className="recipe-macros-note">Estimates from standard food values; your brand and portions will change them.</p>
+          </>
         ) : <p className="recipe-tile recipe-macros-soon">Macros coming soon</p>}
       </section>
 
@@ -75,6 +109,9 @@ export function RecipeCard({ recipe }: { recipe: Recipe }) {
         </ol>
       </section>
 
+      </>
+      )}
+
       {recipe.tips && recipe.tips.length > 0 && (
         <section className="recipe-tips" aria-labelledby="recipe-tips-heading">
           <h2 id="recipe-tips-heading"><Lightbulb size={18} aria-hidden="true" />Tips</h2>
@@ -86,7 +123,24 @@ export function RecipeCard({ recipe }: { recipe: Recipe }) {
         Watch the episode<ExternalLink size={18} aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span>
       </a>
 
-      <RecipeShare slug={recipe.slug} title={recipe.title} />
+      {!partner && <RecipeShare slug={recipe.slug} title={recipe.title} />}
+
+      {others.length > 0 && (
+        <nav className="recipe-block" aria-labelledby="recipe-more-heading">
+          <h2 id="recipe-more-heading">More from {recipe.series}</h2>
+          <ul className="recipe-more">
+            {others.map((other) => (
+              <li key={other.slug}>
+                <Link href={`/recipes/${other.slug}`}>
+                  <span className="recipe-more-eyebrow">{recipeEyebrow(other)}</span>
+                  <span className="recipe-more-title">{other.title}</span>
+                  <ChevronRight size={18} aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
     </article>
   );
 }

@@ -9,13 +9,34 @@ const recipe = (slug: string, extra: Partial<Recipe> = {}): Recipe => ({
 });
 
 describe("the recipes in the app", () => {
-  it("has Dubai Choc Cream of Rice as built from Nash's prompt, with no macros", () => {
-    expect(recipes).toEqual([dubaiChocCreamOfRice]);
+  // The four FUEL THE ASSET episodes (Nash, 17 Dec: "add the other 3"), in episode order.
+  it("has all four episodes, in episode order", () => {
+    expect(recipes.map((entry) => [entry.episode, entry.slug])).toEqual([
+      [1, "baklava-cream-of-rice"], [2, "asset-sausages"], [3, "dubai-choc-cream-of-rice"], [4, "rizogalo"],
+    ]);
+    expect(recipes.every((entry) => entry.series === "FUEL THE ASSET" && entry.sourceUrl.startsWith("https://www.instagram.com/p/"))).toBe(true);
+  });
+  // Approx. macros per serve, the same estimates as the gym website (Jimmy, 17 Dec).
+  it("carries the website's macro estimates, each with what it's based on", () => {
+    expect(recipeBySlug("baklava-cream-of-rice")?.macros).toEqual({ kcal: 490, protein: 27, carbs: 85, fat: 4 });
+    expect(recipeBySlug("dubai-choc-cream-of-rice")?.macros).toEqual({ kcal: 500, protein: 32, carbs: 78, fat: 6 });
+    expect(recipeBySlug("rizogalo")?.macros).toEqual({ kcal: 455, protein: 30, carbs: 75, fat: 4 });
+    for (const entry of recipes.filter((item) => !item.partner)) expect(entry.macrosBasis, entry.slug).toBeTruthy();
+    expect(recipeBySlug("rizogalo")?.serves).toBe(10);
+  });
+  // Ep 2 is a product, not a recipe: no method, and no offer until Nash confirms it (Jimmy, 17 Dec).
+  it("has the Berto's sausages as a partner product, with no method and no offer yet", () => {
+    const sausages = recipeBySlug("asset-sausages")!;
+    expect(sausages.steps).toEqual([]);
+    expect(sausages.partner?.per100g).toEqual({ protein: 22, fat: 5 });
+    expect(sausages.partner?.offer).toBeUndefined();
+  });
+  it("has Dubai Choc Cream of Rice as built from Nash's prompt", () => {
     expect(recipeBySlug("dubai-choc-cream-of-rice")).toBe(dubaiChocCreamOfRice);
     expect(recipeBySlug("nothing")).toBeUndefined();
     expect(dubaiChocCreamOfRice).toMatchObject({
       title: "Dubai Choc Cream of Rice", series: "FUEL THE ASSET", episode: 3, chef: "Johnny", serves: 1, timeMinutes: 15,
-      sourceUrl: "https://www.instagram.com/p/DgCWBaKhMeE/", macros: null,
+      sourceUrl: "https://www.instagram.com/p/DgCWBaKhMeE/",
     });
     expect(dubaiChocCreamOfRice.ingredients).toHaveLength(7);
     expect(dubaiChocCreamOfRice.steps).toHaveLength(8);

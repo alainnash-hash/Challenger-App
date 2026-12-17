@@ -35,5 +35,7 @@ export const dubaiChocCreamOfRice: Recipe = {
     "Use whey over plant protein for a creamier texture.",
     "Pistachios are optional — they add extra fat and calories.",
   ],
-  macros: null, // Not stated in the video. Leave null; the page shows "Macros coming soon".
+  // Estimates, the same as the gym website (Jimmy, 17 Dec); not stated in the video.
+  macros: { kcal: 500, protein: 32, carbs: 78, fat: 6 },
+  macrosBasis: "85 g rice flour, 35 g whey, 10 g kataifi and 1 tsp pistachio butter. With 10 g pistachios: about 555 kcal, 34 g protein, 81 g carbs, 10 g fat.",
 };

@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { dubaiChocCreamOfRice as recipe } from "@/content/recipes/dubai-choc-cream-of-rice";
+import { assetSausages } from "@/content/recipes/asset-sausages";
+import { rizogalo } from "@/content/recipes/rizogalo";
 import { HomeDashboard } from "@/components/home-dashboard";
 import { RecipeCard } from "./recipe-card";
 import { RecipeHomeCard } from "./recipe-home-card";
@@ -26,7 +28,7 @@ describe("the recipe page", () => {
     expect(screen.getByText("Finish with a drizzle of pistachio butter and a pinch of sea salt.")).toBeTruthy();
   });
   it("shows Macros coming soon when macros is null, and no invented numbers", () => {
-    render(<RecipeCard recipe={recipe} />);
+    render(<RecipeCard recipe={{ ...recipe, macros: null }} />);
     expect(screen.getByText("Macros coming soon")).toBeTruthy();
     expect(screen.queryByText("Protein")).toBeNull();
   });
@@ -161,6 +163,44 @@ describe("the FUEL THE ASSET card on Home", () => {
   });
   it("sits on the Home screen, whatever state it is in", () => {
     render(<HomeDashboard />);
-    expect(screen.getByRole("link", { name: /FUEL THE ASSET · EP 3/ }).getAttribute("href")).toBe("/recipes/dubai-choc-cream-of-rice");
+    expect(screen.getByRole("link", { name: /FUEL THE ASSET · EP 4/ }).getAttribute("href")).toBe("/recipes/rizogalo");
+  });
+});
+
+// The other three episodes (Nash, 17 Dec) and the website's macro estimates (Jimmy, 17 Dec).
+describe("the FUEL THE ASSET set", () => {
+  it("labels the macros as approximate per serve, with what they assume", () => {
+    render(<RecipeCard recipe={recipe} />);
+    const macros = screen.getByRole("region", { name: "Approx. macros per serve" });
+    expect(within(macros).getByText("500 kcal")).toBeTruthy();
+    expect(within(macros).getByText("32 g")).toBeTruthy();
+    expect(within(macros).getByText(/^Based on: 85 g rice flour, 35 g whey/)).toBeTruthy();
+    expect(within(macros).getByText("Estimates from standard food values; your brand and portions will change them.")).toBeTruthy();
+  });
+  it("shows Rizogalo as meal prep for 10 with 30 g protein a serve and nothing left to confirm", () => {
+    render(<RecipeCard recipe={rizogalo} />);
+    expect(screen.getByText("Serves 10")).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "Approx. macros per serve" })).getByText("30 g")).toBeTruthy();
+    expect(screen.queryByText(/to be confirmed/i)).toBeNull();
+  });
+  it("shows the sausages as a partner product: what's in them and per 100 g, no method, no points, no offer", () => {
+    render(<RecipeCard recipe={assetSausages} />);
+    expect(screen.getByRole("heading", { name: "What’s in them" })).toBeTruthy();
+    const per100 = screen.getByRole("region", { name: "Per 100 g" });
+    expect(within(per100).getByText("22 g")).toBeTruthy();
+    expect(within(per100).getByText("5 g")).toBeTruthy();
+    expect(within(per100).queryByText("Calories")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Method" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Ingredients" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Done, I tagged @assethp" })).toBeNull();
+    expect(screen.queryByText(/free week|\$15/)).toBeNull();
+    expect(screen.getByRole("link", { name: /Watch the episode/ }).getAttribute("href")).toBe("https://www.instagram.com/p/De_U1KABnaH/");
+  });
+  it("links to the other three episodes from each recipe", () => {
+    render(<RecipeCard recipe={recipe} />);
+    const more = screen.getByRole("navigation", { name: "More from FUEL THE ASSET" });
+    expect(within(more).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+      "/recipes/baklava-cream-of-rice", "/recipes/asset-sausages", "/recipes/rizogalo",
+    ]);
   });
 });

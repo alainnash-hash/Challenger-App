@@ -7,6 +7,18 @@ export type Ingredient = {
   optional?: boolean;
 };
 
+// Only the numbers the episode gave: a missing value means "not stated", never 0.
+export type Macros = { kcal?: number; protein?: number; carbs?: number; fat?: number };
+
+// An episode about a product made by a partner (Ep 2, Berto's sausages): no method,
+// nothing to make, so no "I made it" points either.
+export type PartnerProduct = {
+  name: string;          // "Berto's Butchery"
+  contents: string;      // what's in it, in words
+  per100g: Macros;
+  offer?: string[];   // left out until Nash confirms the offer is running
+};
+
 export type Recipe = {
   slug: string;
   title: string;
@@ -20,5 +32,9 @@ export type Recipe = {
   ingredients: Ingredient[];
   steps: string[];
   tips?: string[];
-  macros?: { kcal: number; protein: number; carbs: number; fat: number } | null;
+  macros?: Macros | null;
+  // Approximate macros per serve and the amounts they assume (Jimmy, 17 Dec: the same
+  // estimates as the gym website, from standard food values).
+  macrosBasis?: string;
+  partner?: PartnerProduct;
 };
