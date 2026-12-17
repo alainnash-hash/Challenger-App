@@ -320,14 +320,16 @@ export function adminStore(admin = createAdminClient()) {
     async removeRecoveryLog(memberNumber: string, day: string): Promise<string> {
       return resultOf(check(await admin.rpc("admin_recovery_remove", { p_member_number: memberNumber, p_day: day })));
     },
-    // Bring a friend (20261215020000). The staff list (member numbers and the friend's name, never emails), read-only.
-    async referrals(state: "open" | "all", limit: number): Promise<unknown[]> {
-      const rows = check(await admin.rpc("admin_referrals", { p_state: state, p_limit: limit }));
-      return Array.isArray(rows) ? rows : [];
+    // Bring a friend v2 (20261217020000). The friend's page: who sent the link (null: unknown code, or switched off).
+    async referralTarget(code: string): Promise<{ firstName: string } | null> {
+      const data = check(await admin.rpc("referral_invite_target", { p_code: code })) as { firstName?: unknown } | null;
+      return data && typeof data.firstName === "string" ? { firstName: data.firstName } : null;
     },
-    // done | already | not_found | invalid | taken | not_joined | dismissed
-    async referralStep(id: string, step: string, memberNumber: string | null, staffName: string): Promise<string> {
-      return resultOf(check(await admin.rpc("admin_referral_step", { p_referral: id, p_step: step, p_member_number: memberNumber ?? "", p_staff: staffName })));
+    // stored | duplicate | self | unknown | off | invalid
+    async submitReferralInvite(invite: { code: string; firstName: string; lastName: string; email: string; mobile: string }): Promise<string> {
+      return resultOf(check(await admin.rpc("submit_referral_invite", {
+        p_code: invite.code, p_first: invite.firstName, p_last: invite.lastName, p_email: invite.email, p_mobile: invite.mobile,
+      })));
     },
     // not_competing | competes | staff_plan (a staff plan always keeps them out).
     async setCompetes(memberNumber: string, competes: boolean, staffName: string): Promise<string> {
