@@ -52,7 +52,8 @@ export const tables = [
   "non_competitors",
   "recovery_logs",
   "recovery_log_seq",
-  "referrals",
+  "referral_codes",
+  "referral_invites",
 ];
 
 /**

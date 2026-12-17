@@ -1037,6 +1037,86 @@ export type Database = {
         }
         Relationships: []
       }
+      referral_codes: {
+        Row: {
+          code: string
+          created_at: string
+          member_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          member_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          member_id?: string
+        }
+        Relationships: []
+      }
+      referral_invites: {
+        Row: {
+          confirmed_at: string | null
+          consent_at: string
+          created_at: string
+          email: string | null
+          expires_at: string
+          first_name: string
+          id: string
+          joined_member_number: string | null
+          joined_on: string | null
+          last_name: string
+          member_id: string
+          mobile: string | null
+          payout_given_at: string | null
+          payout_given_by: string | null
+          points: number | null
+          state: string
+          state_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          confirmed_at?: string | null
+          consent_at: string
+          created_at?: string
+          email?: string | null
+          expires_at?: string
+          first_name: string
+          id?: string
+          joined_member_number?: string | null
+          joined_on?: string | null
+          last_name: string
+          member_id: string
+          mobile?: string | null
+          payout_given_at?: string | null
+          payout_given_by?: string | null
+          points?: number | null
+          state?: string
+          state_at?: string
+        }
+        Update: {
+          confirmed_at?: string | null
+          consent_at?: string
+          created_at?: string
+          email?: string | null
+          expires_at?: string
+          first_name?: string
+          id?: string
+          joined_member_number?: string | null
+          joined_on?: string | null
+          last_name?: string
+          member_id?: string
+          mobile?: string | null
+          payout_given_at?: string | null
+          payout_given_by?: string | null
+          points?: number | null
+          state?: string
+          state_at?: string
+        }
+        Relationships: []
+      }
       recovery_logs: {
         Row: {
           created_at: string
@@ -1352,7 +1432,8 @@ export type Database = {
           points_checkin: number
           points_core_mission: number
           points_recovery: number
-          referral_points: number
+          referral_card_on: boolean
+          referral_join_points: number
           comeback_days: number
           comeback_points: number
           points_start_date: string | null
@@ -1372,7 +1453,8 @@ export type Database = {
           points_checkin?: number
           points_core_mission?: number
           points_recovery?: number
-          referral_points?: number
+          referral_card_on?: boolean
+          referral_join_points?: number
           comeback_days?: number
           comeback_points?: number
           points_start_date?: string | null
@@ -1391,7 +1473,8 @@ export type Database = {
           points_checkin?: number
           points_core_mission?: number
           points_recovery?: number
-          referral_points?: number
+          referral_card_on?: boolean
+          referral_join_points?: number
           comeback_days?: number
           comeback_points?: number
           points_start_date?: string | null
@@ -1874,11 +1957,14 @@ export type Database = {
           path: string
         }[]
       }
-      admin_referral_step: {
-        Args: { p_member_number: string; p_referral: string; p_staff: string; p_step: string }
+      admin_referral_invite_step: {
+        Args: { p_actor: string; p_id: string; p_joined_on: string | null; p_member_number: string | null; p_step: string }
         Returns: Json
       }
-      admin_referrals: { Args: { p_limit: number; p_state: string }; Returns: Json }
+      admin_referral_invites: { Args: { p_limit: number; p_state: string }; Returns: Json }
+      admin_referral_reward_step: { Args: { p_id: string; p_staff: string; p_step: string }; Returns: Json }
+      admin_referral_rewards: { Args: { p_limit: number; p_state: string }; Returns: Json }
+      close_expired_referral_invites: { Args: Record<PropertyKey, never>; Returns: number }
       admin_recovery_remove: {
         Args: { p_day: string; p_member_number: string }
         Returns: Json
@@ -2226,7 +2312,8 @@ export type Database = {
       }
       my_points_balance: { Args: Record<PropertyKey, never>; Returns: number }
       my_profile: { Args: Record<PropertyKey, never>; Returns: Json }
-      my_referrals: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_referral_code: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_referral_invites: { Args: Record<PropertyKey, never>; Returns: Json }
       my_recovery_today: { Args: Record<PropertyKey, never>; Returns: Json }
       my_season_points: { Args: Record<PropertyKey, never>; Returns: number }
       own_season_points: {
@@ -2328,8 +2415,12 @@ export type Database = {
         Returns: number
       }
       recovery_undo_today: { Args: Record<PropertyKey, never>; Returns: Json }
-      refer_friend: { Args: { p_name: string }; Returns: Json }
+      referral_invite_target: { Args: { p_code: string }; Returns: Json }
       remove_profile_photo: { Args: Record<PropertyKey, never>; Returns: Json }
+      submit_referral_invite: {
+        Args: { p_code: string; p_email: string; p_first: string; p_last: string; p_mobile: string }
+        Returns: Json
+      }
       rewards_signed_in_count: {
         Args: Record<PropertyKey, never>
         Returns: number
