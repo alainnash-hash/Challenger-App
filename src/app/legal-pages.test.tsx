@@ -36,7 +36,7 @@ describe("privacy page, 11 Dec", () => {
   it("says the board is on by default, where to hide, and never that it's off unless chosen", () => {
     render(<PrivacyPage />);
     const text = document.body.textContent ?? "";
-    expect(text).toContain("Last updated 15 December 2026");
+    expect(text).toContain("Last updated 18 December 2026");
     expect(text).not.toMatch(/off unless you choose|only if you turn that on/);
     expect(text).toContain("unless you untick “Show me on the gym board & TV”");
     expect(text).toContain("in Community, on the Board tab, with “Hide me”");
@@ -46,9 +46,13 @@ describe("privacy page, 11 Dec", () => {
     // Nash, 15 Dec: PT counts on the board; check-ups and physio-only days stay private.
     expect(text).toContain("Points from 1:1 coaching (PT) and coach-set workouts count on the board and the TV like any other points.");
     expect(text).not.toContain("points from 1:1 coaching and check-up bonuses, coach-set workouts");
-    // Nash, 15 Dec: Bring a friend keeps only the name the member types; nobody contacts the friend.
-    expect(text).toContain("Friends you bring: the name you type for each friend");
-    expect(text).toContain("We don't contact your friend and we don't ask for their details.");
-    expect(text).toContain("Only you and the gym's staff see the names of friends you bring.");
+    // Nash, 17 Dec ("Yes, 60 days max"): Bring a friend v2 keeps the friend's details so the gym can follow up.
+    expect(text).toContain("a friend's first and last name, email and mobile");
+    expect(text).toContain("so the gym can contact them about joining, with their OK");
+    expect(text).toContain("The member who invited them sees their first name only");
+    expect(text).toContain("erased after 60 days if they don't join");
+    expect(text).toContain("The gym keeps the enquiry in its contact system.");
+    expect(text).not.toContain("We don't contact your friend and we don't ask for their details.");
+    expect(text).not.toContain("the name you type for each friend");
   });
 });

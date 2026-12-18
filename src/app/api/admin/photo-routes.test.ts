@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   env: vi.fn(), limit: vi.fn(), claim: vi.fn(), finish: vi.fn(), audit: vi.fn(),
-  photoPath: vi.fn(), deletePhoto: vi.fn(), approvePhoto: vi.fn(), download: vi.fn(), drain: vi.fn(), purge: vi.fn(),
+  photoPath: vi.fn(), deletePhoto: vi.fn(), approvePhoto: vi.fn(), download: vi.fn(), drain: vi.fn(), purge: vi.fn(), closeInvites: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/env.server", () => ({ getServerEnv: mocks.env }));
@@ -11,6 +11,7 @@ vi.mock("@/lib/admin/store", () => ({
   adminStore: () => ({
     claimRequest: mocks.claim, finishRequest: mocks.finish, audit: mocks.audit,
     photoPath: mocks.photoPath, deletePhoto: mocks.deletePhoto, approvePhoto: mocks.approvePhoto,
+    closeExpiredReferralInvites: mocks.closeInvites,
   }),
 }));
 vi.mock("@/lib/photos/storage", () => ({ downloadPhotoFile: mocks.download }));
@@ -133,10 +134,30 @@ describe("staff approve a waiting photo", () => {
 
 describe("GET /api/cron/photo-purge (the daily clean-up)", () => {
   const url = "/api/cron/photo-purge";
+  beforeEach(() => { mocks.closeInvites.mockResolvedValue(0); });
   it("runs with the cron secret and reports what it did", async () => {
     mocks.purge.mockResolvedValue({ hiddenPurged: 1, deleted: 4, failed: 0, orphansDeleted: 2 });
+    mocks.closeInvites.mockResolvedValue(3);
     const response = await purgeCron(call(url, undefined, {}, `Bearer ${cronSecret}`));
-    expect([response.status, await response.json()]).toEqual([200, { hiddenPurged: 1, deleted: 4, failed: 0, orphansDeleted: 2 }]);
+    expect([response.status, await response.json()]).toEqual([200, { hiddenPurged: 1, deleted: 4, failed: 0, orphansDeleted: 2, invitesClosed: 3 }]);
+    expect(mocks.closeInvites).toHaveBeenCalledTimes(1);
+  });
+  // Bring a friend: invites still waiting after 60 days close and lose the friend's email and mobile. Each step is
+  // on its own, so one failing never stops the other.
+  it("still purges photos when closing old invites fails, and answers 503 so the failure shows", async () => {
+    mocks.purge.mockResolvedValue({ hiddenPurged: 1, deleted: 4, failed: 0, orphansDeleted: 2 });
+    mocks.closeInvites.mockRejectedValue(new Error("connection string secret"));
+    const response = await purgeCron(call(url, undefined, {}, `Bearer ${cronSecret}`));
+    expect(mocks.purge).toHaveBeenCalledTimes(1);
+    expect([response.status, await response.json()]).toEqual([503, { hiddenPurged: 1, deleted: 4, failed: 0, orphansDeleted: 2, invitesClosed: null }]);
+  });
+  it("still closes old invites when the photo purge throws", async () => {
+    mocks.purge.mockRejectedValue(new Error("connection string secret"));
+    mocks.closeInvites.mockResolvedValue(2);
+    const response = await purgeCron(call(url, undefined, {}, `Bearer ${cronSecret}`));
+    expect(mocks.closeInvites).toHaveBeenCalledTimes(1);
+    expect(response.status).toBe(503);
+    expect(JSON.stringify(await response.json())).toBe('{"error":"unavailable"}');
   });
   it("refuses a missing or wrong secret, and never runs when no secret is configured", async () => {
     expect((await purgeCron(new Request(`https://rewards.example.test${url}`))).status).toBe(401);
@@ -145,6 +166,7 @@ describe("GET /api/cron/photo-purge (the daily clean-up)", () => {
     mocks.env.mockReturnValue({ REWARDS_ADMIN_KEY: key });
     expect((await purgeCron(call(url, undefined, {}, `Bearer ${cronSecret}`))).status).toBe(503);
     expect(mocks.purge).not.toHaveBeenCalled();
+    expect(mocks.closeInvites).not.toHaveBeenCalled();
   });
   it("answers 503 when some files failed to delete (the next run tries again), and without detail on an error", async () => {
     mocks.purge.mockResolvedValue({ hiddenPurged: 0, deleted: 0, failed: 2, orphansDeleted: 0 });
