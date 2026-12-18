@@ -82,10 +82,10 @@ Audited in the app as `referral_invite.<step>` with the invite id only.
   Archived), staff and test records included, whose `first_seen_at` is before the invite's `createdAt`. A match is
   `not_new`.
 - Someone known only as a trial prospect (`cf_prospects`) and never a member still counts as new.
-- **Gold guest passes (Nash, 18 Dec: "for gold members they have free session it doesnt conflict with that"):** a
-  friend who has only visited as a guest on a Gold member's guest pass, and was never on a paid plan, still counts
-  as new. Jimmy: please check how ClubFit records a guest-pass visitor. If it's a `cf_members` row, treat a row that
-  has only ever been a guest like a prospect, not a member.
+- Gold (Nash, 18 Dec: "for gold members they have free session it doesnt conflict with that"): a Gold member's own
+  free weekly session is unrelated to Bring a friend. A friend let in on a Gold member's guest pass gets no
+  `cf_members` row and no door scans of their own (at most a `cf_prospects` row), so they still count as new
+  (Jimmy's read-only check, 18 Dec). No extra rule needed.
 - Only full memberships count for `joined` and `confirmed`: plan kinds `membership` and `family` from
   `src/rewards/membership.js`. Trials, class packs and staff plans don't. A trialist who moves to a full membership
   before the invite expires does count.

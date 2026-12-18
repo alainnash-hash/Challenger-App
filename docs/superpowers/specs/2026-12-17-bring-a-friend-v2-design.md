@@ -121,7 +121,7 @@ When the card is switched on, the gym posts in the Community feed as a coach pos
 ## Calls I made (Nash to check)
 
 - **New to Asset** = the friend's email or mobile is not on the gym's member list in any status. Gaps: an ex-member who comes back with a new email and phone, or someone the gym had before the sync started (Jimmy: the list "only covers people ClubFit still had when the sync started"). A family sharing an email or phone with a member counts as not new.
-- A friend who has only visited on a Gold member's guest pass (2 a month), and was never on a paid plan, still counts as new, like a trial prospect. Gold's free PT sessions are unrelated (Nash, 18 Dec: "for gold members they have free session it doesnt conflict with that"). The sync checks how ClubFit records a guest-pass visitor.
+- Gold's free weekly session is unrelated (Nash, 18 Dec: "for gold members they have free session it doesnt conflict with that"). A friend who only came in on a Gold member's guest pass has no member row of their own (at most a prospect), so they still count as new (Jimmy's read-only check, 18 Dec).
 - **60 days** to join from the scan. **First scan wins.** Members can't invite themselves.
 - A friend who isn't new is never shown as such to the member; it stays "Invited" and closes at 60 days.
 - Friend's email and mobile are erased at 60 days if they don't join.
