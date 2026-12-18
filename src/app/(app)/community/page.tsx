@@ -5,6 +5,7 @@ import { CommunityFeed } from "@/components/community-feed";
 import { CommunityTabs } from "@/components/community-tabs";
 import { getCommunity } from "@/lib/member/community.server";
 import { getBoard } from "@/lib/member/leaderboard.server";
+import { bringAFriendPoints } from "@/lib/member/referral-invites.server";
 import { getMemberProgress } from "@/lib/member/progress.server";
 import { requestTime } from "@/lib/request-time";
 
@@ -16,14 +17,15 @@ export default async function CommunityPage({ searchParams }: { searchParams: Pr
   const now = requestTime();
   const params = await searchParams;
   const wanted = typeof params.mission === "string" ? params.mission : undefined;
-  const [community, progress, board] = await Promise.all([getCommunity(), wanted ? getMemberProgress(now) : null, getBoard(now)]);
+  const [community, progress, board, friendPoints] = await Promise.all([getCommunity(), wanted ? getMemberProgress(now) : null, getBoard(now), bringAFriendPoints()]);
   // Signed out: sign in first (the proxy redirects before this; this catches a session that ended in between).
   if (community.kind === "signed_out") redirect("/join");
   const current = progress?.kind === "linked" ? progress.home.season : undefined;
   const mission = current?.joined && current.running && !current.lapsed && current.mission?.place === "app"
     && !current.mission.done && current.mission.id === wanted ? { id: current.mission.id, title: current.mission.title } : undefined;
   const feed = community.kind === "linked"
-    ? <CommunityFeed data={community.data} now={now} canPost mission={mission} />
+    // The Bring a friend post only for linked members (their card is on Rewards) while the card is on.
+    ? <CommunityFeed data={community.data} now={now} canPost mission={mission} bringAFriendPoints={friendPoints} />
     : <CommunityFeed now={now} state={community.kind === "unavailable" ? "error" : "empty"} />;
 
   return <>

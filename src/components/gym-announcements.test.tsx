@@ -37,3 +37,40 @@ describe("gym posts on Community", () => {
     expect(screen.getByRole("article", { name: "Asset Christmas Party" })).toBeTruthy();
   });
 });
+
+// Nash, 18 Dec: "can you do a system announcement for this in the community". Pinned only while the Bring a friend card
+// is on (a tap must land on the card), with the points from settings, until the season ends (Sun 17 Jan, Sydney).
+describe("the Bring a friend post", () => {
+  const seasonLastNight = Date.parse("2027-01-17T12:59:00Z");
+  const seasonOver = Date.parse("2027-01-17T13:00:00Z");
+  it("says what a member earns and opens the card on Rewards, in the app", () => {
+    render(<GymAnnouncements now={before} bringAFriendPoints={200} />);
+    const post = screen.getByRole("article", { name: "New mission: Bring a friend" });
+    expect(post.textContent).toContain("Asset Health & Performance");
+    expect(screen.getByRole("heading", { level: 2, name: "New mission: Bring a friend" })).toBeTruthy();
+    expect(post.textContent).toContain("+200 points for each friend who’s new to Asset and starts a paid trial or membership");
+    expect(post.textContent).not.toMatch(/free session/i);
+    const open = screen.getByRole("link", { name: "Bring a friend" });
+    expect(open.getAttribute("href")).toBe("/rewards#bring-a-friend");
+    expect(open.getAttribute("target")).toBeNull();
+  });
+  it("uses the points from settings", () => {
+    render(<GymAnnouncements now={before} bringAFriendPoints={250} />);
+    expect(screen.getByRole("article", { name: "New mission: Bring a friend" }).textContent).toContain("+250 points");
+  });
+  it("stays hidden while the card is off", () => {
+    render(<GymAnnouncements now={before} bringAFriendPoints={null} />);
+    expect(screen.queryByRole("article", { name: "New mission: Bring a friend" })).toBeNull();
+  });
+  it("stays up through the last night of the season and goes after", () => {
+    render(<GymAnnouncements now={seasonLastNight} bringAFriendPoints={200} />);
+    expect(screen.queryByRole("article", { name: "New mission: Bring a friend" })).toBeTruthy();
+    cleanup();
+    const { container } = render(<GymAnnouncements now={seasonOver} bringAFriendPoints={200} />);
+    expect(container.innerHTML).toBe("");
+  });
+  it("is in the feed when the card is on", () => {
+    render(<CommunityFeed now={before} bringAFriendPoints={200} />);
+    expect(screen.getByRole("article", { name: "New mission: Bring a friend" })).toBeTruthy();
+  });
+});

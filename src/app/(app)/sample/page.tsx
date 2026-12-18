@@ -193,7 +193,8 @@ export default async function SamplePage({ searchParams }: { searchParams: Promi
         profile={{ name: "Sam", nickname: params.faces === "1" ? "Sam" : null, avatar: params.faces === "1" ? FACE : null }} /></>;
   }
   if (params.prizes === "1") return <><p className="sample-banner" role="note">Sample data for design review. Not real member data.</p>{rewardsTab}</>;
-  // ?friend=1: Bring a friend v2 switched on (Nash, 17 Dec): the Missions card, the earn line and the member's QR card.
+  // ?friend=1: Bring a friend v2 switched on (Nash, 17 Dec): the Missions card, the earn line, the member's QR card and
+  // the pinned Community post (Nash, 18 Dec).
   if (params.friend === "1") {
     const url = "https://assetchallengerapp.vercel.app/r/K7MP2QRT";
     const friend: BringAFriend = { kind: "ok", code: "K7MP2QRT", url, qrSvg: await inviteQrSvg(url), points: 200, invites: [
@@ -205,7 +206,9 @@ export default async function SamplePage({ searchParams }: { searchParams: Promi
       <MissionsDashboard data={{ core: sample.core, entitlements: sample.entitlements, bonusMissions: sample.bonusMissions, workouts: sampleWorkouts, season }} friendPoints={200} />
       <hr className="sample-divider" />
       <RewardsDashboard data={sampleRewards}>{rewardsSeason && <PrizesView season={rewardsSeason} facts={{ ...sampleFacts, referralJoinPoints: 200 }} place={place} />}
-        <BringAFriendCard data={friend} /></RewardsDashboard></>;
+        <BringAFriendCard data={friend} /></RewardsDashboard>
+      <hr className="sample-divider" />
+      <CommunityFeed data={sampleCommunity(now, false)} now={now} bringAFriendPoints={200} /></>;
   }
   // A coach doesn't get the recovery room bonus card (homeFromRows leaves it out for staff; QA, 11 Dec).
   const bonusMissions = params.coach === "1" ? sample.bonusMissions.filter((mission) => mission.kind !== "recovery") : sample.bonusMissions;

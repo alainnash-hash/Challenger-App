@@ -1,12 +1,15 @@
 // Posts from the gym itself, pinned at the top of Community until `until` (an instant; Sydney midnight after the
-// event). Kept in code, like the recipes: a new one is a new entry here and a graphic in public/announcements.
+// event). Kept in code, like the recipes: a new one is a new entry here and, if it has one, a graphic in
+// public/announcements. A post with no graphic shows its title as a heading. `internal` links stay in the app.
+// `needsBringAFriend`: shown only while the Bring a friend card is on; "{points}" in the text becomes its points.
 export type Announcement = {
   id: string;
   title: string;
   text: string;
-  image: { src: string; alt: string; width: number; height: number };
-  links: { label: string; href: string; primary?: boolean }[];
+  image?: { src: string; alt: string; width: number; height: number };
+  links: { label: string; href: string; primary?: boolean; internal?: boolean }[];
   until: string;
+  needsBringAFriend?: boolean;
 };
 
 export const announcements: Announcement[] = [
@@ -22,6 +25,19 @@ export const announcements: Announcement[] = [
     ],
     until: "2026-12-12T13:00:00Z", // midnight Saturday 12 December in Sydney (AEDT)
   },
+  // Nash, 18 Dec: "can you do a system announcement for this in the community" (17 Dec: "like new mission earn big
+  // points"). The gym's own reward stays unnamed ("dont say what they win just ask evan").
+  {
+    id: "bring-a-friend",
+    title: "New mission: Bring a friend",
+    text: "Earn +{points} points for each friend who’s new to Asset and starts a paid trial or membership. Your link and QR code are on Rewards.",
+    links: [{ label: "Bring a friend", href: "/rewards#bring-a-friend", primary: true, internal: true }],
+    until: "2027-01-17T13:00:00Z", // midnight after Sunday 17 January in Sydney (AEDT), the end of the season
+    needsBringAFriend: true,
+  },
 ];
 
-export const liveAnnouncements = (now: number) => announcements.filter((item) => now < Date.parse(item.until));
+// bringAFriendPoints: what a friend's join earns while the card is on, otherwise null.
+export const liveAnnouncements = (now: number, bringAFriendPoints: number | null = null): Announcement[] => announcements
+  .filter((item) => now < Date.parse(item.until) && (!item.needsBringAFriend || bringAFriendPoints !== null))
+  .map((item) => item.needsBringAFriend ? { ...item, text: item.text.replace("{points}", String(bringAFriendPoints)) } : item);

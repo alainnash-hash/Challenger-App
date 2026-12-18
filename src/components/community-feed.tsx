@@ -19,13 +19,14 @@ const numbers = new Intl.NumberFormat("en-AU");
 // now: the request time, for "2h ago" (passed in so rendering stays pure).
 // canPost: a linked member. mission: this week's Survivor app mission, when the
 // member came from "Post in Community"; the post completes it.
-export function CommunityFeed({ data, state = "empty", now, timeZone = "Australia/Melbourne", canPost = false, mission }: {
+export function CommunityFeed({ data, state = "empty", now, timeZone = "Australia/Melbourne", canPost = false, mission, bringAFriendPoints = null }: {
   data?: unknown;
   state?: "empty" | "loading" | "error";
   now: number;
   timeZone?: string;
   canPost?: boolean;
   mission?: { id: string; title: string };
+  bringAFriendPoints?: number | null;
 }) {
   const parsed = data == null ? null : communitySchema.safeParse(data);
   const unavailable = state === "error" || (parsed !== null && !parsed.success);
@@ -49,7 +50,7 @@ export function CommunityFeed({ data, state = "empty", now, timeZone = "Australi
 
       {community?.goal ? <GymGoal goal={community.goal} /> : null}
 
-      <GymAnnouncements now={now} />
+      <GymAnnouncements now={now} bringAFriendPoints={bringAFriendPoints} />
 
       {community && community.posts.length > 0 ? (
         <ul className="community-posts">
