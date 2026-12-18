@@ -37,7 +37,7 @@ function OkCard({ data }: { data: Extract<BringAFriend, { kind: "ok" }> }) {
     <ol className="friend-steps" aria-label="How it works">
       <li>They open your link or scan your code.</li>
       <li>They start a paid trial or membership.</li>
-      <li>You get +{points} that day.</li>
+      <li>You get +{points} once they’ve started.</li>
     </ol>
     <div className="friend-actions">
       <ShareInviteLink url={data.url} />

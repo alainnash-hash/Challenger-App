@@ -24,7 +24,7 @@ describe("the Bring a friend card on Rewards", () => {
     expect(card.id).toBe("bring-a-friend");
     expect(card.querySelector(".friend-points")?.textContent).toBe("+200points for each friend who’s new to Asset and signs up");
     const steps = within(within(card).getByRole("list", { name: "How it works" })).getAllByRole("listitem").map((item) => item.textContent);
-    expect(steps).toEqual(["They open your link or scan your code.", "They start a paid trial or membership.", "You get +200 that day."]);
+    expect(steps).toEqual(["They open your link or scan your code.", "They start a paid trial or membership.", "You get +200 once they’ve started."]);
     expect(within(card).getByRole("button", { name: "Share my link" })).toBeTruthy();
     expect(within(card).getByRole("button", { name: "Show my QR" })).toBeTruthy();
     expect(card.querySelector(".friend-link")?.textContent).toBe("assetchallengerapp.vercel.app/r/ABCDEFGH");
