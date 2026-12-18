@@ -240,6 +240,8 @@ a:focus-visible {
   outline-offset: 3px;
 }
 
+/* Hidden by clipping until it has keyboard focus. It used to sit just above the top of the page, and pulling
+   the page down on an iPhone showed it (Nash, 18 Dec: "if i swipe down a lot theres a skip content button"). */
 .skip-link {
   position: absolute;
   top: 8px;
@@ -249,11 +251,16 @@ a:focus-visible {
   padding: 12px 16px;
   background: var(--primary);
   color: var(--background);
-  transform: translateY(-200%);
 }
 
-.skip-link:focus {
-  transform: none;
+.skip-link:not(:focus) {
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
 }
 
 .standalone-content {
