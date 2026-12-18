@@ -125,6 +125,17 @@ const auth = createServer(async (request, response) => {
     return json(response, 200, tvSnapshot(JSON.parse(text).p_today));
   }
   if (request.method === "POST" && url.pathname === "/rest/v1/rpc/tv_photo_path") return json(response, 200, null);
+  // Bring a friend v2's friend page (server key only): code K7MP2QRT is Sam's, anything else isn't a code; every form is stored.
+  if (request.method === "POST" && url.pathname === "/rest/v1/rpc/referral_invite_target") {
+    if (request.headers.apikey !== "fixture-secret-not-real") return json(response, 403, { code: "42501" });
+    let text = "";
+    for await (const chunk of request) text += chunk;
+    return json(response, 200, JSON.parse(text).p_code === "K7MP2QRT" ? { firstName: "Sam" } : null);
+  }
+  if (request.method === "POST" && url.pathname === "/rest/v1/rpc/submit_referral_invite") {
+    if (request.headers.apikey !== "fixture-secret-not-real") return json(response, 403, { code: "42501" });
+    return json(response, 200, { result: "stored" });
+  }
   if (request.method === "POST" && url.pathname === "/rest/v1/rpc/take_rate_limit") {
     if (request.headers.apikey !== "fixture-secret-not-real") return json(response, 403, { code: "42501" });
     return json(response, 200, true);

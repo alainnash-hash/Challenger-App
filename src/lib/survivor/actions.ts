@@ -88,11 +88,6 @@ const actions: Record<string, Record<string, Action>> = {
       const workout = uuid.safeParse(field(form, "workout"));
       return workout.success ? { p_workout: workout.data } : null;
     } },
-    // Bring a friend (Nash, 15 Dec): the member names a friend; staff tick it off later. Its own name for the cap.
-    refer: { fn: "refer_friend", back: "/rewards", rename: { limit: "referral_limit" }, args: (form) => {
-      const name = z.string().trim().min(1).max(60).safeParse(field(form, "name"));
-      return name.success ? { p_name: name.data } : null;
-    } },
   },
   community: {
     post: { fn: "community_post", back: "/community", args: (form) => {
@@ -137,7 +132,7 @@ const actions: Record<string, Record<string, Action>> = {
 const MAX_BYTES = 4096;
 const outcomes = new Set(["joined", "already", "not_running", "not_linked", "not_current", "done", "not_joined", "not_this_week", "not_gym",
   "posted", "replied", "workout_done", "invalid", "on", "off", "high_fived", "high_five_removed", "deleted", "not_found", "limit", "in_use", "logged", "holiday_off", "on_holiday", "claimed", "unavailable", "limited", "board_on", "board_off",
-  "started", "already_started", "too_short", "expired", "not_started", "cancelled", "challenge_done", "needs_scan", "staff_only", "not_challenge", "saved", "referred", "referral_limit"]);
+  "started", "already_started", "too_short", "expired", "not_started", "cancelled", "challenge_done", "needs_scan", "staff_only", "not_challenge", "saved"]);
 
 // The actions that pay points for a claim (story share, gym mission, coach
 // workout, away workout), and the answers that mean the claim was refused.

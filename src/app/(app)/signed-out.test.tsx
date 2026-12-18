@@ -13,7 +13,7 @@ vi.mock("@/lib/member/progress.server", () => ({ getMemberProgress: mocks.progre
 vi.mock("@/lib/member/community.server", () => ({ getCommunity: mocks.community }));
 vi.mock("@/lib/member/leaderboard.server", () => ({ getBoard: async () => ({ kind: "unlinked" }) }));
 vi.mock("@/lib/member/prizes.server", () => ({ getPrizeFacts: async () => ({}) }));
-vi.mock("@/lib/member/referrals.server", () => ({ getMyReferrals: async () => ({ kind: "unavailable" }) }));
+vi.mock("@/lib/member/referral-invites.server", () => ({ getBringAFriend: async () => ({ kind: "off" }), bringAFriendPoints: async () => null }));
 vi.mock("@/lib/member/benchmarks-flag.server", () => ({ benchmarksEnabled: async () => false }));
 vi.mock("@/lib/badges/list.server", () => ({ loadBadges: async () => ({ kind: "off" }) }));
 vi.mock("@/lib/profile/profile.server", () => ({ loadMyProfile: async () => null }));

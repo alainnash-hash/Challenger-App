@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { BonusMissionCard } from "./bonus-mission-card";
+import { BringAFriendMission } from "./bring-a-friend";
 import { eligibleHomeMissions, missionProgressRatio } from "@/lib/domain/home";
 import { progressText } from "@/lib/domain/season-goal";
 import { missionsDashboardSchema, type MissionsDashboardData } from "@/lib/domain/missions";
@@ -26,11 +27,13 @@ function SeasonStrip({ season }: { season: NonNullable<MissionsDashboardData["se
   );
 }
 
-export function MissionsDashboard({ data, state = "empty", benchmarks = false }: {
+export function MissionsDashboard({ data, state = "empty", benchmarks = false, friendPoints = null }: {
   data?: unknown;
   state?: "empty" | "loading" | "error";
   // Benchmarks ships dark: the page says whether this member may see it (BENCHMARKS flag).
   benchmarks?: boolean;
+  // Bring a friend (v2, Nash 17 Dec): the points a join earns while the card is on; null shows nothing.
+  friendPoints?: number | null;
 }) {
   const parsed = data == null ? null : missionsDashboardSchema.safeParse(data);
   const unavailable = state === "error" || (parsed !== null && !parsed.success);
@@ -78,6 +81,7 @@ export function MissionsDashboard({ data, state = "empty", benchmarks = false }:
           {missions.length === 0 ? <div className="missions-card"><p className="missions-muted">{progress ? "New missions are on the way." : "Missions included in your membership will appear here."}</p></div> :
             <ul className="missions-list">{missions.map((mission) => <li key={mission.kind}><BonusMissionCard mission={mission} look="missions" /></li>)}</ul>}
         </section>
+        {progress && <BringAFriendMission points={friendPoints} />}
       </>} challenges={season && season.joined && !season.lapsed && season.challenges.length > 0
         ? <SurvivorChallenges season={season} retest={benchmarks} />
         : <div className="missions-card"><p className="missions-muted">{

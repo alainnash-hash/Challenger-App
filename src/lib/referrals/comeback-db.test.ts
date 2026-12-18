@@ -10,10 +10,6 @@ import { migratedDb } from "../../../scripts/pglite-db.mjs";
 let db: PGlite;
 const rows = async <T = Record<string, unknown>>(sql: string, params: unknown[] = []) => (await db.query<T>(sql, params)).rows;
 const one = async <T = Record<string, unknown>>(sql: string, params: unknown[] = []) => (await rows<T>(sql, params))[0]!;
-async function as<T>(role: string, uid: string | null, fn: () => Promise<T>): Promise<T> {
-  await db.exec(`select set_config('app.uid', '${uid ?? ""}', false); set role ${role};`);
-  try { return await fn(); } finally { await db.exec("reset role; select set_config('app.uid', '', false);"); }
-}
 type Member = { id: string; auth: string; number: string };
 let n = 0;
 async function member(): Promise<Member> {

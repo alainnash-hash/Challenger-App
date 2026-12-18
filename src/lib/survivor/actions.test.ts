@@ -182,22 +182,3 @@ describe("member actions", () => {
     expect((await runMemberAction(post({}), "survivor", "join")).headers.get("location")).toBe("/?survivor=limited");
   });
 });
-
-describe("bring a friend", () => {
-  it("adds the friend's name and returns to Rewards; a full list says so", async () => {
-    mocks.rpc.mockResolvedValueOnce({ data: { result: "referred" }, error: null });
-    let response = await runMemberAction(post({ name: "  Sam Lee " }), "survivor", "refer");
-    expect(mocks.rpc).toHaveBeenLastCalledWith("refer_friend", { p_name: "Sam Lee" });
-    expect(response.headers.get("location")).toBe("/rewards?survivor=referred");
-    mocks.rpc.mockResolvedValueOnce({ data: { result: "limit" }, error: null });
-    response = await runMemberAction(post({ name: "Alex" }), "survivor", "refer");
-    expect(response.headers.get("location")).toBe("/rewards?survivor=referral_limit");
-  });
-  it("refuses an empty or over-long name without calling the database", async () => {
-    for (const name of ["", "   ", "x".repeat(61)]) {
-      const response = await runMemberAction(post({ name }), "survivor", "refer");
-      expect(response.headers.get("location")).toBe("/rewards?survivor=invalid");
-    }
-    expect(mocks.rpc).not.toHaveBeenCalled();
-  });
-});

@@ -15,6 +15,8 @@ import { profileFromRows } from "@/lib/domain/profile";
 import { RewardsDashboard } from "@/components/rewards-dashboard";
 import { PrizesView } from "@/components/prizes-view";
 import { homeDashboardSchema } from "@/lib/domain/home";
+import { BringAFriendCard, type BringAFriend } from "@/components/bring-a-friend";
+import { inviteQrSvg } from "@/lib/referrals/qr";
 
 // Design review only: the approved mockups' sample numbers, so the filled
 // states and their motion can be seen before real member data exists.
@@ -191,6 +193,21 @@ export default async function SamplePage({ searchParams }: { searchParams: Promi
         profile={{ name: "Sam", nickname: params.faces === "1" ? "Sam" : null, avatar: params.faces === "1" ? FACE : null }} /></>;
   }
   if (params.prizes === "1") return <><p className="sample-banner" role="note">Sample data for design review. Not real member data.</p>{rewardsTab}</>;
+  // ?friend=1: Bring a friend v2 switched on (Nash, 17 Dec): the Missions card, the earn line and the member's QR card.
+  if (params.friend === "1") {
+    const url = "https://assetchallengerapp.vercel.app/r/K7MP2QRT";
+    const friend: BringAFriend = { kind: "ok", code: "K7MP2QRT", url, qrSvg: await inviteQrSvg(url), points: 200, invites: [
+      { id: "sample-invite-1", firstName: "Alex", invitedOn: "2026-12-17", status: "invited", payOn: null, points: null },
+      { id: "sample-invite-2", firstName: "Jo", invitedOn: "2026-12-10", status: "joined", payOn: "2026-12-31", points: null },
+      { id: "sample-invite-3", firstName: "Kim", invitedOn: "2026-12-08", status: "paid", payOn: null, points: 200 },
+      { id: "sample-invite-4", firstName: "Lee", invitedOn: "2026-10-01", status: "closed", payOn: null, points: null },
+    ] };
+    return <><p className="sample-banner" role="note">Sample data for design review. Not real member data.</p>
+      <MissionsDashboard data={{ core: sample.core, entitlements: sample.entitlements, bonusMissions: sample.bonusMissions, workouts: sampleWorkouts, season }} friendPoints={200} />
+      <hr className="sample-divider" />
+      <RewardsDashboard data={sampleRewards}>{rewardsSeason && <PrizesView season={rewardsSeason} facts={{ ...sampleFacts, referralJoinPoints: 200 }} place={place} />}
+        <BringAFriendCard data={friend} /></RewardsDashboard></>;
+  }
   // A coach doesn't get the recovery room bonus card (homeFromRows leaves it out for staff; QA, 11 Dec).
   const bonusMissions = params.coach === "1" ? sample.bonusMissions.filter((mission) => mission.kind !== "recovery") : sample.bonusMissions;
 
