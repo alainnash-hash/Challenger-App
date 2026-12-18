@@ -25,6 +25,14 @@ describe("the friend's invite page", () => {
     expect(metadata.robots).toEqual({ index: false, follow: false });
   });
 
+  // Review, 18 Dec: the gym may have no first name for the member; the link still works.
+  it("says a friend invited them when the member's first name isn't known", async () => {
+    mocks.target.mockResolvedValue({ firstName: null });
+    await open();
+    expect(screen.getByRole("heading", { level: 1, name: "A friend invited you to train at Asset Health & Performance." })).toBeTruthy();
+    expect(screen.getByLabelText("First name")).toBeTruthy();
+  });
+
   it.each([null, undefined])("says the link isn't valid for an unknown code or while it's switched off (%j)", async (value) => {
     mocks.target.mockResolvedValue(value);
     await open();

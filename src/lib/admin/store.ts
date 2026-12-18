@@ -320,30 +320,34 @@ export function adminStore(admin = createAdminClient()) {
     async removeRecoveryLog(memberNumber: string, day: string): Promise<string> {
       return resultOf(check(await admin.rpc("admin_recovery_remove", { p_member_number: memberNumber, p_day: day })));
     },
-    // Bring a friend v2 (20261217020000). The friend's page: who sent the link (null: unknown code, or switched off).
-    async referralTarget(code: string): Promise<{ firstName: string } | null> {
+    // Bring a friend v2 (20261217020000). The friend's page: who sent the link (null: unknown code, a member who
+    // isn't active, or switched off). firstName is null when the gym has no first name for the member.
+    async referralTarget(code: string): Promise<{ firstName: string | null } | null> {
       const data = check(await admin.rpc("referral_invite_target", { p_code: code })) as { firstName?: unknown } | null;
-      return data && typeof data.firstName === "string" ? { firstName: data.firstName } : null;
+      if (!data || typeof data !== "object") return null;
+      const firstName = typeof data.firstName === "string" && data.firstName.trim() ? data.firstName.trim() : null;
+      return { firstName };
     },
-    // The sync's pull: invites in one state (new | lead_created | joined). Read-only.
-    async referralInvites(state: "new" | "lead_created" | "joined", limit: number): Promise<unknown[]> {
-      const rows = check(await admin.rpc("admin_referral_invites", { p_state: state, p_limit: limit }));
+    // The sync's pull: invites in one state (new | lead_created), oldest first, after the given invite. Read-only.
+    async referralInvites(state: "new" | "lead_created", limit: number, after: string | null): Promise<unknown[]> {
+      const rows = check(await admin.rpc("admin_referral_invites", { p_state: state, p_limit: limit, p_after: after }));
       return Array.isArray(rows) ? rows : [];
     },
-    // done | already | not_found | invalid | wrong_state | taken | expired | too_soon
+    // done | already | not_found | invalid | wrong_state | taken | expired
     async referralInviteStep(id: string, step: string, memberNumber: string | null, joinedOn: string | null, actorName: string): Promise<string> {
       return resultOf(check(await admin.rpc("admin_referral_invite_step", { p_id: id, p_step: step, p_member_number: memberNumber, p_joined_on: joinedOn, p_actor: actorName })));
     },
-    // Staff: members whose friend joined (due: the gym's reward not yet handed over). Member numbers and first names only.
+    // Staff: members whose friend joined (due: the gym's free session not yet handed over). Member numbers and first names only.
     async referralRewards(state: "due" | "all", limit: number): Promise<unknown[]> {
       const rows = check(await admin.rpc("admin_referral_rewards", { p_state: state, p_limit: limit }));
       return Array.isArray(rows) ? rows : [];
     },
-    // done | already | not_found | invalid | not_confirmed
+    // done | already | not_found | invalid | not_joined
     async referralRewardStep(id: string, step: string, staffName: string): Promise<string> {
       return resultOf(check(await admin.rpc("admin_referral_reward_step", { p_id: id, p_step: step, p_staff: staffName })));
     },
-    // The daily clean-up: invites still waiting after 60 days close and lose their email and mobile. How many closed.
+    // The daily clean-up: invites still waiting after their last day close and lose the friend's last name, email and
+    // mobile. How many closed.
     async closeExpiredReferralInvites(): Promise<number> {
       const closed = check(await admin.rpc("close_expired_referral_invites"));
       return typeof closed === "number" ? closed : 0;

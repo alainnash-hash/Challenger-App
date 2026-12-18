@@ -9,7 +9,7 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 import { bringAFriendPoints, getBringAFriend } from "./referral-invites.server";
 
-const invites = [{ id: "1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d", firstName: "Alex", invitedOn: "2026-12-17", status: "invited", payOn: null, points: null }];
+const invites = [{ id: "1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d", firstName: "Alex", invitedOn: "2026-12-17", status: "invited", points: null }];
 beforeEach(() => {
   vi.resetAllMocks();
   vi.stubEnv("AUTH_SITE_URL", "https://rewards.example.test");
@@ -29,6 +29,16 @@ describe("getBringAFriend", () => {
   it.each([{ result: "off" }, { result: "not_linked" }])("is off when the database says %j", async (answer) => {
     mocks.rpc.mockResolvedValue({ data: answer, error: null });
     expect(await getBringAFriend()).toEqual({ kind: "off" });
+  });
+  // Review, 18 Dec: while the card is off nothing shows, even if the code can't be read.
+  it("is off, without asking for a code, unless the card is switched on", async () => {
+    mocks.single.mockResolvedValue({ data: { referral_card_on: false, referral_join_points: 200 }, error: null });
+    expect(await getBringAFriend()).toEqual({ kind: "off" });
+    mocks.single.mockResolvedValue({ data: null, error: { message: "down" } });
+    expect(await getBringAFriend()).toEqual({ kind: "off" });
+    mocks.single.mockRejectedValue(new Error("down"));
+    expect(await getBringAFriend()).toEqual({ kind: "off" });
+    expect(mocks.rpc).not.toHaveBeenCalled();
   });
   it("is unavailable when anything can't be read or doesn't look right", async () => {
     mocks.rpc.mockResolvedValueOnce({ data: null, error: { message: "down" } });

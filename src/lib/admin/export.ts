@@ -52,9 +52,10 @@ export const exportTables: ExportTable[] = [
   // Members' own recovery room logs, removals included (kept forever), and the change counter the sync reads them by.
   t("recovery_log_seq", "id", "id,last", "last"),
   t("recovery_logs", "id", "id,member_id,member,day,source,created_at,removed_at,removed_by,seq", "seq"),
-  // Bring a friend (Nash, 15 Dec): the friend's name as the member typed it, and each staff step.
+  // Bring a friend v2 (Nash, 17-18 Dec): members' codes, and friends' invites (last name, email and mobile erased on
+  // joining or closing).
   t("referral_codes", "member_id", "member_id,code,created_at"),
-  t("referral_invites", "id", "id,member_id,first_name,last_name,email,mobile,consent_at,created_at,expires_at,state,state_at,joined_member_number,joined_on,confirmed_at,points,payout_given_at,payout_given_by"),
+  t("referral_invites", "id", "id,member_id,first_name,last_name,email,mobile,consent_at,created_at,expires_at,state,state_at,joined_member_number,joined_on,points,payout_given_at,payout_given_by"),
   t("admin_audit", "id", "id,action,staff_name,target_type,target_id,details,created_at"),
 ];
 

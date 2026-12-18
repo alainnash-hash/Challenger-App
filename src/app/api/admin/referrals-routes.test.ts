@@ -24,7 +24,7 @@ const post = (body: unknown, authorization = `Bearer ${key}`) => new Request("ht
   method: "POST", headers: { authorization, "content-type": "application/json" }, body: JSON.stringify(body),
 });
 const row = { id, memberNumber: "ANON0001", friendFirstName: "Sam", state: "confirmed", createdAt: "2026-12-17T01:00:00+00:00",
-  joinedOn: "2026-12-20", confirmedAt: "2027-01-03T01:00:00+00:00", payoutGivenAt: null, payoutGivenBy: null };
+  joinedOn: "2026-12-20", points: 200, payoutGivenAt: null, payoutGivenBy: null };
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -62,7 +62,15 @@ describe("POST /api/admin/referrals/step", () => {
     expect(mocks.audit).toHaveBeenCalledWith(actor, "referral.payout_given", null, expect.objectContaining({ inviteId: id }));
     expect(JSON.stringify(mocks.audit.mock.calls)).not.toContain("Sam");
   });
-  it("answers already (not audited), 404, 400 and 409 not_confirmed", async () => {
+  // Nash, 18 Dec: the friend cancelled and was refunded, so staff take the member's points back.
+  it("take_back is audited as referral.take_back", async () => {
+    mocks.rewardStep.mockResolvedValue("done");
+    const response = await step(post({ id, step: "take_back", actor, requestId }));
+    expect(response.status).toBe(200);
+    expect(mocks.rewardStep).toHaveBeenCalledWith(id, "take_back", "Reception One");
+    expect(mocks.audit).toHaveBeenCalledWith(actor, "referral.take_back", null, expect.objectContaining({ inviteId: id }));
+  });
+  it("answers already (not audited), 404, 400 and 409 not_joined", async () => {
     mocks.rewardStep.mockResolvedValue("already");
     expect(await (await step(post({ id, step: "undo_payout", actor, requestId }))).json()).toEqual({ ok: true, state: "already" });
     expect(mocks.audit).not.toHaveBeenCalled();
@@ -70,9 +78,9 @@ describe("POST /api/admin/referrals/step", () => {
     expect((await step(post({ id, step: "payout_given", actor, requestId }))).status).toBe(404);
     mocks.rewardStep.mockResolvedValue("invalid");
     expect((await step(post({ id, step: "payout_given", actor, requestId }))).status).toBe(400);
-    mocks.rewardStep.mockResolvedValue("not_confirmed");
+    mocks.rewardStep.mockResolvedValue("not_joined");
     const response = await step(post({ id, step: "payout_given", actor, requestId }));
-    expect([response.status, await response.json()]).toEqual([409, { error: "not_confirmed" }]);
+    expect([response.status, await response.json()]).toEqual([409, { error: "not_joined" }]);
   });
   it("400 for a bad body (v1's steps are gone), 401 without the key, 503 (requestId freed) when the database fails", async () => {
     for (const body of [

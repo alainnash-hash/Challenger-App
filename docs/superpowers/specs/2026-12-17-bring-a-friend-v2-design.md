@@ -118,6 +118,16 @@ When the card is switched on, the gym posts in the Community feed as a coach pos
 3. Dashboard: Steve's adapted list and Given button.
 4. Turn on the card. Test with a staff-made friend end to end. Announce.
 
+## Changes, 18 Dec (Nash's answers, and the whole-branch review)
+
+These replace what the sections above say about trials, the 14-day wait, and when the gym's reward is due.
+
+- **What counts:** a paid trial or a membership. Free trials don't (Nash: "session and 200 for both. as long as the friend pays for the trial"). The sync decides "paid".
+- **When:** the day the friend starts, the member gets +200 and the gym's free session is due on the dashboard (Nash: "As soon as friend Y starts", "Same day as the session"). No 14-day wait; the `confirmed` and `cancelled` sync steps are gone.
+- **Refunds:** if the friend cancels and is refunded, staff tap "take back" on the dashboard: the +200 comes off (a `referral_undo` ledger row, counted the day it's taken back) and the friend shows as Closed.
+- **The gym's reward is a free session**, separate from a Gold member's own free sessions (Nash: "we should make sure it doesnt mix in with member x free gold sessions"; "maybe just tag that and separate from gold tracker"). The sync and the Gold tracker tag referral sessions and leave them out of the Gold count. That's ahp-sync and the dashboard, not this app.
+- **Review fixes:** invites close the day after their 60th day (gym's timezone), so a join on the last day still counts; a join dated before the scan is refused; the sync's pull is oldest first with paging; the migration stops if `referrals` has rows; a member with no first name gets "A friend invited you"; a member who isn't active gets no working link; last name is erased with email and mobile; the card stays hidden unless the switch reads on; common phone and name forms (+61 (0)4…, 0061…, O'Brien typed on an iPhone) are accepted.
+
 ## Calls I made (Nash to check)
 
 - **New to Asset** = the friend's email or mobile is not on the gym's member list in any status. Gaps: an ex-member who comes back with a new email and phone, or someone the gym had before the sync started (Jimmy: the list "only covers people ClubFit still had when the sync started"). A family sharing an email or phone with a member counts as not new.

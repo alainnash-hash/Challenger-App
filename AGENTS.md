@@ -21,7 +21,8 @@ admin API endpoints for it.
 - **ahp-sync is the source of truth** for members, memberships and check-ins. It lives in another repo on Netlify.
 - This app stores only: the member's `clubfit_member_id`, first name, email, chosen nickname, and its own data
   (points, streaks, missions, proof, rewards, posts, seasons). Never copy billing, contract, payment or address data.
-  Exception (Nash, 17 Dec: "Yes, 60 days max"): a referred friend's name, email and mobile, kept at most 60 days.
+  Exception (Nash, 17 Dec: "Yes, 60 days max"): a referred friend's last name, email and mobile, kept at most 60 days
+  (erased the day after the 60th day, or when they join); their first name stays for the inviting member's list.
 - Physio, PT and coaching arrive only as "attended on <date>". Never store or display clinical information.
   Physio activity never appears in the feed, leaderboards or anything other members can see.
 - The browser never calls ahp-sync. All calls go server-side with `AHP_SYNC_API_KEY`.

@@ -5,10 +5,11 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 // Bring a friend v2 (Nash, 17 Dec: "Dashboard list"), for the staff dashboard. Read-only.
-//   ?state=due|all&limit=  ->  { rows: [{ id, memberNumber, friendFirstName, state, createdAt, joinedOn, confirmedAt,
+//   ?state=due|all&limit=  ->  { rows: [{ id, memberNumber, friendFirstName, state, createdAt, joinedOn, points,
 //                                  payoutGivenAt, payoutGivenBy }] }
-//   due (default): the friend joined and stayed 14 days, the member has their +200, and the gym's own reward hasn't
-//   been handed over yet. all: every friend who joined. Newest first, at most 200.
+//   due (default): the friend started a paid trial or membership, the member has their +200, and the gym's free
+//   session hasn't been handed over yet. all: every friend who signed up (state joined), and those whose points were
+//   taken back (state cancelled). Latest sign-up first, at most 200. memberNumber is null if the member unlinked.
 // Member numbers and the friend's first name only, never an email or a mobile.
 export async function GET(request: Request) {
   const refused = await guardAdmin(request);

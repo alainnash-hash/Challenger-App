@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "You’re invited", robots: { index: 
 // on their phone"). Public: no sign-in. It names who invited them and nothing else about that member.
 export default async function InvitePage({ params }: { params: Promise<{ code: string }> }) {
   const code = (await params).code.toUpperCase();
-  let target: { firstName: string } | null = null;
+  let target: { firstName: string | null } | null = null;
   let unavailable = false;
   if (INVITE_CODE.test(code)) {
     // Per address, so nobody can try codes until one works. A limiter that can't answer refuses too.
@@ -26,7 +26,7 @@ export default async function InvitePage({ params }: { params: Promise<{ code: s
       <Image className="join-logo" src="/ahp-logo.png" alt="Asset Health & Performance" width={240} height={190} priority />
       {target ? (
         <>
-          <h1 className="invite-heading">{target.firstName} invited you to train at Asset Health &amp; Performance.</h1>
+          <h1 className="invite-heading">{target.firstName ?? "A friend"} invited you to train at Asset Health &amp; Performance.</h1>
           <p className="auth-copy">Leave your details and someone from the gym will get in touch about joining.</p>
           <ReferralInviteForm code={code} />
         </>

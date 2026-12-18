@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { BringAFriendCard, BringAFriendMission, type BringAFriend } from "./bring-a-friend";
 
-// Bring a friend v2 (Nash, 17 Dec): the member's QR and link on Rewards, and a card on Missions that points there.
+// Bring a friend v2 (Nash, 17 Dec): the member's link and QR on Rewards, and a card on Missions that points there.
+// Nash, 18 Dec ("Share first, QR on tap"): +200 up top, the three steps, Share my link, and the QR full screen on tap.
 // Nash, 15 Dec: "dont say what they win just ask evan" — the gym's own reward is never named.
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
@@ -10,28 +11,50 @@ const data: Extract<BringAFriend, { kind: "ok" }> = {
   kind: "ok", code: "ABCDEFGH", url: "https://assetchallengerapp.vercel.app/r/ABCDEFGH", points: 200,
   qrSvg: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"><path d=\"M0 0h1v1H0z\"/></svg>",
   invites: [
-    { id: "1", firstName: "Alex", invitedOn: "2026-12-17", status: "invited", payOn: null, points: null },
-    { id: "2", firstName: "Jo", invitedOn: "2026-12-10", status: "joined", payOn: "2026-12-31", points: null },
-    { id: "3", firstName: "Kim", invitedOn: "2026-12-08", status: "paid", payOn: null, points: 200 },
-    { id: "4", firstName: "Lee", invitedOn: "2026-10-01", status: "closed", payOn: null, points: null },
+    { id: "1", firstName: "Alex", invitedOn: "2026-12-17", status: "invited", points: null },
+    { id: "3", firstName: "Kim", invitedOn: "2026-12-08", status: "paid", points: 200 },
+    { id: "4", firstName: "Lee", invitedOn: "2026-10-01", status: "closed", points: null },
   ],
 };
 
 describe("the Bring a friend card on Rewards", () => {
-  it("shows the member's QR, link and how many points a join earns", () => {
+  it("leads with the points, then how it works, then sharing", () => {
     render(<BringAFriendCard data={data} />);
     const card = screen.getByRole("region", { name: "Bring a friend" });
     expect(card.id).toBe("bring-a-friend");
-    expect(within(card).getByText("Bring a friend who’s new to Asset. When they join, you get +200 points.")).toBeTruthy();
-    expect(within(card).getByRole("img", { name: "QR code for your invite link" })).toBeTruthy();
+    expect(card.querySelector(".friend-points")?.textContent).toBe("+200points for each friend who’s new to Asset and signs up");
+    const steps = within(within(card).getByRole("list", { name: "How it works" })).getAllByRole("listitem").map((item) => item.textContent);
+    expect(steps).toEqual(["They open your link or scan your code.", "They start a paid trial or membership.", "You get +200 that day."]);
+    expect(within(card).getByRole("button", { name: "Share my link" })).toBeTruthy();
+    expect(within(card).getByRole("button", { name: "Show my QR" })).toBeTruthy();
     expect(card.querySelector(".friend-link")?.textContent).toBe("assetchallengerapp.vercel.app/r/ABCDEFGH");
-    expect(within(card).getByRole("button", { name: "Share link" })).toBeTruthy();
   });
 
-  it("lists each friend by first name with how far they got", () => {
+  it("opens the QR full screen to scan, and closes it", () => {
+    const showModal = vi.fn(function (this: HTMLDialogElement) { this.setAttribute("open", ""); });
+    const close = vi.fn(function (this: HTMLDialogElement) { this.removeAttribute("open"); });
+    vi.stubGlobal("HTMLDialogElement", class extends HTMLElement {});
+    Object.assign(HTMLElement.prototype, { showModal, close });
+    try {
+      render(<BringAFriendCard data={data} />);
+      fireEvent.click(screen.getByRole("button", { name: "Show my QR" }));
+      expect(showModal).toHaveBeenCalledTimes(1);
+      const dialog = screen.getByRole("dialog", { name: "Scan to train at Asset" });
+      expect(within(dialog).getByRole("img", { name: "QR code for your invite link" }).innerHTML).toContain("<path");
+      expect(dialog.querySelector(".friend-link")?.textContent).toBe("assetchallengerapp.vercel.app/r/ABCDEFGH");
+      expect(dialog.getAttribute("closedby")).toBe("any");
+      expect(within(dialog).getByRole("button", { name: "Done" })).toBeTruthy();
+    } finally {
+      delete (HTMLElement.prototype as Partial<{ showModal: unknown; close: unknown }>).showModal;
+      delete (HTMLElement.prototype as Partial<{ showModal: unknown; close: unknown }>).close;
+    }
+  });
+
+  it("lists each friend by first name with how far they got, and how many signed up", () => {
     render(<BringAFriendCard data={data} />);
+    expect(screen.getByRole("heading", { level: 3, name: "Your friends 1 of 3 signed up" })).toBeTruthy();
     const items = within(screen.getByRole("list", { name: "Friends you’ve invited" })).getAllByRole("listitem").map((item) => item.textContent);
-    expect(items).toEqual(["AlexInvited", "JoJoined · +200 on 31 Dec", "KimJoined · +200", "LeeClosed"]);
+    expect(items).toEqual(["AlexInvited", "KimSigned up · +200", "LeeClosed"]);
   });
 
   it("never names the gym's reward or says a friend wasn't new", () => {
@@ -43,14 +66,14 @@ describe("the Bring a friend card on Rewards", () => {
     const share = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { ...navigator, share });
     render(<BringAFriendCard data={data} />);
-    fireEvent.click(screen.getByRole("button", { name: "Share link" }));
+    fireEvent.click(screen.getByRole("button", { name: "Share my link" }));
     await waitFor(() => expect(share).toHaveBeenCalledWith({ title: "Train with me at Asset", text: "Join me at Asset Health & Performance.", url: data.url }));
     expect(screen.getByRole("status").textContent).toBe("");
     cleanup();
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { clipboard: { writeText } });
     render(<BringAFriendCard data={data} />);
-    fireEvent.click(screen.getByRole("button", { name: "Share link" }));
+    fireEvent.click(screen.getByRole("button", { name: "Share my link" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(data.url));
     await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Link copied"));
   });
@@ -65,8 +88,8 @@ describe("the Bring a friend card on Rewards", () => {
 
   it("has no friends list before anyone scans", () => {
     render(<BringAFriendCard data={{ ...data, invites: [] }} />);
-    expect(screen.queryByRole("list")).toBeNull();
-    expect(screen.getByText("Friends who scan your code show here.")).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Friends you’ve invited" })).toBeNull();
+    expect(screen.getByText("Friends who open your link or scan your code show here.")).toBeTruthy();
   });
 });
 

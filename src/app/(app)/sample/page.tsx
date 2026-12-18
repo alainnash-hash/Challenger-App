@@ -197,10 +197,9 @@ export default async function SamplePage({ searchParams }: { searchParams: Promi
   if (params.friend === "1") {
     const url = "https://assetchallengerapp.vercel.app/r/K7MP2QRT";
     const friend: BringAFriend = { kind: "ok", code: "K7MP2QRT", url, qrSvg: await inviteQrSvg(url), points: 200, invites: [
-      { id: "sample-invite-1", firstName: "Alex", invitedOn: "2026-12-17", status: "invited", payOn: null, points: null },
-      { id: "sample-invite-2", firstName: "Jo", invitedOn: "2026-12-10", status: "joined", payOn: "2026-12-31", points: null },
-      { id: "sample-invite-3", firstName: "Kim", invitedOn: "2026-12-08", status: "paid", payOn: null, points: 200 },
-      { id: "sample-invite-4", firstName: "Lee", invitedOn: "2026-10-01", status: "closed", payOn: null, points: null },
+      { id: "sample-invite-1", firstName: "Alex", invitedOn: "2026-12-17", status: "invited", points: null },
+      { id: "sample-invite-3", firstName: "Kim", invitedOn: "2026-12-08", status: "paid", points: 200 },
+      { id: "sample-invite-4", firstName: "Lee", invitedOn: "2026-10-01", status: "closed", points: null },
     ] };
     return <><p className="sample-banner" role="note">Sample data for design review. Not real member data.</p>
       <MissionsDashboard data={{ core: sample.core, entitlements: sample.entitlements, bonusMissions: sample.bonusMissions, workouts: sampleWorkouts, season }} friendPoints={200} />

@@ -34,17 +34,17 @@ beforeEach(() => {
 });
 
 describe("GET /api/admin/referral-invites", () => {
-  it("lists new invites by default (100), or those waiting to join or to be confirmed; capped at 200", async () => {
+  it("lists new invites by default (100), or those waiting to join; oldest first, page after page; capped at 200", async () => {
     const response = await list(get(""));
     expect([response.status, await response.json()]).toEqual([200, { rows: [row] }]);
-    expect(mocks.invites).toHaveBeenLastCalledWith("new", 100);
+    expect(mocks.invites).toHaveBeenLastCalledWith("new", 100, null);
     await list(get("?state=lead_created&limit=500"));
-    expect(mocks.invites).toHaveBeenLastCalledWith("lead_created", 200);
-    await list(get("?state=joined"));
-    expect(mocks.invites).toHaveBeenLastCalledWith("joined", 100);
+    expect(mocks.invites).toHaveBeenLastCalledWith("lead_created", 200, null);
+    await list(get(`?state=lead_created&after=${row.id}`));
+    expect(mocks.invites).toHaveBeenLastCalledWith("lead_created", 100, row.id);
   });
   it("400 for a bad state or limit, 401 without the key, 503 when the database fails; GET only", async () => {
-    for (const q of ["?state=confirmed", "?state=all", "?limit=0"]) expect((await list(get(q))).status, q).toBe(400);
+    for (const q of ["?state=joined", "?state=confirmed", "?state=all", "?limit=0", "?after=not-a-uuid"]) expect((await list(get(q))).status, q).toBe(400);
     expect((await list(get("", null))).status).toBe(401);
     expect(mocks.invites).not.toHaveBeenCalled();
     mocks.invites.mockRejectedValueOnce(new Error("down"));
@@ -72,40 +72,42 @@ describe("POST /api/admin/referral-invites/step", () => {
       { id, step: "joined", joinedOn: "2026-12-20", actor, requestId },
       { id, step: "joined", memberNumber: "ANON0002", joinedOn: "2026-02-30", actor, requestId },
       { id, step: "confirmed", memberNumber: "ANON0002", joinedOn: "2026-12-20", actor, requestId },
+      { id, step: "confirmed", actor, requestId },
+      { id, step: "cancelled", actor, requestId },
     ]) expect((await step(post(body))).status, JSON.stringify(body)).toBe(400);
   });
   it("a retry with the same requestId gets the first answer without running the step again", async () => {
     mocks.claim.mockResolvedValue({ response: { status: 200, body: { ok: true, state: "done" } } });
-    const response = await step(post({ id, step: "confirmed", actor, requestId }));
+    const response = await step(post({ id, step: "lead_created", actor, requestId }));
     expect([response.status, await response.json()]).toEqual([200, { ok: true, state: "done" }]);
     expect(mocks.inviteStep).not.toHaveBeenCalled();
   });
   it("maps every answer: already 200 (not audited), not_found 404, invalid 400, and 409 for the rest", async () => {
     mocks.inviteStep.mockResolvedValue("already");
-    expect(await (await step(post({ id, step: "confirmed", actor, requestId }))).json()).toEqual({ ok: true, state: "already" });
+    expect(await (await step(post({ id, step: "lead_created", actor, requestId }))).json()).toEqual({ ok: true, state: "already" });
     expect(mocks.audit).not.toHaveBeenCalled();
     mocks.inviteStep.mockResolvedValue("not_found");
     expect((await step(post({ id, step: "not_new", actor, requestId }))).status).toBe(404);
     mocks.inviteStep.mockResolvedValue("invalid");
     expect((await step(post({ id, step: "not_new", actor, requestId }))).status).toBe(400);
-    for (const answer of ["taken", "wrong_state", "expired", "too_soon"]) {
+    for (const answer of ["taken", "wrong_state", "expired"]) {
       mocks.inviteStep.mockResolvedValue(answer);
-      const response = await step(post({ id, step: "confirmed", actor, requestId }));
+      const response = await step(post({ id, step: "lead_created", actor, requestId }));
       expect([response.status, await response.json()]).toEqual([409, { error: answer }]);
     }
   });
   it("400 for a bad body, 401 without the key, 503 (requestId freed) when the database fails", async () => {
     for (const body of [
-      { id, step: "confirmed", actor },
-      { id, step: "confirmed", requestId },
-      { id: "not-a-uuid", step: "confirmed", actor, requestId },
+      { id, step: "lead_created", actor },
+      { id, step: "lead_created", requestId },
+      { id: "not-a-uuid", step: "lead_created", actor, requestId },
       { id, step: "payout_given", actor, requestId },
-      { id, step: "confirmed", actor, requestId, extra: 1 },
+      { id, step: "lead_created", actor, requestId, extra: 1 },
     ]) expect((await step(post(body))).status, JSON.stringify(body)).toBe(400);
-    expect((await step(post({ id, step: "confirmed", actor, requestId }, "Bearer wrong"))).status).toBe(401);
+    expect((await step(post({ id, step: "lead_created", actor, requestId }, "Bearer wrong"))).status).toBe(401);
     expect(mocks.inviteStep).not.toHaveBeenCalled();
     mocks.inviteStep.mockRejectedValue(new Error("down"));
-    expect((await step(post({ id, step: "confirmed", actor, requestId }))).status).toBe(503);
+    expect((await step(post({ id, step: "lead_created", actor, requestId }))).status).toBe(503);
     expect(mocks.finish).toHaveBeenCalledWith(requestId, { retry: true });
   });
 });

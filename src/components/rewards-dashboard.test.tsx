@@ -124,7 +124,7 @@ describe("Rewards tab: bring a friend and welcome back", () => {
   it("lists both ways to earn when the gym has set them, and neither names a prize for joining", () => {
     render(<RewardsDashboard data={fixture}><PrizesView season={season} facts={{ ...facts, referralJoinPoints: 200, comebackPoints: 30, comebackDays: 14 }} place={null} /></RewardsDashboard>);
     const text = document.body.textContent ?? "";
-    expect(text).toContain("Bring a friend+200 when a friend you invite joins.");
+    expect(text).toContain("Bring a friend+200 when a friend you invite signs up.");
     expect(text).toContain("Welcome back+30 for your first visit after 14+ days away.");
   });
   it("leaves them out when the settings can't be read", () => {

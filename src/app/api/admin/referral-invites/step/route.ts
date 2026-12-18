@@ -9,10 +9,9 @@ export const runtime = "nodejs";
 //   POST {id, step, memberNumber?, joinedOn?, actor, requestId}
 //     not_new       the friend was already, or once, a member: no lead, no points
 //     lead_created  the friend is new and is now a GHL lead
-//     joined        memberNumber + joinedOn (the day their full membership started, by the invite's last day)
-//     confirmed     still a member 14+ days after joining: the member gets +200
-//     cancelled     left within the 14 days: no points
-//   200 {ok:true, state:"done"|"already"} | 404 not_found | 400 invalid | 409 taken | wrong_state | expired | too_soon
+//     joined        memberNumber + joinedOn (the day their paid trial or membership started, from the scan's day to
+//                   the invite's last day): the member gets +200 that day and the gym's free session is due
+//   200 {ok:true, state:"done"|"already"} | 404 not_found | 400 invalid | 409 taken | wrong_state | expired
 // A repeated requestId gets the first answer. Audited as referral_invite.<step>, with the invite's id only.
 export async function POST(request: Request) {
   return adminWrite(request, {
@@ -25,7 +24,7 @@ export async function POST(request: Request) {
       if (result === "already") return { status: 200, body: { ok: true, state: "already" } };
       if (result === "not_found") return { status: 404, body: { error: "not_found" } };
       if (result === "invalid") return { status: 400, body: { error: "invalid" } };
-      if (["taken", "wrong_state", "expired", "too_soon"].includes(result)) return { status: 409, body: { error: result } };
+      if (["taken", "wrong_state", "expired"].includes(result)) return { status: 409, body: { error: result } };
       // Anything else is an outage: throw, so the requestId is freed for a retry rather than stored.
       throw new Error("unexpected referral invite answer");
     },

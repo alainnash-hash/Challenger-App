@@ -5,13 +5,14 @@ import { inviteQrSvg } from "@/lib/referrals/qr";
 import { createClient } from "@/lib/supabase/server";
 
 // The member's Bring a friend card (v2, Nash 17 Dec): their code, link and QR, the friends who scanned it, and the
-// points a join earns. The database picks the member from the session and says "off" while the card is switched off.
+// points a sign-up earns. The database picks the member from the session and says "off" while the card is switched off.
+// Statuses (Nash, 18 Dec: points "Same day as the session"): invited, paid (the friend started a paid trial or
+// membership and the points landed), closed (60 days passed, or the points were taken back after a refund).
 const invite = z.object({
   id: z.string(),
   firstName: z.string(),
   invitedOn: z.string(),
-  status: z.enum(["invited", "joined", "paid", "closed"]),
-  payOn: z.string().nullable(),
+  status: z.enum(["invited", "paid", "closed"]),
   points: z.number().int().nullable(),
 });
 export type Invite = z.infer<typeof invite>;
@@ -35,16 +36,25 @@ async function joinPoints(client: Awaited<ReturnType<typeof createClient>>): Pro
   return data.referral_join_points;
 }
 
+// Nothing shows unless the card is confirmed switched on (review, 18 Dec): a settings read that fails counts as off,
+// so an outage never puts an error card in front of every member while Bring a friend hasn't launched.
 export async function getBringAFriend(): Promise<BringAFriend> {
+  let client: Awaited<ReturnType<typeof createClient>>;
+  let points: number | null;
   try {
-    const client = await createClient();
+    client = await createClient();
+    points = await joinPoints(client);
+  } catch {
+    return { kind: "off" };
+  }
+  if (points === null) return { kind: "off" };
+  try {
     const code = await client.rpc("my_referral_code");
     if (code.error) return { kind: "unavailable" };
     const answer = codeAnswer.safeParse(code.data);
     if (!answer.success) return { kind: "unavailable" };
     if (answer.data.result !== "ok") return { kind: "off" };
-    const [list, points] = await Promise.all([client.rpc("my_referral_invites"), joinPoints(client)]);
-    if (points === null) return { kind: "off" };
+    const list = await client.rpc("my_referral_invites");
     const invites = z.array(invite).max(50).safeParse(list.data);
     if (list.error || !invites.success) return { kind: "unavailable" };
     const url = `${siteUrl()}/r/${answer.data.code}`;

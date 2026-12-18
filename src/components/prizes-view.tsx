@@ -61,7 +61,7 @@ export function PrizesView({ season, facts, place = null }: { season: Season; fa
           {facts.visitPoints !== null && <li><strong>Visits</strong><span>+{numbers.format(facts.visitPoints)} each day you check in{facts.recoveryPoints ? `, +${numbers.format(facts.recoveryPoints)} more on a recovery day` : ""}.</span></li>}
           <li><strong>Weekly challenge</strong><span>{challenge !== null ? `+${numbers.format(challenge)}` : "Points"} for each week’s challenge, on <Link href="/missions">Missions</Link>.</span></li>
           <li><strong>Bonus missions</strong><span>Coaching and more, picked up automatically.</span></li>
-          {facts.referralJoinPoints ? <li><strong>Bring a friend</strong><span>+{numbers.format(facts.referralJoinPoints)} when a friend you invite joins.</span></li> : null}
+          {facts.referralJoinPoints ? <li><strong>Bring a friend</strong><span>+{numbers.format(facts.referralJoinPoints)} when a friend you invite signs up.</span></li> : null}
           {facts.comebackPoints && facts.comebackDays ? <li><strong>Welcome back</strong><span>+{numbers.format(facts.comebackPoints)} for your first visit after {facts.comebackDays}+ days away.</span></li> : null}
           {season.share && <li><strong>Sharing</strong><span>+{numbers.format(season.share.points)} a week for a story tagging @assethp.</span></li>}
           {facts.weeklyBonus.length > 0 && <li><strong>Top 3 each week</strong><span>{facts.weeklyBonus.map((bonus, index) => `${places[index]} +${numbers.format(bonus)}`).join(", ")} bonus points.</span></li>}

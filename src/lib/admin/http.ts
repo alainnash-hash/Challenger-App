@@ -159,17 +159,22 @@ export const adminWorkoutSchema = z.object({
 export const adminMemberActionSchema = z.object({ memberNumber: memberNumberSchema, ...write }).strict();
 // Take a member off the competition or put them back, by number (Nash, 8 Dec: "use app, never compete").
 export const adminCompetesSchema = z.object({ memberNumber: memberNumberSchema, competes: z.boolean(), ...write }).strict();
-// Bring a friend v2 (Nash, 17 Dec). Staff: the members whose friend joined and stayed (due: the gym's reward not yet
-// handed over), and given / undo. At most 200 rows, here and in the database.
+// Bring a friend v2 (Nash, 17-18 Dec). Staff: the members whose friend signed up (due: the gym's free session not yet
+// handed over), given / undo, and take_back (the friend cancelled and was refunded). At most 200 rows.
 const listLimit = z.coerce.number().int().min(1).transform((value) => Math.min(value, 200)).default(100);
 export const adminReferralListSchema = z.object({ state: z.enum(["due", "all"]).default("due"), limit: listLimit });
-export const adminReferralStepSchema = z.object({ id: z.uuid(), step: z.enum(["payout_given", "undo_payout"]), ...write }).strict();
-// The sync: friends' invites by state, and one step on one invite. "joined" needs the friend's new member number and
-// the day their plan started; no other step takes either.
-export const adminReferralInviteListSchema = z.object({ state: z.enum(["new", "lead_created", "joined"]).default("new"), limit: listLimit });
+export const adminReferralStepSchema = z.object({ id: z.uuid(), step: z.enum(["payout_given", "undo_payout", "take_back"]), ...write }).strict();
+// The sync: friends' invites by state, oldest first, page after page (after: the last id of the previous page), and
+// one step on one invite. "joined" needs the friend's new member number and the day their paid trial or membership
+// started; no other step takes either.
+export const adminReferralInviteListSchema = z.object({
+  state: z.enum(["new", "lead_created"]).default("new"),
+  limit: listLimit,
+  after: z.uuid().nullable().default(null),
+});
 export const adminReferralInviteStepSchema = z.object({
   id: z.uuid(),
-  step: z.enum(["not_new", "lead_created", "joined", "confirmed", "cancelled"]),
+  step: z.enum(["not_new", "lead_created", "joined"]),
   memberNumber: memberNumberSchema.optional(),
   joinedOn: day.refine((value) => {
     const date = new Date(`${value}T00:00:00Z`);

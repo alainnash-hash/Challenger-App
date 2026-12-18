@@ -1058,7 +1058,6 @@ export type Database = {
       }
       referral_invites: {
         Row: {
-          confirmed_at: string | null
           consent_at: string
           created_at: string
           email: string | null
@@ -1067,7 +1066,7 @@ export type Database = {
           id: string
           joined_member_number: string | null
           joined_on: string | null
-          last_name: string
+          last_name: string | null
           member_id: string
           mobile: string | null
           payout_given_at: string | null
@@ -1078,7 +1077,6 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          confirmed_at?: string | null
           consent_at: string
           created_at?: string
           email?: string | null
@@ -1087,7 +1085,7 @@ export type Database = {
           id?: string
           joined_member_number?: string | null
           joined_on?: string | null
-          last_name: string
+          last_name?: string | null
           member_id: string
           mobile?: string | null
           payout_given_at?: string | null
@@ -1097,7 +1095,6 @@ export type Database = {
           state_at?: string
         }
         Update: {
-          confirmed_at?: string | null
           consent_at?: string
           created_at?: string
           email?: string | null
@@ -1106,7 +1103,7 @@ export type Database = {
           id?: string
           joined_member_number?: string | null
           joined_on?: string | null
-          last_name?: string
+          last_name?: string | null
           member_id?: string
           mobile?: string | null
           payout_given_at?: string | null
@@ -1961,7 +1958,7 @@ export type Database = {
         Args: { p_actor: string; p_id: string; p_joined_on: string | null; p_member_number: string | null; p_step: string }
         Returns: Json
       }
-      admin_referral_invites: { Args: { p_limit: number; p_state: string }; Returns: Json }
+      admin_referral_invites: { Args: { p_after: string | null; p_limit: number; p_state: string }; Returns: Json }
       admin_referral_reward_step: { Args: { p_id: string; p_staff: string; p_step: string }; Returns: Json }
       admin_referral_rewards: { Args: { p_limit: number; p_state: string }; Returns: Json }
       close_expired_referral_invites: { Args: Record<PropertyKey, never>; Returns: number }

@@ -44,7 +44,7 @@ export default function PrivacyPage() {
           Friends you invite: when a friend scans your Bring a friend code and fills in the form, we keep a
           friend&apos;s first and last name, email and mobile, so the gym can contact them about joining, with their
           OK. We also keep whether they joined. The member who invited them sees their first name only. A
-          friend&apos;s email and mobile are erased as soon as they join, or erased after 60 days if they don&apos;t join.
+          friend&apos;s last name, email and mobile are erased as soon as they join, or erased after 60 days if they don&apos;t join.
           The gym keeps the enquiry in its contact system.
         </li>
         <li>

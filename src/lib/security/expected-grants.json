@@ -435,7 +435,7 @@
       "public.admin_photo_path(uuid)|definer|search_path=\"\"",
       "public.admin_recovery_remove(text,date)|definer|search_path=\"\"",
       "public.admin_referral_invite_step(uuid,text,text,date,text)|definer|search_path=\"\"",
-      "public.admin_referral_invites(text,integer)|definer|search_path=\"\"",
+      "public.admin_referral_invites(text,integer,uuid)|definer|search_path=\"\"",
       "public.admin_referral_reward_step(uuid,text,text)|definer|search_path=\"\"",
       "public.admin_referral_rewards(text,integer)|definer|search_path=\"\"",
       "public.admin_remove_profile_photo(text)|definer|search_path=\"\"",

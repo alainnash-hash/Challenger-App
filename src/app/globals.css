@@ -1596,18 +1596,39 @@ html[data-holiday] .rewards-cta[data-affordable="true"] { background: none; }
 .prizes-subheading { margin-top: 6px; font-size: 1rem; font-weight: 600; }
 .prizes-place { margin: 0; font-weight: 600; line-height: 1.5; }
 .prizes-place a, .prizes-muted a, .prizes-earn a { color: var(--primary); text-underline-offset: 3px; }
-/* Bring a friend (Nash, 15 Dec): a name field and the friends added, each with how far it got. */
-.friend-qr { justify-self: center; width: min(220px, 70vw); aspect-ratio: 1; padding: 10px; border-radius: 16px; background: #FFFFFF; }
-.friend-qr svg { display: block; width: 100%; height: 100%; }
-.friend-link { justify-self: center; font-size: 0.875rem; font-weight: 600; text-align: center; }
-.friend-link span { white-space: nowrap; }
-.friend-card .survivor-button { justify-self: center; min-width: 180px; }
-.friend-share-note { min-height: 1.25em; text-align: center; color: var(--muted-foreground); font-size: 0.875rem; }
-.friend-list { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
-.friend-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--raised); }
+/* Bring a friend v2 (Nash, 18 Dec: "Share first, QR on tap"): the points, how it works, Share my link and Show my
+   QR side by side, the link, then the member's friends as a plain list. */
+.friend-points { display: flex; align-items: center; gap: 14px; margin: 2px 0 4px; }
+.friend-points strong { font: var(--type-hero); color: var(--primary); letter-spacing: -0.02em; }
+.friend-points span { max-width: 18ch; color: var(--muted-foreground); font-size: 0.875rem; line-height: 1.4; }
+.friend-steps { display: grid; gap: 10px; margin: 0 0 6px; padding: 0; list-style: none; counter-reset: friend-step; }
+.friend-steps li { display: grid; grid-template-columns: 26px 1fr; align-items: center; gap: 12px; font-size: 0.9375rem; line-height: 1.4; counter-increment: friend-step; }
+.friend-steps li::before { content: counter(friend-step); display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--raised); color: var(--foreground); font-size: 0.8125rem; font-weight: 700; }
+.friend-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.friend-actions .survivor-button { width: 100%; padding: 0 12px; }
+.friend-share-note { grid-column: 1 / -1; order: 1; margin: 0; text-align: center; color: var(--muted-foreground); font-size: 0.875rem; }
+.friend-share-note:empty { margin: -10px 0 0; }
+.friend-link { justify-self: center; color: var(--muted-foreground); font-size: 0.8125rem; text-align: center; overflow-wrap: anywhere; }
+.friend-link span { white-space: nowrap; color: var(--foreground); font-weight: 600; }
+.friend-friends { display: grid; gap: 4px; margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--border); }
+.friend-friends h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 0.9375rem; font-weight: 600; }
+.friend-friends h3 span { color: var(--muted-foreground); font-size: 0.8125rem; font-weight: 400; }
+.friend-list { display: grid; list-style: none; margin: 0; padding: 0; }
+.friend-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--border); }
+.friend-list li:last-child { border-bottom: 0; padding-bottom: 0; }
 .friend-name { font-weight: 600; overflow-wrap: anywhere; }
 .friend-status { color: var(--muted-foreground); font-size: 0.875rem; text-align: right; }
-.friend-list li[data-status="joined"] .friend-status, .friend-list li[data-status="paid"] .friend-status { color: var(--primary); font-weight: 600; }
+.friend-list li[data-status="paid"] .friend-status { color: var(--primary); font-weight: 600; }
+.friend-qr { justify-self: center; width: min(300px, 76vw); aspect-ratio: 1; padding: 12px; border-radius: 18px; background: #FFFFFF; }
+.friend-qr svg { display: block; width: 100%; height: 100%; }
+/* The QR, full screen to scan: a native modal dialog. */
+.friend-qr-dialog { width: min(420px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: 24px 20px 20px; border: 1px solid var(--border); border-radius: 24px; background: var(--card); color: var(--foreground); }
+.friend-qr-dialog[open] { display: grid; justify-items: center; gap: 16px; }
+.friend-qr-dialog h1 { font: var(--type-card); font-size: 1.25rem; text-align: center; }
+.friend-qr-dialog form { justify-self: stretch; }
+.friend-qr-dialog .survivor-button { width: 100%; }
+.friend-qr-dialog:modal { overscroll-behavior: contain; }
+.friend-qr-dialog::backdrop { overflow: hidden; overscroll-behavior: contain; background: rgb(0 0 0 / 0.72); }
 .friend-mission { color: var(--foreground); text-decoration: none; }
 .friend-mission:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 .prizes-show-me { justify-self: start; max-width: 100%; text-align: center; }

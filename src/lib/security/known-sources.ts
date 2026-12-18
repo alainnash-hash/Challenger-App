@@ -21,8 +21,10 @@ export const KNOWN_LEDGER_SOURCES = [
   // +50 once for beating the week-1 1,000 m row time in week 6 (Benchmarks, 20261208030000); public points. The
   // benchmark numbers themselves are never a signal: nothing else about benchmarks is reported anywhere.
   "benchmark_beat",
-  // Bring a friend: +100 when staff tick that a friend the member named came in (20261215020000); public points.
+  // Bring a friend: +200 the day a friend the member invited starts a paid trial or membership (20261217020000);
+  // public points. referral_undo takes it back when staff record that the friend cancelled and was refunded.
   "referral",
+  "referral_undo",
   // The first visit after 14+ days away (20261215020000); public points.
   "comeback",
 ] as const;
