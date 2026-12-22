@@ -10,7 +10,9 @@ export function ShareInviteLink({ url }: { url: string }) {
     setMessage("");
     if (typeof navigator.share === "function") {
       try {
-        await navigator.share({ title: "Train with me at Asset", text: "Join me at Asset Health & Performance.", url });
+        // The link only: with text as well, a share sheet's Copy joins them into one piece of text, which a browser opens as
+        // a search (Nash, 23 Dec). Messages and WhatsApp still show the invite page's preview.
+        await navigator.share({ url });
       } catch { /* cancelled */ }
       return;
     }

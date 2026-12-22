@@ -62,12 +62,14 @@ describe("the Bring a friend card on Rewards", () => {
     expect(document.body.textContent).not.toMatch(/free|\$|reward|Evan|wasn.t new|already a member|payout/i);
   });
 
+  // Nash, 23 Dec: a shared sentence plus link was copied as one piece of text and opened as a Google search. Only the
+  // link goes to the share sheet, so Copy copies just the link.
   it("shares the link with the phone's share sheet, or copies it", async () => {
     const share = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal("navigator", { ...navigator, share });
     render(<BringAFriendCard data={data} />);
     fireEvent.click(screen.getByRole("button", { name: "Share my link" }));
-    await waitFor(() => expect(share).toHaveBeenCalledWith({ title: "Train with me at Asset", text: "Join me at Asset Health & Performance.", url: data.url }));
+    await waitFor(() => expect(share).toHaveBeenCalledWith({ url: data.url }));
     expect(screen.getByRole("status").textContent).toBe("");
     cleanup();
     const writeText = vi.fn().mockResolvedValue(undefined);
