@@ -3,10 +3,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 
 // Home: signed out, the welcome splash is the front door (Nash, 7 Dec), decided on the server so nothing flashes.
-const mocks = vi.hoisted(() => ({ progress: vi.fn(), badges: vi.fn(), redirect: vi.fn(), recovery: vi.fn() }));
+const mocks = vi.hoisted(() => ({ progress: vi.fn(), badges: vi.fn(), redirect: vi.fn(), recovery: vi.fn(), friendPoints: vi.fn() }));
 vi.mock("@/lib/member/progress.server", () => ({ getMemberProgress: mocks.progress }));
 vi.mock("@/lib/badges/list.server", () => ({ loadBadges: mocks.badges }));
 vi.mock("@/lib/recovery/member", () => ({ loadRecoveryToday: mocks.recovery }));
+vi.mock("@/lib/member/referral-invites.server", () => ({ bringAFriendPoints: mocks.friendPoints }));
+vi.mock("@/components/bring-a-friend-fix-notice", () => ({ BringAFriendFixNotice: ({ points }: { points: number | null }) => <p>Fix notice {String(points)}</p> }));
 vi.mock("@/components/recovery-log", () => ({ RecoveryLog: ({ initial }: { initial: string }) => <p>Recovery tap {initial}</p> }));
 vi.mock("@/lib/request-time", () => ({ requestTime: () => Date.parse("2026-12-10T02:00:00Z") }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
@@ -41,4 +43,16 @@ describe("Home", () => {
       render(await page());
       expect(screen.queryByText(`Recovery tap ${state}`) !== null).toBe(shown);
     });
+  // Nash, 23 Dec: the note about the broken share link, for linked members only (it hides itself while the card is off).
+  it("tells a linked member about the fixed invite link, and nobody else", async () => {
+    mocks.badges.mockResolvedValue({ kind: "off" });
+    mocks.friendPoints.mockResolvedValue(200);
+    mocks.progress.mockResolvedValue({ kind: "linked", home: {} });
+    render(await page());
+    expect(screen.getByText("Fix notice 200")).toBeTruthy();
+    cleanup();
+    mocks.progress.mockResolvedValue({ kind: "unlinked" });
+    render(await page());
+    expect(screen.queryByText(/Fix notice/)).toBeNull();
+  });
 });

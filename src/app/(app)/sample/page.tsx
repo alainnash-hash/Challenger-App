@@ -16,6 +16,7 @@ import { RewardsDashboard } from "@/components/rewards-dashboard";
 import { PrizesView } from "@/components/prizes-view";
 import { homeDashboardSchema } from "@/lib/domain/home";
 import { BringAFriendCard, type BringAFriend } from "@/components/bring-a-friend";
+import { BringAFriendFixNotice } from "@/components/bring-a-friend-fix-notice";
 import { inviteQrSvg } from "@/lib/referrals/qr";
 
 // Design review only: the approved mockups' sample numbers, so the filled
@@ -203,6 +204,8 @@ export default async function SamplePage({ searchParams }: { searchParams: Promi
       { id: "sample-invite-4", firstName: "Lee", invitedOn: "2026-10-01", status: "closed", points: null },
     ] };
     return <><p className="sample-banner" role="note">Sample data for design review. Not real member data.</p>
+      {/* &fixnote=1: the one-time note about the broken share link (Nash, 23 Dec), on a date it still shows. */}
+      {params.fixnote === "1" && <BringAFriendFixNotice now={Date.parse("2026-12-24T00:00:00Z")} points={200} />}
       <MissionsDashboard data={{ core: sample.core, entitlements: sample.entitlements, bonusMissions: sample.bonusMissions, workouts: sampleWorkouts, season }} friendPoints={200} />
       <hr className="sample-divider" />
       <RewardsDashboard data={sampleRewards}>{rewardsSeason && <PrizesView season={rewardsSeason} facts={{ ...sampleFacts, referralJoinPoints: 200 }} place={place} />}

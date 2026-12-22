@@ -1637,6 +1637,13 @@ html[data-holiday] .rewards-cta[data-affordable="true"] { background: none; }
 .friend-qr-dialog .survivor-button { width: 100%; }
 .friend-qr-dialog:modal { overscroll-behavior: contain; }
 .friend-qr-dialog::backdrop { overflow: hidden; overscroll-behavior: contain; background: rgb(0 0 0 / 0.72); }
+/* The one-time note about the broken share link (Nash, 23 Dec). Reads left to right, unlike the centred QR. */
+.fix-notice[open] { justify-items: stretch; }
+.fix-notice h1 { text-align: left; }
+.fix-notice-body { display: grid; gap: 10px; color: var(--muted-foreground); line-height: 1.5; }
+.fix-notice-sign { color: var(--foreground); font-weight: 600; }
+.fix-notice-actions { display: grid; gap: 10px; }
+.fix-notice-actions .survivor-button { width: 100%; text-align: center; text-decoration: none; }
 .friend-mission { color: var(--foreground); text-decoration: none; }
 .friend-mission:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 .prizes-show-me { justify-self: start; max-width: 100%; text-align: center; }
