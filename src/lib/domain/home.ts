@@ -11,6 +11,8 @@ const missionSchema = z.object({
   // Done this period (week for recovery and coaching, month for the check-up), and when.
   doneOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   lastOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  // Recovery only: the recovery days so far this week (paid every day, Nash 23 Dec).
+  daysThisWeek: count.optional(),
 }).strict();
 
 export const homeDashboardSchema = z.object({
@@ -22,6 +24,8 @@ export const homeDashboardSchema = z.object({
   // The day points started counting (Nash: "from december"); earlier visits count for streaks only.
   pointsFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   points: z.number().int().safe(),
+  // What points counts: the running season's total ("season") or every point ever ("all", outside a season).
+  pointsScope: z.enum(["season", "all"]).default("all"),
   history: z.array(z.enum(["completed", "protected", "missed"])).default([]),
   core: z.object({
     completed: count,

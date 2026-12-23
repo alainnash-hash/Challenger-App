@@ -8,6 +8,8 @@ const count = z.number().int().nonnegative().safe();
 export const rewardsDashboardSchema = z.object({
   // A ledger sum: normally positive, but corrections may take it below zero.
   points: z.number().int().safe(),
+  // "season": the running season's total (Nash, 23 Dec: one number everywhere); "all": every point ever.
+  pointsScope: z.enum(["season", "all"]).default("all"),
   weeklyStreak: count,
   // Guaranteed streak rewards, e.g. 4, 8 and 12 weeks.
   milestones: z.array(z.object({

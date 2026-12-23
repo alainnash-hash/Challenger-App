@@ -43,10 +43,11 @@ export function bonusMissions(days: { local_date: string; kinds: string[] }[], t
     .map((day) => day.local_date).sort()[0];
   const lastCheckup = days.filter((day) => day.kinds.includes("physio") && day.local_date <= today).map((day) => day.local_date).sort().at(-1);
   const recovery = firstWith("recovery", monday);
+  const recoveryDays = days.filter((day) => day.kinds.includes("recovery") && day.local_date >= monday && day.local_date <= today).length;
   const coaching = firstWith("coaching", monday);
   const checkup = firstWith("physio", month);
   return [
-    { kind: "recovery", points: settings.points_recovery ?? 15, ...(recovery ? { doneOn: recovery } : {}) },
+    { kind: "recovery", points: settings.points_recovery ?? 15, ...(recovery ? { doneOn: recovery, daysThisWeek: recoveryDays } : {}) },
     { kind: "coaching", points: settings.bonus_coaching_points ?? 100, ...(coaching ? { doneOn: coaching } : {}) },
     { kind: "checkup", points: settings.bonus_checkup_points ?? 50, ...(checkup ? { doneOn: checkup } : {}), ...(lastCheckup ? { lastOn: lastCheckup } : {}) },
   ];
@@ -86,7 +87,8 @@ export function homeFromRows({ member, settings, days, balance, now, season, wor
     savers: weeks.savers,
     savedLastWeek: weeks.savedLastWeek,
     ...(settings.points_start_date ? { pointsFrom: settings.points_start_date } : {}),
-    points: balance,
+    // Nash, 23 Dec: one number everywhere. In a season, the season total (the Survivor bar's own); otherwise all-time.
+    ...(season && typeof season.points === "number" ? { points: season.points, pointsScope: "season" as const } : { points: balance, pointsScope: "all" as const }),
     history: weeks.history,
     core: weeks.current,
     entitlements,

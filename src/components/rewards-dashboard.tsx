@@ -15,15 +15,16 @@ export function RewardsDashboard({ data, state = "empty", children }: { data?: u
   const parsed = data == null ? null : rewardsDashboardSchema.safeParse(data);
   const unavailable = state === "error" || (parsed !== null && !parsed.success);
   const rewards = state === "loading" || unavailable ? null : parsed?.data;
+  const season = rewards?.pointsScope === "season";
 
   return (
     <div className="rewards-dashboard" aria-busy={state === "loading"}>
       <header className="rewards-heading">
         {/* The nav bar already says where you are (Nash, 4 Dec): the title is for screen readers only. */}
         <h1 className="sr-only">Rewards</h1>
-        <p className="rewards-balance" aria-label={rewards ? `${numbers.format(rewards.points)} points` : "Points unavailable"}>
+        <p className="rewards-balance" aria-label={rewards ? `${numbers.format(rewards.points)} ${season ? "season points" : "points"}` : "Points unavailable"}>
           <span aria-hidden="true" className="rewards-balance-dot" />
-          <span aria-hidden="true">{rewards ? `${numbers.format(rewards.points)} pts` : "— pts"}</span>
+          <span aria-hidden="true">{rewards ? `${numbers.format(rewards.points)} ${season ? "season pts" : "pts"}` : "— pts"}</span>
         </p>
       </header>
 

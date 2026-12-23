@@ -22,7 +22,7 @@ export default async function RewardsPage({ searchParams }: { searchParams: Prom
   const place = board.kind === "linked" ? { optedIn: board.board.optedIn, rank: board.board.seasonRows.find((row) => row.me)?.rank ?? null } : null;
   return <>
     <ActionNotice outcome={params.survivor} />
-    <RewardsDashboard data={{ points: progress.home.points, weeklyStreak: progress.home.weeklyStreak, milestones: [], ready: [], shop: [] }}>
+    <RewardsDashboard data={{ points: progress.home.points, pointsScope: progress.home.pointsScope, weeklyStreak: progress.home.weeklyStreak, milestones: [], ready: [], shop: [] }}>
       {season ? <PrizesView season={season} facts={facts} place={place} />
         : <p className="missions-muted">Season rewards show here when Summer Survivor is on.</p>}
       <BringAFriendCard data={friend} />

@@ -51,7 +51,7 @@ describe("Missions presentation", () => {
   });
   it("hides missions without the corresponding entitlement", () => {
     render(<MissionsDashboard data={{ ...fixture, entitlements: {} }} />);
-    expect(screen.queryByText("Try the recovery room")).toBeNull();
+    expect(screen.queryByText("Use the recovery room")).toBeNull();
     expect(screen.queryByText("Book a 1:1 coaching session")).toBeNull();
   });
   it("discards invalid data and hides stale values during loading and failure", () => {
@@ -63,7 +63,7 @@ describe("Missions presentation", () => {
     expect(screen.queryByText("+20")).toBeNull();
     rerender(<MissionsDashboard state="error" data={fixture} />);
     expect(screen.queryByRole("progressbar")).toBeNull();
-    expect(screen.queryByText("Try the recovery room")).toBeNull();
+    expect(screen.queryByText("Use the recovery room")).toBeNull();
   });
   it("switches panels without inventing challenge rewards or progress", async () => {
     render(<MissionsDashboard />);

@@ -8,7 +8,10 @@ vi.mock("@/lib/member/progress.server", () => ({ getMemberProgress: mocks.progre
 vi.mock("@/lib/badges/list.server", () => ({ loadBadges: mocks.badges }));
 vi.mock("@/lib/recovery/member", () => ({ loadRecoveryToday: mocks.recovery }));
 vi.mock("@/lib/member/referral-invites.server", () => ({ bringAFriendPoints: mocks.friendPoints }));
-vi.mock("@/components/bring-a-friend-fix-notice", () => ({ BringAFriendFixNotice: ({ points }: { points: number | null }) => <p>Fix notice {String(points)}</p> }));
+vi.mock("@/components/bring-a-friend-fix-notice", () => ({ BringAFriendFixNotice: ({ points }: { points: number | null }) => <p>Fix notice {String(points)}</p>,
+  FIX_NOTICE_KEY: "notice:bring-a-friend-link-fixed", FIX_NOTICE_UNTIL: "2027-01-03T13:00:00Z" }));
+vi.mock("@/components/recovery-missed-notice", () => ({ RecoveryMissedNotice: ({ show, after }: { show: boolean; after?: string }) =>
+  <p>Recovery note {String(show)} after {after ?? "none"}</p> }));
 vi.mock("@/components/recovery-log", () => ({ RecoveryLog: ({ initial }: { initial: string }) => <p>Recovery tap {initial}</p> }));
 vi.mock("@/lib/request-time", () => ({ requestTime: () => Date.parse("2026-12-10T02:00:00Z") }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
@@ -54,5 +57,24 @@ describe("Home", () => {
     mocks.progress.mockResolvedValue({ kind: "unlinked" });
     render(await page());
     expect(screen.queryByText(/Fix notice/)).toBeNull();
+  });
+
+  // Nash, 23 Dec: the missed recovery days note, for Recovery Room plans only, after the invite link note is read.
+  it("gives the missed recovery days note to Recovery Room members, after the invite link note", async () => {
+    mocks.badges.mockResolvedValue({ kind: "off" });
+    mocks.progress.mockResolvedValue({ kind: "linked", home: {} });
+    mocks.recovery.mockResolvedValue("open");
+    mocks.friendPoints.mockResolvedValue(200);
+    render(await page());
+    expect(screen.getByText("Recovery note true after notice:bring-a-friend-link-fixed")).toBeTruthy();
+    cleanup();
+    mocks.friendPoints.mockResolvedValue(null);
+    mocks.recovery.mockResolvedValue("not_eligible");
+    render(await page());
+    expect(screen.getByText("Recovery note false after none")).toBeTruthy();
+    cleanup();
+    mocks.progress.mockResolvedValue({ kind: "unlinked" });
+    render(await page());
+    expect(screen.queryByText(/Recovery note/)).toBeNull();
   });
 });

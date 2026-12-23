@@ -25,6 +25,12 @@ describe("Rewards tab: the singlet and the goodies", () => {
   it("shows the balance, the singlet photo and both progress bars, with how to earn it", () => {
     rewardsTab({ optedIn: true, rank: 6 });
     expect(screen.getByLabelText("1,240 points")).toBeTruthy();
+    cleanup();
+    // Nash, 23 Dec: in a season the balance is the season total, and says so.
+    render(<RewardsDashboard data={{ ...fixture, points: 685, pointsScope: "season" }} />);
+    expect(screen.getByLabelText("685 season points").textContent).toBe("685 season pts");
+    cleanup();
+    rewardsTab({ optedIn: true, rank: 6 });
     expect(screen.getByRole("img", { name: "AHP Survivor singlet" }).getAttribute("src")).toContain("singlet.webp");
     expect(screen.getByRole("progressbar", { name: "Your sessions" }).getAttribute("aria-valuetext")).toBe("9 of 20 sessions");
     expect(screen.getByRole("progressbar", { name: "Your points" }).getAttribute("aria-valuetext")).toBe("285 of 600 points");

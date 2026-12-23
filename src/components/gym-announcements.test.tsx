@@ -29,8 +29,8 @@ describe("gym posts on Community", () => {
     render(<GymAnnouncements now={partyNight} />);
     expect(screen.queryByRole("article", { name: "Asset Christmas Party" })).toBeTruthy();
     cleanup();
-    const { container } = render(<GymAnnouncements now={after} />);
-    expect(container.innerHTML).toBe("");
+    render(<GymAnnouncements now={after} />);
+    expect(screen.queryByRole("article", { name: "Asset Christmas Party" })).toBeNull();
   });
   it("is in the feed for every member, linked or not", () => {
     render(<CommunityFeed now={before} />);

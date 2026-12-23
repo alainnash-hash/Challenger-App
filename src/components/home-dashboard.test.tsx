@@ -26,7 +26,7 @@ describe("Home dashboard presentation", () => {
     expect(screen.queryByText("1,240")).toBeNull();
     expect(screen.queryByText("Summer Survivor")).toBeNull();
     expect(screen.queryByText(/free PT/)).toBeNull();
-    expect(screen.queryByText("Try the recovery room")).toBeNull();
+    expect(screen.queryByText("Use the recovery room")).toBeNull();
     expect(screen.getByRole("link", { name: "Open your account" }).getAttribute("href")).toBe("/account");
     expect(screen.getByRole("img", { name: "Weekly streak unavailable" })).toBeTruthy();
   });
@@ -53,8 +53,17 @@ describe("Home dashboard presentation", () => {
     expect(screen.getByLabelText("Tuesday: no check-in recorded")).toBeTruthy();
     expect(screen.getByLabelText("2 weeks ago: protected (holiday or streak saver)")).toBeTruthy();
     expect(screen.getByLabelText("Last week: core mission not met")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Try the recovery room/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Use the recovery room/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Book a 1:1 coaching session/ })).toBeTruthy();
+  });
+  it("the recovery room mission counts days and never looks finished", () => {
+    render(<HomeDashboard data={{ ...fixture, bonusMissions: [{ kind: "recovery", points: 15, doneOn: "2026-12-21", daysThisWeek: 2 }] }} />);
+    const card = screen.getByRole("button", { name: /Use the recovery room/ });
+    expect(card.textContent).toContain("2 days this week · +15 every recovery day");
+    expect(card.querySelector("[data-done]")).toBeNull();
+    expect(card.textContent).toContain("+15");
+    fireEvent.click(card);
+    expect(screen.getByRole("dialog", { name: "Use the recovery room" }).textContent).toContain("2 recovery days this week.");
   });
   it("no dead clicks: the progress card opens Rewards and the check-in ring opens Missions", () => {
     render(<HomeDashboard data={fixture} />);
@@ -63,12 +72,13 @@ describe("Home dashboard presentation", () => {
   });
   it("a tap on a bonus mission opens its details, and Escape closes them (Nash, 7 Dec: it didn't click)", () => {
     render(<HomeDashboard data={fixture} />);
-    fireEvent.click(screen.getByRole("button", { name: /Try the recovery room/ }));
-    const sheet = screen.getByRole("dialog", { name: "Try the recovery room" });
-    expect(sheet.textContent).toContain("A Recovery Room door scan counts, or log it yourself");
-    expect(sheet.textContent).not.toContain("Detected automatically");
-    expect(screen.getByText("A door scan counts, or log it on Home or the QR")).toBeTruthy();
-    expect(sheet.textContent).toMatch(/\+\d+ on a recovery day, on top of your visit points/);
+    fireEvent.click(screen.getByRole("button", { name: /Use the recovery room/ }));
+    const sheet = screen.getByRole("dialog", { name: "Use the recovery room" });
+    // Nash, 23 Dec (Reece: "don't you get points every time you use the recovery room?"): daily, never a weekly tick.
+    expect(sheet.textContent).toContain("Scan the Recovery Room door with the ClubFit app and it counts automatically");
+    expect(sheet.textContent).toContain("Once a day.");
+    expect(screen.getByText("+15 every recovery day")).toBeTruthy();
+    expect(sheet.textContent).toContain("+15 every day you use it, on top of your visit points.");
     expect(sheet.textContent).toContain("Not yet this week.");
     fireEvent.keyDown(sheet, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -112,6 +122,15 @@ describe("Home dashboard presentation", () => {
     expect(screen.queryByText("Keep checking in to build your weekly streak.")).toBeNull();
     expect(screen.queryByText(/Points count from/)).toBeNull();
   });
+  // Nash, 23 Dec: in a season the number is the season total, and says so.
+  it("calls the number season points during a season", () => {
+    render(<HomeDashboard data={{ ...fixture, points: 685, pointsScope: "season" }} />);
+    expect(screen.getByText("Season points").nextElementSibling?.textContent).toBe("685");
+    cleanup();
+    render(<HomeDashboard data={fixture} />);
+    expect(screen.getByText("Points").nextElementSibling?.textContent).toBe("1,240");
+    expect(screen.queryByText("Season points")).toBeNull();
+  });
   it("labels a protected week as holiday or saver", () => {
     render(<HomeDashboard data={fixture} />);
     expect(screen.getByLabelText("2 weeks ago: protected (holiday or streak saver)")).toBeTruthy();
@@ -124,7 +143,7 @@ describe("Home dashboard presentation", () => {
   });
   it("hides offers that are outside the member's entitlement snapshot", () => {
     render(<HomeDashboard data={{ ...fixture, entitlements: { recovery_access: false, included_coaching_per_week: 0 } }} />);
-    expect(screen.queryByText("Try the recovery room")).toBeNull();
+    expect(screen.queryByText("Use the recovery room")).toBeNull();
     expect(screen.queryByText("Book a 1:1 coaching session")).toBeNull();
   });
   it("discards invalid payloads without exposing any values", () => {
@@ -139,6 +158,6 @@ describe("Home dashboard presentation", () => {
     expect(screen.queryByText("1,240")).toBeNull();
     rerender(<HomeDashboard state="error" data={fixture} />);
     expect(screen.getByRole("alert").textContent).toContain("couldn’t load");
-    expect(screen.queryByText("Try the recovery room")).toBeNull();
+    expect(screen.queryByText("Use the recovery room")).toBeNull();
   });
 });

@@ -83,7 +83,8 @@ export function HomeDashboard({ data, state = "empty", top, recovery }: {
             </dd>
           </div>
           <div className="home-points">
-            <dt>Points</dt>
+            {/* Nash, 23 Dec: in a season, the season total (the Survivor bar's), and it says so. */}
+            <dt>{progress?.pointsScope === "season" ? "Season points" : "Points"}</dt>
             <dd aria-label={progress ? undefined : "Points unavailable"}>{progress ? numbers.format(progress.points) : "—"}</dd>
           </div>
         </dl>

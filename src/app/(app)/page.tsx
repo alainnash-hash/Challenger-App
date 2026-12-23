@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { ActionNotice } from "@/components/action-notice";
-import { BringAFriendFixNotice } from "@/components/bring-a-friend-fix-notice";
+import { BringAFriendFixNotice, FIX_NOTICE_KEY, FIX_NOTICE_UNTIL } from "@/components/bring-a-friend-fix-notice";
+import { RecoveryMissedNotice } from "@/components/recovery-missed-notice";
 import { NewBadgeCard } from "@/components/badges/new-badge-card";
 import { HomeDashboard } from "@/components/home-dashboard";
 import { RecoveryLog } from "@/components/recovery-log";
@@ -24,6 +25,10 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     <ActionNotice outcome={params.survivor} />
     {/* Nash, 23 Dec: the share link was broken until today; linked members are told once and asked to resend. */}
     {progress.kind === "linked" ? <BringAFriendFixNotice now={now} points={friendPoints} /> : null}
+    {/* Nash, 23 Dec: missed recovery room days before 23 Dec are added back if told by Sun 27 Dec; Recovery Room
+        plans only, after the note above has been read. */}
+    {progress.kind === "linked" ? <RecoveryMissedNotice now={now} show={canLogRecovery(recovery)}
+      after={friendPoints !== null && now < Date.parse(FIX_NOTICE_UNTIL) ? FIX_NOTICE_KEY : undefined} /> : null}
     {progress.kind === "linked" ? <HomeDashboard data={progress.home} recovery={recoveryCard} top={badges.kind === "linked" ? <NewBadgeCard badges={badges.data.badges} /> : null} />
       : <HomeDashboard state={progress.kind === "unavailable" ? "error" : "empty"} recovery={recoveryCard} />}
   </>;

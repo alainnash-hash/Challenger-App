@@ -24,7 +24,7 @@ describe("a linked member's Home data", () => {
     // The three bonus missions are always listed (migration 20261206010000): recovery done Monday this week,
     // no coaching, and no check-up this month (the last was 27 Nov).
     expect(home.bonusMissions).toEqual([
-      { kind: "recovery", points: 15, doneOn: "2026-11-30" },
+      { kind: "recovery", points: 15, doneOn: "2026-11-30", daysThisWeek: 1 },
       { kind: "coaching", points: 100 },
       { kind: "checkup", points: 50, lastOn: "2026-11-27" },
     ]);
@@ -77,6 +77,20 @@ describe("a linked member's Home data", () => {
     expect(home.season).toMatchObject({ name: "Summer Survivor", target: 12, sessions: 2, joined: false, reward: null, running: true });
     expect(homeDashboardSchema.safeParse(home).success).toBe(true);
     expect(homeFromRows({ member, settings, days, balance: 0, now }).season).toBeUndefined();
+  });
+  // Nash, 23 Dec (Reece: "my points went down"): one number everywhere. During the season Home and Rewards show the
+  // season total, the same as the Survivor bar; the all-time balance only when no season is running.
+  it("shows the season total during the season, and the all-time balance otherwise", () => {
+    const season = {
+      season: { id: "s1", name: "Summer Survivor", label: "Summer season", opens_on: null, starts_on: "2026-11-30", ends_on: "2027-01-25", target_sessions: 12, reward_text: null, away_per_week: 3, holiday_weeks_max: 2, mission_points: 40, share_points: 10 },
+      missions: [], joined: false, away: [], completions: [], holidayWeeks: [], shareWeeks: [], points: 685,
+    };
+    const inSeason = homeFromRows({ member, settings, days, balance: 825, now, season });
+    expect(inSeason).toMatchObject({ points: 685, pointsScope: "season" });
+    expect(homeDashboardSchema.safeParse(inSeason).success).toBe(true);
+    expect(homeFromRows({ member, settings, days, balance: 825, now })).toMatchObject({ points: 825, pointsScope: "all" });
+    // An unreadable season total: the balance, labelled as all-time, never a wrong season number.
+    expect(homeFromRows({ member, settings, days, balance: 825, now, season: { ...season, points: null } })).toMatchObject({ points: 825, pointsScope: "all" });
   });
   it("reads a lapsed membership from the snapshot", () => {
     const home = homeFromRows({ member: { ...member, entitlements: { ...member.entitlements, current: false } }, settings, days, balance: 0, now });

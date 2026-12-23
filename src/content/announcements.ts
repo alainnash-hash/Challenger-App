@@ -35,6 +35,15 @@ export const announcements: Announcement[] = [
     until: "2027-01-17T13:00:00Z", // midnight after Sunday 17 January in Sydney (AEDT), the end of the season
     needsBringAFriend: true,
   },
+  // Nash, 23 Dec (after Reece's call): "so if you missed some points please just add them", "please do that". The
+  // recovery room mission looked done after one visit a week; missed days before 23 Dec are added back if told.
+  {
+    id: "recovery-missed-days",
+    title: "Missed your recovery room points?",
+    text: "Every day you use the Recovery Room is +15, not just once a week. If you used it before Wed 23 Dec and didn’t log it, tell Evan or the desk which days by Sun 27 Dec and we’ll add your points. From now on, scan the Recovery Room door with the ClubFit app, or tap “I used the recovery room today” on Home, each day you go.",
+    links: [],
+    until: "2026-12-27T13:00:00Z", // midnight after Sunday 27 December in Melbourne (AEDT)
+  },
 ];
 
 // bringAFriendPoints: what a friend's join earns while the card is on, otherwise null.

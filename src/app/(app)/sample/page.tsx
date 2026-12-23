@@ -4,6 +4,7 @@ import { requestTime } from "@/lib/request-time";
 import { ActionNotice } from "@/components/action-notice";
 import { CommunityBoard } from "@/components/community-board";
 import { CommunityFeed } from "@/components/community-feed";
+import { RecoveryMissedNotice } from "@/components/recovery-missed-notice";
 import { CommunityTabs } from "@/components/community-tabs";
 import type { Board } from "@/lib/member/leaderboard.server";
 import { HomeDashboard } from "@/components/home-dashboard";
@@ -25,7 +26,9 @@ import { inviteQrSvg } from "@/lib/referrals/qr";
 const sample = {
   displayName: "Nash",
   weeklyStreak: 6,
-  points: 1240,
+  // In a season, the season total, labelled as such (Nash, 23 Dec).
+  points: 685,
+  pointsScope: "season" as const,
   history: ["completed", "missed", "completed", "completed", "completed", "completed", "completed", "protected"],
   // Streak savers: one banked, and one used for last week (the kind notice shows).
   savers: 1,
@@ -33,13 +36,14 @@ const sample = {
   core: { completed: 2, target: 3, days: [true, false, true, false, false, false, false] },
   entitlements: { recovery_access: true, included_coaching_per_week: 1 },
   // Coaching done this week; recovery and the monthly check-up still open.
-  bonusMissions: [{ kind: "recovery", points: 15 }, { kind: "coaching", points: 100, doneOn: "2026-12-01" }, { kind: "checkup", points: 50, lastOn: "2026-10-14" }],
+  bonusMissions: [{ kind: "recovery", points: 15, doneOn: "2026-12-21", daysThisWeek: 2 }, { kind: "coaching", points: 100, doneOn: "2026-12-01" }, { kind: "checkup", points: 50, lastOn: "2026-10-14" }],
   season: { label: "Summer season", name: "Summer Survivor", week: 3, weeks: 7, sessions: 9, target: 21, reward: "Survivor singlet" },
   recap: { weekStart: "2026-11-23", days: [true, false, true, true, false, true, false], visits: 4, target: 3, streak: 4, points: 85, missionsDone: 1, highlight: { kind: "personal_best" } },
 };
 
 const sampleRewards = {
-  points: 1240,
+  points: 685,
+  pointsScope: "season" as const,
   weeklyStreak: 6,
   milestones: [
     // Earned, waiting at reception.
@@ -220,6 +224,8 @@ export default async function SamplePage({ searchParams }: { searchParams: Promi
     <>
       <p className="sample-banner" role="note">Sample data for design review. Not real member data.</p>
       <ActionNotice />
+      {/* ?recnote=1: the one-time note about missed recovery room days (Nash, 23 Dec), on a date it still shows. */}
+      {params.recnote === "1" && <RecoveryMissedNotice now={Date.parse("2026-12-24T00:00:00Z")} show />}
       {/* ?history=0: a new member with no finished weeks yet (the empty streak bars). */}
       <HomeDashboard data={{ ...sample, bonusMissions, season, ...(params.history === "0" ? { history: [], weeklyStreak: 0 } : {}) }} />
       <hr className="sample-divider" />
